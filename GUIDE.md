@@ -69,4 +69,4 @@ Open **Songs → New ensemble**. To go back one arrangement, use **Bring back** 
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces songs you already have.
 
-**If the music stops while you work**, press Play again. Meridian tries to keep playing behind other windows, but phones can interrupt it. **How to play → Playback report** shows what happened. If one part is silent, check its speaker, volume, colored voice buttons and hit chances.
+**If the music stops while you work**, press Play again. Meridian tries to keep playing behind other windows, but phones can interrupt it. **How to play → Playback report** (**Help** on a phone) shows what happened. If one part is silent, check its speaker, volume, colored voice buttons and hit chances.

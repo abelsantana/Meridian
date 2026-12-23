@@ -2,7 +2,7 @@
 
 Nothing here has been confirmed on a real iPhone yet. Automated tests cover Chromium only. Please note the iPhone model and iOS version.
 
-If anything fails, open **How to play → Playback report → Copy report** straight away and send it. The report stays on the phone unless you share it.
+If anything fails, open **Help → Playback report → Copy report** straight away and send it. The report stays on the phone unless you share it.
 
 ## 1. Quick check (10 minutes)
 
@@ -14,7 +14,7 @@ If anything fails, open **How to play → Playback report → Copy report** stra
 6. Open another app for 2 minutes. **Does the music continue?**
 7. Use the lock-screen or headphone pause and play buttons, if they appear.
 
-**If step 4 or 6 fails:** turn on **How to play → Playback report → Play through a media element**, press Play and repeat both. Note which setting works.
+**If step 4 or 6 fails:** turn on **Help → Playback report → Play through a media element**, press Play and repeat both. Note which setting works.
 
 ## 2. Interruptions (5 minutes)
 

@@ -14,7 +14,7 @@ before(async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));base='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required'],executablePath:process.env.CHROMIUM||undefined})
 });
-after(async()=>{await browser.close();server.close()});
+after(async()=>{server.close();await browser?.close()});
 const phone={hasTouch:true,isMobile:true,deviceScaleFactor:2};
 async function open(t,{w=1280,h=800,path='',storage,...options}={}){
  const context=await browser.newContext({viewport:{width:w,height:h},...options});t.after(()=>context.close());
@@ -132,8 +132,9 @@ test('songs can be renamed, deleted, backed up and restored',async t=>{
 });
 const sizes=[[320,568],[360,640],[375,553],[390,664],[390,844],[430,932],[844,340],[844,390],[667,375],[768,1024],[1024,600],[1280,800]];
 test('every main control is on screen with a usable touch area at 12 sizes',async t=>{
- for(const [w,h] of sizes){
-  const p=await open(t,{w,h,...(w<1000?phone:{})});
+ // The second pass uses a wide font, because system fonts differ between devices.
+ for(const [w,h,wide] of [...sizes,...sizes.map(s=>[...s,true])]){
+  const p=await open(t,{w,h,...(w<1000?phone:{})});if(wide)await p.addStyleTag({content:'*{font-family:"DejaVu Sans",Verdana,sans-serif!important}'});
   for(const i of [-1,1]){
    await p.evaluate(i=>meridian.focusTrack(i),i);await wait(p,120);
    const r=await p.evaluate(()=>{
@@ -141,7 +142,7 @@ test('every main control is on screen with a usable touch area at 12 sizes',asyn
     all.forEach((x,i)=>all.slice(i+1).forEach(y=>{const w=Math.min(x.b.right,y.b.right)-Math.max(x.b.left,y.b.left),h=Math.min(x.b.bottom,y.b.bottom)-Math.max(x.b.top,y.b.top);if(w>3&&h>3)hits.push(x.name+' / '+y.name)}));
     return {out:all.filter(({b})=>b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1).map(x=>x.name),small:all.filter(({b})=>b.height<27.5||b.width<35).map(x=>x.name+' '+Math.round(x.b.width)+'×'+Math.round(x.b.height)),hits,R:meridian.layout().places[0].R}
    });
-   assert.deepEqual([r.out,r.small,r.hits],[[],[],[]],w+'×'+h+' view '+i);assert.ok(r.R>=30,w+'×'+h+' radius '+r.R)
+   assert.deepEqual([r.out,r.small,r.hits],[[],[],[]],w+'×'+h+(wide?' wide font':'')+' view '+i);assert.ok(r.R>=30,w+'×'+h+' radius '+r.R)
   }
  }
 });
