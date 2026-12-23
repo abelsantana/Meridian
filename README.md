@@ -6,6 +6,10 @@ A music box you play by moving planets. Each pass through the gold line gives a 
 
 **Abel Santana and ChatGPT (Dot)** developed Meridian together. [The project history](HISTORY.md) records the musical ideas, design choices, and implementation.
 
+## Credit for commercial use
+
+**Noncommercial use is free and credit is optional.** If you sell or monetize a fork, app or service incorporating Meridian, use **Based on Meridian**. For commercial music or media, use **Made with Meridian**. Include [the project link](https://github.com/abelsantana/Meridian) where supported. No royalties are due. See the [custom terms](LICENSE) for placements and examples.
+
 ## Play
 
 [How to play Meridian](GUIDE.md) for a first beat, instrument controls, harmony examples and saving songs.

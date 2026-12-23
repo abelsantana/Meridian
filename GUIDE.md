@@ -2,6 +2,10 @@
 
 Press **Play** and watch the gold line above each sun. When a planet crosses the line, it gets a chance to play. The inner planets move fastest. All three galaxies play together, even when you zoom in on one.
 
+## Credit for commercial use
+
+For commercial music and media, use **Made with Meridian**. For commercial apps and forks, use **Based on Meridian**. Include https://github.com/abelsantana/Meridian where links are supported. No personal name is required. Noncommercial credit is optional. See the [commercial terms](LICENSE).
+
 ## Your first minute · Give the drums some breathing room
 
 1. Start with **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
