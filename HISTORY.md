@@ -42,6 +42,18 @@ Abel asked how the galaxies differed. Dot proposed letting them perform together
 | Probability across the ensemble | Abel asked for Whirlpool’s randomizer in every galaxy | Separate hit chances for all 18 planets. The new presets leave room in the melody and keep the bass grounded |
 | Standalone repository | Abel asked to preserve the work and credit the ideas | Portable V3 source, earlier playable versions, a guide and repeatable probability tests |
 
+## V3.1 · Reliability
+
+Two independent audits of V3, one by Dot and one by Claude, found timing, storage and phone problems. Abel set the priorities: musical fidelity, creative freedom, reliable playback, iPhone use and a small footprint. Claude implemented the release from the brief that Abel supplied.
+
+| Addition | What changed |
+| --- | --- |
+| Look-ahead transport | Orbits are calculated on the audio clock, so notes no longer depend on screen refresh |
+| Interruptions | Playback freezes and resumes in place instead of piling up missed notes |
+| Song safety | Every song is checked before it loads. Damaged entries are kept aside, and songs can be backed up |
+| Harmony | Diatonic arpeggio chords, reversible transposition and flats where the key calls for them |
+| Phones | A layout that fits short and landscape screens, larger touch areas and an installable offline app |
+
 ## Why the randomizer works this way
 
 Abel wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.

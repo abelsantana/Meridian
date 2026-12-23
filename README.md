@@ -20,13 +20,13 @@ Serve this directory with any static web server. With Python 3 installed, run th
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [Meridian V3](http://127.0.0.1:8000/) and press **Play**. The [V1 music box](http://127.0.0.1:8000/versions/v1/) and [V2 galaxy picker](http://127.0.0.1:8000/versions/v2/) are preserved separately. No build step, additional packages, samples or API keys are required.
+Open [Meridian V3.1](http://127.0.0.1:8000/) and press **Play**. The [V1 music box](http://127.0.0.1:8000/versions/v1/) and [V2 galaxy picker](http://127.0.0.1:8000/versions/v2/) are preserved separately. No build step, additional packages, samples or API keys are required.
 
 ## A first experiment
 
 1. Start *Night Ferry*. Leave Whirlpool on **Steady** so you can hear the pulse.
-2. Choose **Milky Way → Hit chance → Loose**. The fastest notes now leave gaps.
-3. Choose **Andromeda → Hit chance → Sparse**. The outer bass planet still plays on every pass.
+2. Choose **Milky Way → Chance & timing → Loose**. The fastest notes now leave gaps.
+3. Choose **Andromeda → Chance & timing → Sparse**. The outer bass planet still plays on every pass.
 4. Bring Whirlpool down to **Loose**. The kick stays steady while the hi-hat plays on roughly 55% of crossings.
 5. Open **Songs** and save the mix before changing pieces.
 
@@ -35,14 +35,37 @@ Each galaxy has six independent percentages. At 0% a planet skips every automati
 ## Controls
 
 - **Notes & sounds** edits individual notes, scales, arpeggios and 27 synthesized instruments. Randomize picks new pitches within the chosen scale.
-- **Ensemble key** under the title opens the harmony guide. Set ensemble key changes the reference. Transpose all moves pitched planets together, preserving intervals and skipping percussion.
+- **Ensemble key** under the title opens the harmony guide. Set ensemble key changes the reference. Transpose all moves pitched planets together, preserving intervals and skipping percussion. Moving away and back always returns to the original octave.
 - **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own tempo, volume and mute.
-- **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
+- **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Songs can be renamed, deleted, backed up to a file and restored. Meridian also remembers the mix you have open. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
 
-Playback pauses when the tab is hidden. The static files use Canvas and Web Audio. The project does not upload songs or fetch recordings.
+- **Chance & timing** sets each planet's hit chance and nudges its orbit by a quarter beat, including from the keyboard.
+
+Playback continues when the tab is hidden where the browser allows it. The static files use Canvas and Web Audio. The project does not upload songs or fetch recordings.
+
+## Install on a phone
+
+Meridian can run as an installed app and works without a connection after the first visit. It needs an HTTPS address. On iPhone, open that address in Safari, tap **Share → Add to Home Screen** and keep **Open as Web App** on. The Home Screen app and Safari keep separate song lists, so move songs with **Songs → Back up songs** and **Restore backup**.
+
+Locked-screen playback depends on iOS and has not yet been confirmed on a real iPhone. [The device checklist](tests/IPHONE.md) covers what to try.
 
 ## Development
 
-The entry point is `index.html`. Load the scripts in their existing order. `music.js` handles the orbits, synthesis, playback and controls. `harmony.js` handles key comparison and transposition. `songs.js` handles generation and local storage. Keep instrument IDs stable for existing saves.
+No build step and no runtime dependencies.
 
-Run `node --test tests/*.test.cjs` with Node 18 or newer. For a browser check, try the first experiment, save, reload and confirm that each slider returns to its own setting.
+| File | Holds |
+| --- | --- |
+| `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
+| `songs.js` | Presets, generation, the song format, checks and the saved library |
+| `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
+| `app.js` | Controls, drawing, touch, storage and phone integration |
+| `sw.js` | The offline copy |
+
+Keep instrument IDs stable for existing saves. Notes are scheduled 0.3 seconds ahead on the audio clock, or 6 seconds when the page is hidden. Drawing never decides when a note sounds.
+
+```sh
+npm test              # Node 22 or newer, nothing to install
+npm install && npx playwright install chromium
+npm run test:browser
+npm run stamp         # after changing any app file, before committing
+```

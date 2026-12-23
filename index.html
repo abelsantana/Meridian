@@ -1,229 +1,168 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Meridian V3 · Ensemble</title>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meridian V3.1 · Ensemble</title>
+<meta name=description content="A generative music sequencer you play by moving planets."><meta name=theme-color content="#060c16">
+<meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Meridian><meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
+<link rel=manifest href=manifest.webmanifest><link rel=icon href=icons/192.png><link rel=apple-touch-icon href=icons/180.png>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#060c16;color:#f5f2e8;font:15px system-ui;--gold:#ffda94;--thin:1px solid #a2c6ef35}
-main{position:relative;height:100svh;min-height:580px;overflow:hidden;background:radial-gradient(ellipse at 49% 45%,#15283d,transparent 64%),radial-gradient(ellipse at 95% 100%,#151626,transparent 50%)}
-canvas{position:absolute;width:100%;height:100%;touch-action:none}
-header,footer,section,aside{position:absolute;display:flex;align-items:center}
-header{top:28px;left:4%;right:4%;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:13px;font:26px Georgia;letter-spacing:.03em}
-button{font:inherit;color:inherit;cursor:pointer;border:var(--thin);border-radius:40px;background:#101b29a6;display:inline-flex;gap:8px;justify-content:center;align-items:center;min-height:42px;min-width:42px;padding:0 15px}
+*{box-sizing:border-box}
+html{background:#060c16}
+body{margin:0;color:#f5f2e8;font:15px system-ui;--gold:#ffda94;--mint:#96f3dc;--dim:#b2c3d7;--thin:1px solid #a2c6ef35;-webkit-text-size-adjust:100%}
+main{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;height:100vh;height:100dvh;min-height:460px;overflow:clip;padding:max(16px,env(safe-area-inset-top)) max(3%,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(3%,env(safe-area-inset-left));background:radial-gradient(ellipse at 49% 45%,#15283d,transparent 64%),radial-gradient(ellipse at 95% 100%,#151626,transparent 50%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom}
+main>:not(canvas,dialog){position:relative;pointer-events:none}
+main :is(button,input,select){pointer-events:auto}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:var(--thin);border-radius:40px;background:#101b29a6;display:inline-flex;gap:8px;justify-content:center;align-items:center;min-height:44px;min-width:44px;padding:0 15px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:hover,button:focus-visible{background:#26374b;border-color:#ffda94}
-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.brand svg{width:39px;height:39px;color:var(--gold)}
-section,aside{flex-direction:column;align-items:flex-start;top:44%;transform:translateY(-50%);left:5%}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 small,output{font:11px monospace;letter-spacing:.16em;text-transform:uppercase;color:#a5b8cb}
-#number{color:var(--gold)}h1{font:clamp(32px,3.5vw,66px) Georgia;margin:13px 0 9px;letter-spacing:-.04em}
-nav{display:flex;gap:9px;margin-top:25px}nav button,#reset{padding:0}
-aside{left:auto;right:6%;gap:8px}aside small{margin:0 0 9px 8px}
-#voices{display:grid;gap:4px}#voices button{background:transparent;border:1px solid transparent;justify-content:start;gap:13px;padding:0 9px;font:14px monospace}
-#voices button:hover{border:var(--thin)}#voices button[aria-pressed=false]{opacity:.4;text-decoration:line-through}
-i{display:block;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%;width:10px;height:10px}
-footer{bottom:6%;left:50%;transform:translateX(-50%);gap:20px;border:var(--thin);background:#101a29e8;border-radius:56px;padding:12px 25px 12px 12px;box-shadow:0 16px 45px #0004}
-#play{background:var(--gold);color:#111824;border:none;width:58px;height:58px}
-#play:hover{background:#ffebba}#play svg{fill:currentColor;stroke:none;width:25px;height:25px}
-#reset{border:none}label{display:flex;align-items:center;gap:12px}input{accent-color:var(--gold);width:110px;cursor:pointer;margin:0}output{white-space:nowrap;color:inherit;letter-spacing:.05em}
-label+label{border-left:var(--thin);padding-left:20px}#volume{width:80px}
-dialog{background:#111d2d;color:inherit;border:var(--thin);width:min(410px,92vw);border-radius:24px;padding:30px;line-height:1.6}dialog::backdrop{background:#02070cba}h2{font:30px Georgia;margin:0}p{color:#cad7e4}b{color:var(--gold)}
-@media(max-aspect-ratio: 13/10),(max-width:850px){
-header{top:15px;left:5%;right:5%}.brand{font-size:22px}.brand svg{width:32px}
-section{top:74px;left:5%;right:5%;transform:none;align-items:center}
-nav{position:absolute;justify-content:space-between;width:100%;top:10px;margin:0}h1{margin:4px 0;font-size:30px}
-aside{bottom:98px;top:auto;right:auto;left:50%;transform:translateX(-50%)}aside small{display:none}
-#voices{display:flex;gap:2px}#voices button{flex-direction:column;gap:7px;font-size:12px;width:min(14vw,58px);min-height:46px}
-footer{bottom:17px;padding:8px 16px 8px 8px;gap:6px}#play{width:48px;height:48px}label{gap:6px}label+label{padding-left:9px}input{width:19vw;max-width:120px}#volume{width:12vw;max-width:85px}output{font-size:10px}
-}
+input[type=range]{accent-color:var(--ink,var(--gold));cursor:pointer;margin:0;height:44px;min-width:0}
+select{border:var(--thin);border-radius:24px;padding:6px 9px;background:#111d2d;color:#fff;font:14px system-ui;cursor:pointer;min-height:44px;min-width:0;width:100%}
+h1,h2{font-family:Georgia;font-weight:400}h1{font-size:30px;letter-spacing:-.04em;margin:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}h2{font-size:28px;margin:0}
+p{color:#cad7e4;font-size:14px;line-height:1.45;margin:10px 0}b{color:var(--gold)}
 sup{color:var(--gold);font:11px monospace;letter-spacing:1px}
-select{border:var(--thin);border-radius:24px;padding:10px 14px;background:#111d2d;color:#fff;font:15px system-ui;cursor:pointer;min-height:42px}
-.gal,.count{position:absolute;left:50%;transform:translateX(-50%);top:28px}
-.gal select{color:var(--gold);text-align:center}
-.count{top:auto;bottom:calc(6% + 100px);display:flex;align-items:center;gap:10px}
-time{font:18px monospace;color:var(--gold)}
-#mix{margin-top:20px}#rows>div{display:flex;align-items:center;justify-content:space-between;margin:6px 0;border:none;padding:0}
-#rows select{width:59%}#rows button{font:14px monospace;min-width:80px}
-#mixer form{margin-top:15px}#mixer form button{width:100%;background:var(--gold);color:#101a29}
-@media(max-aspect-ratio:13/10),(max-width:850px){
-.gal{left:5%;transform:none;top:72px}#mix{position:absolute;right:0;top:0;margin:0}
-section{top:72px;padding-top:54px}nav{top:44px}h1{font-size:26px}section small{font-size:10px}
-.count{bottom:151px}#voices button{padding:0 3px}
-}
-@media(max-width:370px){footer{padding-right:8px;gap:2px}#volume{width:10vw}label+label{padding-left:4px}dialog{padding:18px}}
-main{min-height:640px}
-.gal{z-index:3;display:flex;align-items:center;gap:9px}
-.gal select{padding:7px 10px}
-#mixer{width:min(94vw,440px);padding:20px;max-height:94svh;overscroll-behavior:contain}
-#mixer p{font-size:13px;line-height:1.35;margin:8px 0 14px}
-.pair,#rows>div{display:grid;grid-template-columns:1fr 1.45fr;gap:7px;margin:7px 0;align-items:center}
-#rows>div:not(:first-child){grid-template-columns:48px 1fr 1.65fr}
-#rows>div:first-child{border-top:var(--thin);padding-top:10px;margin:10px 0}
-#rows select,#mixer select,#rows button,.pair button{min-width:0;width:100%;padding:6px 9px;font-size:14px}
-#rows button{background:#07101c;font-size:13px}
-.pair button{border-color:#ffda9470;color:var(--gold)}
-#rows button:hover{background:#243549}
-#mix{padding:0 12px}
-@media(max-aspect-ratio:13/10),(max-width:850px){
-.gal{gap:4px}.gal small{font-size:10px;letter-spacing:.06em}
-.gal select,#mix{font-size:14px;padding:5px 7px}
-}
-@media(max-width:374px){.gal{display:block;top:65px}.gal small{display:block;font-size:9px}.gal select{min-height:36px}#mix{font-size:13px}#mixer{padding:14px}}
-main{min-height:690px}
-header{top:17px}
-#view{position:absolute;top:16px;left:50%;transform:translateX(-50%);border-color:#ffda9466;color:var(--gold)}
-section{top:72px;left:50%;transform:translateX(-50%);width:300px;align-items:center;padding:0}
-nav{position:absolute;inset:2px 0 auto;margin:0;justify-content:space-between;pointer-events:none}
-nav button{pointer-events:auto}
-h1{font-size:30px;margin:0 0 3px}#number,.gal,aside small{display:none}
-#key{font-size:10px}
-footer{bottom:14px;padding:7px 19px 7px 8px}
-#play{width:46px;height:46px}
-.count{bottom:85px}
-#rack{position:absolute;bottom:119px;left:50%;transform:translateX(-50%);display:flex;gap:24px;width:min(90%,940px)}
-.track{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}
-.track input{width:clamp(65px,7vw,99px);accent-color:var(--ink)}
-.track button{font-size:14px;padding:0 10px;color:var(--ink);white-space:nowrap}
-.track button:last-child{padding:0;min-width:40px}
-.track [aria-pressed=true]{opacity:.46;text-decoration:line-through}
-.track .chosen{border-color:var(--ink)}
-aside{top:auto;left:50%;right:auto;bottom:177px;transform:translateX(-50%);flex-direction:row;align-items:center;gap:12px}
-#voices{display:flex;gap:0}#voices button{font-size:13px;width:auto;gap:6px}
-#mix{position:static;margin:0;white-space:nowrap}
-.over aside{display:none}
-#hint{position:absolute;bottom:181px;left:50%;transform:translateX(-50%);color:#a9bacf;font-size:13px;white-space:nowrap;pointer-events:none}
-main:not(.over) #hint{display:none}
-@media(max-width:900px),(max-aspect-ratio:1/1){
-header{top:12px}#help{font-size:13px;min-height:38px}
-#view{top:62px;font-size:13px;min-height:34px}
-section{top:107px;width:min(85vw,282px)}h1{font-size:25px}
-#rack{gap:3px;bottom:109px;width:98%}
-.track{flex-direction:column;gap:3px;min-width:0}
-.track button{font-size:13px;min-height:34px;padding:0 8px}
-.track input{width:min(25vw,128px);height:23px}
-.track button:last-child{min-height:32px;border:0;background:transparent}
-.count{bottom:80px}#hint{bottom:214px;font-size:12px}
-aside{bottom:213px;flex-direction:column;gap:4px}
-#voices button{width:min(15vw,54px);padding:0;font-size:12px;flex-direction:column;gap:3px;min-height:38px}
-#mix{min-height:35px;font-size:14px}
-footer{bottom:10px;padding-right:12px;gap:5px}
-}
-
-.steps{display:flex;align-items:center;justify-content:center;gap:1px;--ink:var(--gold)}
-.track .steps{--ink:inherit}
-.steps output{display:grid;place-items:center;width:47px;letter-spacing:0;font:15px monospace;color:var(--ink)}
-.steps output:after{content:"BPM";font:9px monospace;letter-spacing:1px;color:#b2c3d7}
-.steps button,.track .steps button{width:36px;min-width:36px;min-height:36px;padding:0;background:#182538;border:var(--thin);color:var(--ink);font-size:20px;touch-action:none;user-select:none;-webkit-touch-callout:none}
-.steps button:active{background:#3e536b}
-#ensemble{display:grid;justify-items:center}
-#ensemble:before{content:'ENSEMBLE';font:9px monospace;color:#b2c3d7;letter-spacing:.14em}
-.track{display:grid;grid-template-columns:auto auto;gap:4px 8px;justify-content:center;justify-items:center}
-.track .steps{grid-column:1/3;grid-row:2}
-.track input{grid-row:1;grid-column:2}
-.track>button:last-child{grid-row:1;grid-column:3}
-#hint{bottom:229px}aside{bottom:224px}
-@media(max-width:900px),(max-aspect-ratio:1/1){
-.track{display:flex;gap:2px}
-.track .steps button{min-width:clamp(29px,9vw,36px);width:clamp(29px,9vw,36px)}
-.track output{width:clamp(39px,11vw,47px);font-size:13px}
-#hint{bottom:255px}aside{bottom:255px}
-footer{gap:2px;padding:5px 9px 5px 5px}#volume{width:min(12vw,78px)}
-}
-@media(max-width:355px){footer label svg{display:none}.track button{padding:0 4px}#rack{width:100%}}
-#keyInfo{position:relative;z-index:1;color:#8de9cb;font-size:13px;min-height:30px;padding:0 10px;border:1px solid #8de9cb45}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;gap:9px}
+header>:last-child{justify-self:end}
+.brand{display:flex;align-items:center;gap:13px;font:26px Georgia;letter-spacing:.03em}.brand svg{width:39px;height:39px;color:var(--gold)}
+.bar{display:flex;gap:9px}.bar button{white-space:nowrap}
+#songs,#chanceBtn{color:var(--mint);border-color:#77ffda66}#view{color:var(--gold);border-color:#ffda9466}
+.title{display:flex;align-items:center;justify-content:space-between;width:min(100%,320px);text-align:center}
+.title>div{min-width:0;flex:1;display:grid;justify-items:center}
+.title nav,.title>button{padding:0}
+#keyInfo{color:#8de9cb;font-size:13px;min-height:32px;padding:0 10px;border-color:#8de9cb45;line-height:1.15}
 #keyInfo[data-extra=true],#scaleFit[data-extra=true]{color:var(--gold);border-color:#ffd98c66}
-#scaleFit,#nowFit{font:13px/1.4 system-ui;color:#8de9cb}#nowFit{color:#d7e2f2;margin-bottom:6px}
-#homeNotes{color:var(--gold);font-family:monospace}
-#keyGuide{max-height:90svh}#keyGuide p{margin:12px 0}
-@media(max-width:900px),(max-aspect-ratio:1/1){#keyInfo{font-size:12px;padding:0 6px;min-height:27px}h1{margin-bottom:1px}}
-#keyInfo{max-width:calc(100% - 90px);line-height:1.15;text-transform:none}#keyGuide{padding:20px;width:min(420px,94vw);font-size:14px;line-height:1.4}
-#keyGuide .pair{grid-template-columns:1fr 1fr;gap:6px}
-#keyGuide .keys{grid-template-columns:1fr 1.65fr}
-#keyGuide select{width:100%;min-width:0;padding:7px;font-size:16px}
-#keyGuide .pair button{font-size:13px;padding:5px;line-height:1.2}
-#keyGuide button:disabled{opacity:.4;cursor:default}
-#keyGuide #setHome,#keyGuide form button{background:var(--gold);color:#101a29}
-#keyGuide form button{width:100%}
-#keyGuide #moveHint{color:#9bead9;margin:8px 0;font-size:13px}
-#keyGuide #moveHint[data-blocked=true]{color:var(--gold)}
-#keyGuide #homeNotes{letter-spacing:0;margin:4px 0}
-#keyGuide #homeTip{margin:6px 0}
-#trackNotes p{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:var(--thin);padding-top:9px;font-size:13px}
-#trackNotes b{max-width:56%}
-#trackNotes br{display:none}
-#editButtons{display:flex;align-items:center;gap:7px}
-#chanceBtn[hidden]{display:none}
-#chanceBtn{color:#96f3dc;border-color:#77ffda66;min-height:36px;white-space:nowrap;font-size:14px;padding:0 12px}
-#chanceDialog{width:min(94vw,420px);padding:22px;max-height:92svh;overscroll-behavior:contain}
-#chanceDialog small{color:#96f3dc}
-#chanceDialog h2{margin-top:4px}
-#chanceDialog p{font-size:14px;margin:10px 0}
-#chanceDialog nav{position:static;display:flex;margin:12px 0;gap:6px}
-#chanceDialog nav button{flex:1;font-size:14px;padding:0 7px}
-#chanceDialog nav button[aria-pressed=true]{color:#96f3dc;border-color:#96f3dc}
-#chanceRows>div{display:grid;grid-template-columns:113px 1fr 44px;align-items:center;gap:8px;border-top:var(--thin);padding:5px 0}
-#chanceRows button{background:transparent;border:0;padding:0 2px;justify-content:flex-start;font-size:14px;white-space:nowrap}
-#chanceRows input{width:100%;max-width:none;min-width:0;height:40px;accent-color:#96f3dc}
+#stage{flex:1;width:100%;min-height:0}
+#hint{color:#a9bacf;font-size:13px}main:not(.over) #hint,.over aside{display:none}
+aside,.edit,#voices,.count,.steps,footer,label{display:flex;align-items:center}
+aside{gap:12px}.edit{gap:7px}.edit button{white-space:nowrap}
+#voices button{background:transparent;border-color:transparent;gap:6px;padding:0 9px;font:13px monospace}
+#voices button:hover{border:var(--thin)}#voices button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+i{display:block;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%;width:10px;height:10px}
+#rack{display:flex;gap:24px;width:min(100%,960px)}
+.track{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(50px,99px) 44px;gap:2px 8px;justify-content:center;align-items:center;justify-items:center}
+.track>button{font-size:14px;padding:0 10px;color:var(--ink);white-space:nowrap}.track>button:last-child{padding:0}
+.track input{width:100%}.track .steps{grid-column:1/4;grid-row:2}
+.track.chosen>button:first-child{border-color:var(--ink)}.track [aria-pressed=true]{opacity:.5}
+.steps{--ink:inherit;gap:1px}footer .steps{--ink:var(--gold)}
+.steps output{display:grid;place-items:center;width:47px;letter-spacing:0;font:15px monospace;color:var(--ink)}
+.steps output:after{content:"BPM";font:9px monospace;letter-spacing:1px;color:var(--dim)}
+.steps button{width:44px;padding:0;background:#182538;color:var(--ink);font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.count{min-height:22px;gap:10px;justify-content:center;font-size:13px;text-align:center}
+time{font:18px monospace;color:var(--gold)}
+#status{color:var(--gold)}#status:not(:empty)~*{display:none}
+footer{position:sticky;bottom:8px;z-index:2;gap:16px;border:var(--thin);background:#101a29e8;border-radius:56px;padding:6px 19px 6px 8px;box-shadow:0 16px 45px #0004}
+#play{background:var(--gold);color:#111824;border:none;width:50px;height:50px;padding:0}#play:hover{background:#ffebba}#play svg{fill:currentColor;stroke:none;width:25px;height:25px}
+#play.wait{animation:wait 1.2s infinite alternate}@keyframes wait{to{opacity:.45}}
+#reset{border:none;padding:0}label{gap:10px}#volume{width:80px}
+#ensemble{display:grid;justify-items:center}#ensemble:before{content:'ENSEMBLE';font:9px monospace;color:var(--dim);letter-spacing:.14em;margin-bottom:-5px}
+dialog{background:#111d2d;color:inherit;border:var(--thin);width:min(440px,94vw);border-radius:24px;padding:20px;line-height:1.4;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;overflow:auto}dialog::backdrop{background:#02070cba}
+dialog form button,#createSong,#setHome{background:var(--gold);color:#101a29}dialog form button{width:100%;margin-top:12px}
+dialog button:disabled{opacity:.4;cursor:default}
+.pair,.two{display:grid;grid-template-columns:1fr 1.45fr;gap:7px;margin:7px 0;align-items:center}.two{grid-template-columns:1fr 1fr}
+:is(.pair,.two) button{border-color:#ffda9470;color:var(--gold);font-size:14px;padding:4px 8px;line-height:1.2}
+#setHome{color:#101a29}
+#sets button{border-color:#77ffda66;color:var(--mint)}#sets button[aria-pressed=true]{background:var(--mint);color:#101a29}
+#rows>div{display:grid;grid-template-columns:52px 1fr 1.65fr;gap:7px;margin:7px 0;align-items:center}
+#rows>div:first-child{grid-template-columns:1fr 1.45fr;border-top:var(--thin);padding-top:10px}
+#rows button{background:#07101c;font:13px monospace;padding:0}
+#scaleFit{color:#8de9cb;font-size:13px}#nowFit{color:#d7e2f2;font-size:13px;margin-bottom:6px}#rowTip:empty{display:none}#rowTip{color:var(--gold)}
+#homeNotes{color:var(--gold);font-family:monospace;margin:4px 0}
+#moveHint{color:var(--mint)}#moveHint[data-blocked=true]{color:var(--gold)}
+#trackNotes p{display:flex;justify-content:space-between;gap:10px;border-top:var(--thin);padding-top:9px;font-size:13px}
+#chanceDialog nav{display:flex;margin:12px 0;gap:6px}#chanceDialog nav button{flex:1;font-size:14px;padding:0 7px}#chanceDialog nav button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+#chanceRows{--ink:var(--mint)}
+#chanceRows>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;align-items:center;gap:2px 8px;border-top:var(--thin);padding:4px 0}
+#chanceRows button{font-size:13px;line-height:1.15;padding:0 6px}#chanceRows>div>button{background:transparent;border:0;justify-content:flex-start;text-align:left}
 #chanceRows output{text-align:right;font:14px monospace;letter-spacing:0}
-#chanceDialog form button{background:var(--gold);color:#101a29;width:100%}
-@media(max-width:360px){#chanceDialog{padding:14px}#chanceRows>div{gap:4px;grid-template-columns:106px 1fr 39px}}
+#chanceRows .nudge{grid-column:1/4;display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim)}.nudge button{flex:1}
+#songSheet>button,#songSheet>label{width:100%;margin:4px 0}#songSheet>label{margin-top:16px}
+#songSheet input[type=text]{width:100%;border:var(--thin);background:#060c16;color:#fff;border-radius:12px;padding:12px;font-size:16px;margin:4px 0}
+#notice{color:var(--mint);min-height:20px}#notice[data-bad=true]{color:var(--gold)}
+#savedSongs>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;margin:5px 0;align-items:center}
+#savedSongs button{font-size:14px;overflow-wrap:anywhere}#savedSongs button:first-child{justify-content:flex-start;text-align:left}#savedSongs button+button{padding:0 11px;font-size:13px}
+details{border-top:var(--thin);margin-top:12px;padding-top:10px}summary{cursor:pointer;min-height:32px;color:var(--gold)}
+pre{white-space:pre-wrap;font:12px/1.4 monospace;max-height:40vh;overflow:auto;background:#060c16;padding:10px;border-radius:12px;user-select:text;-webkit-user-select:text}
+details label{margin:10px 0;font-size:14px;color:#cad7e4}
+@media(max-width:900px){
+main{gap:4px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+header{grid-template-columns:auto 1fr auto;padding:0 4px}.bar{justify-content:center;gap:6px}.brand{font-size:0;gap:0}.brand svg{width:34px;height:34px}sup{display:none}
+header button{font-size:14px;padding:0 12px}h1{font-size:25px}
+aside{flex-direction:column;gap:2px}#voices button{width:min(15.5vw,56px);padding:0;flex-direction:column;gap:3px;font-size:12px}
+#rack{gap:4px}.track{grid-template-columns:minmax(0,1fr) 44px;gap:0 2px;justify-items:stretch}
+.track>button:first-child{grid-column:1/3;grid-row:1;font-size:13px;padding:0 4px}.track .steps{grid-column:1/3;grid-row:2;justify-content:center}.track input{grid-row:3}
+.track .steps button{width:min(44px,11.4vw);min-width:0}.track output{width:min(42px,9vw);font-size:13px}.track output:after{font-size:8px}
+footer{gap:4px;padding:4px 12px 4px 5px}footer label svg{display:none}#volume{width:min(20vw,90px)}
+select{font-size:16px;padding:4px 7px}
+}
+@media(max-width:370px){.bar{gap:3px}header{gap:3px}header button{padding:0 8px;font-size:13px;white-space:nowrap}#volume{width:48px}footer{padding-right:10px}}
+/* Short screens: show one galaxy's controls while editing it. */
+@media(max-width:900px) and (max-height:700px){
+#hint{display:none}
+main:not(.over) .track:not(.chosen){display:none}
+main:not(.over) .track{grid-template-columns:auto auto minmax(40px,1fr) 44px;gap:4px}
+main:not(.over) .track>button:first-child,main:not(.over) .track .steps{grid-column:auto;grid-row:1}main:not(.over) .track>button:first-child{padding:0 10px}main:not(.over) .track input{grid-row:1}
+}
+@media(max-height:520px) and (min-aspect-ratio:1/1){
+main{display:grid;min-height:320px;grid-template:auto auto auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,min(50%,430px));column-gap:10px;justify-items:center;align-items:center}
+header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;height:100%}aside{grid-area:2/2}#hint{display:none}#rack{grid-area:3/2;width:100%}.count{grid-area:4/2}footer{grid-area:6/2}
+.over #rack{display:grid;gap:0}
+#rack .track{grid-template-columns:88px auto minmax(40px,1fr) 44px;gap:4px;justify-items:center}
+#rack .track>button:first-child,#rack .track .steps{grid-column:auto;grid-row:1}#rack .track input{grid-row:1}
+#rack .steps button{width:44px}#keyInfo{min-height:28px}h1{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){#play.wait{animation:none}}
+</style></head><body>
+<main class=over id=app><canvas id=sky aria-hidden=true></canvas>
+<header><div class=brand><svg viewBox="0 0 40 40" aria-hidden=true><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="20" ry="6" transform="rotate(-38 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Meridian <sup>V3.1</sup></div><div class=bar><button id=songs>Songs</button><button id=view>Edit Milky Way</button></div><button id=help>How to play</button></header>
+<section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><h1 id=title></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
+<div id=stage></div>
+<div id=hint>Tap a galaxy to edit its six planets</div>
+<aside aria-label="Galaxy editor"><div class=edit><button id=mix>♫ Notes &amp; sounds</button><button id=chanceBtn>Chance &amp; timing</button></div><div id=voices role=group aria-label=Voices></div></aside>
+<div id=rack></div>
+<div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time></div>
+<footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume value=60></label></footer>
 
-#toolsBar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:9px}
-#toolsBar button{position:static;transform:none;white-space:nowrap}
-#songs{color:#96f3dc;border-color:#77ffda66}
-h1{max-width:calc(100% - 92px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#songSheet{max-height:90svh;overflow:auto;width:min(94vw,420px);padding:22px}
-#songSheet p{font-size:14px;line-height:1.45;margin:10px 0}
-#songSheet button{width:100%;margin:4px 0}
-#songSheet #createSong{background:var(--gold);color:#101a29}
-#songSheet input{width:100%;max-width:none;min-width:0;border:var(--thin);background:#060c16;color:white;border-radius:12px;padding:12px;font-size:16px;margin:8px 0 3px}
-#songSheet label{display:block;margin-top:18px}
-#songSheet [hidden]{display:none}
-#songSheet #notice{color:#96f3dc}
-#savedSongs button{justify-content:space-between;overflow-wrap:anywhere;text-align:left}
-#savedSongs button:after{content:"Play";color:var(--gold)}
-@media(max-width:900px),(max-aspect-ratio:1/1){#toolsBar{top:62px}#toolsBar button{min-height:34px;font-size:13px}}
-#sets{display:grid;grid-template-columns:1fr 1.15fr;gap:6px;margin-bottom:13px}
-#sets button{padding:5px;font-size:13px;border-color:#77ffda66;color:#96f3dc}
-#sets button[aria-pressed=true]{background:#96f3dc;color:#101a29}
-#chanceRows button{white-space:normal;text-align:left;line-height:1.15}
-</style>
-
-<main class="over"><canvas aria-label="Orbital score. Drag planets to change timing."></canvas>
-<header><div class=brand><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="20" ry="6" transform="rotate(-38 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Meridian <sup>V3</sup></div><button id=help>How to play</button></header>
-<div id=toolsBar><button id=songs>Songs</button><button id=view>All galaxies</button></div><div id=rack></div><div id=hint>Tap a galaxy to edit its six planets</div><div class=gal><small>Galaxy</small><select id=galaxy aria-label="Galaxy"><option>Milky Way</option><option>Andromeda</option><option>Whirlpool</option></select></div>
-<section><small id=number></small><h1></h1><small hidden id=key></small><button id=keyInfo aria-label="Ensemble key and harmony"></button><nav><button id=prev aria-label="Previous composition"></button><button id=next aria-label="Next composition"></button></nav></section>
-<div class=count><small>Loop in</small><time>00:00</time></div>
-<aside><div id=editButtons><button id=mix>♫ Notes &amp; sounds</button><button id=chanceBtn hidden>Hit chance</button></div><small>Voices</small><div id=voices></div></aside>
-<footer><button id=play aria-label="Play"></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume value=60></label></footer>
-<dialog id=keyGuide aria-label="Ensemble key">
-<small>Ensemble key</small><h2 id=homeTitle></h2>
-<div class="pair keys"><select id=targetRoot aria-label="Ensemble root"></select><select id=targetMode aria-label="Ensemble mode"></select></div>
-<div class=pair><button id=setHome>Set ensemble key</button><button id=moveAll>Transpose all</button></div>
-<p id=moveHint role=status></p>
-<p id=homeNotes></p><p id=homeTip></p><div id=trackNotes></div>
+<dialog id=keyGuide aria-label="Ensemble key"><small>Ensemble key</small><h2 id=homeTitle></h2>
+<div class=pair><select id=targetRoot aria-label="Ensemble root"></select><select id=targetMode aria-label="Ensemble mode"></select></div>
+<div class=two><button id=setHome>Set ensemble key</button><button id=moveAll>Transpose all</button></div>
+<p id=moveHint role=status></p><p id=homeNotes></p><p id=homeTip></p><div id=trackNotes></div>
 <p>The guide checks active notes and arpeggios. Transpose includes muted pitches, skips drums and keeps your intervals. Changing mode alone leaves the notes as played.</p>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=songSheet aria-label="Songs">
-<h2>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits. Your current mix stays one step away.</p>
-<button id=createSong>✦ New ensemble</button><button id=undoSong hidden>Bring back previous mix</button>
-<label for=songName>Save this arrangement</label><input id=songName maxlength=40 autocomplete=off aria-label="Song name">
+
+<dialog id=songSheet aria-label=Songs><h2>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits.</p>
+<button id=createSong>✦ New ensemble</button><button id=undoSong hidden></button>
+<label for=songName>Save this arrangement</label><input type=text id=songName maxlength=40 autocomplete=off>
 <button id=saveSong>Save on this device</button><p id=notice role=status></p>
 <small>Saved in this browser</small><div id=savedSongs></div>
-<p>Saved songs keep your mix and hit chances. Random hits vary on each play. Clearing browser data removes saved songs.</p>
+<div class=two><button id=backup>Back up songs</button><button id=restore>Restore backup</button></div><input type=file id=backupFile accept=".json,application/json" hidden>
+<p>Meridian also remembers the mix you have open. Browsers can clear stored songs, so keep a backup of anything you care about. Random hits vary on each play.</p>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=chanceDialog aria-label="Planet hit chance">
-<small>Planet playback</small><h2>Hit chance</h2>
-<p>Each planet gets a fresh chance to play every time it crosses the line. At 50% it plays about half the time. A hit plays the full arpeggio when enabled.</p>
+
+<dialog id=chanceDialog aria-label="Chance and timing"><small id=chanceTitle></small><h2>Chance &amp; timing</h2>
+<p>Each planet gets a fresh chance to play every time it crosses the line. A hit plays the full arpeggio when enabled.</p>
 <nav aria-label="Hit chance presets"><button>Steady</button><button>Loose</button><button>Sparse</button></nav>
 <div id=chanceRows></div>
-<p>Tap a sound to preview it. The timer tracks the orbits. The music can change each loop.</p>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=mixer>
-<h2>Notes &amp; sounds</h2>
+
+<dialog id=mixer aria-label="Notes and sounds"><h2>Notes &amp; sounds</h2>
 <p>Load six sounds for this galaxy or pick your own. Tap a planet number to listen.</p>
-<div id=sets><button id=melodySet>Piano &amp; melody</button><button id=drumSet>Drums &amp; percussion</button></div>
-<div class=pair><select id=rootNote aria-label="Root note"></select><select id=mode aria-label="Scale"></select></div>
-<div id=scaleFit aria-live=polite></div><div id=nowFit></div><div class=pair><button id=scaleBtn>Set scale</button><button id=roll>Randomize</button></div>
-<div class=pair><span>Arpeggio</span><select id=arp aria-label="Arpeggio"><option value="0">Off</option><option value="1">Up ↑</option><option value="2">Down ↓</option><option value="3">Up &amp; down</option></select></div>
-<div id=rows></div>
-<p id=tip>Set scale or Randomize changes the planet notes. The scale also guides arpeggios. Drums are excluded from the key check.</p>
+<div id=sets class=two><button>Piano &amp; melody</button><button>Drums &amp; percussion</button></div>
+<div class=pair><select id=rootNote aria-label="Root note"></select><select id=mode aria-label=Scale></select></div>
+<div id=scaleFit aria-live=polite></div><div id=nowFit></div><div class=two><button id=scaleBtn>Set scale</button><button id=roll>Randomize</button></div>
+<div class=pair><span>Arpeggio</span><select id=arp aria-label=Arpeggio><option value=0>Off</option><option value=1>Up ↑</option><option value=2>Down ↓</option><option value=3>Up &amp; down</option></select></div>
+<p id=rowTip role=status></p><div id=rows></div>
+<p>Set scale and Randomize change the planet notes and stay near the current register. The scale also guides arpeggios. Drums are excluded from the key check.</p>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=guide><h2>Play the sky</h2><p>Use − and + under a galaxy to set its BPM. Hold to move faster. Ensemble changes all three proportionally. Galaxy values are displayed to one decimal when needed. Tap a galaxy or its name to edit it while the others play. Use <b>All galaxies</b> to zoom out. Each slider and speaker controls one track.</p><p>Press <b>play</b> and watch the gold line above the sun. Each crossing rings a note. The outer planets carry the bass.</p><p><b>Drag a planet</b> around its orbit to shift its next note. Tap it to hear its sound. Tap a colored note to mute or restore that voice.</p><p>In any galaxy, open <b>Hit chance</b> to vary each planet independently. Open <b>Notes &amp; sounds</b> to tune planets, roll a new set of notes or turn on arpeggios. Each galaxy has six planets and its own tuning. Switch galaxies to revisit your mix. The timer counts down to the return of all 18 planets. Changing a single tempo or dragging a planet starts a new loop from the current positions.</p><p>The arrows load a new arrangement for all three tracks. The circular arrow resets the whole piece. Both replace your edits.</p><form method=dialog><button>Got it</button></form></dialog></main>
-<script src="music.js"></script><script src="harmony.js"></script><script src="songs.js"></script></html>
+
+<dialog id=guide aria-label="How to play"><h2>Play the sky</h2>
+<p>Press <b>play</b> and watch the gold line above each sun. A planet sounds as it crosses. Tap a galaxy or its name to edit it while the others play. <b>All galaxies</b> zooms out.</p>
+<p><b>Drag a planet</b> to shift its next note, or tap it to hear its sound. Tap a colored note to mute or restore that voice.</p>
+<p>Use − and + under a galaxy to set its BPM, or hold to move faster. Ensemble changes all three in proportion.</p>
+<p><b>Chance &amp; timing</b> varies how often each planet plays and nudges it by a quarter beat. <b>Notes &amp; sounds</b> tunes planets, rolls new notes and adds arpeggios.</p>
+<p>The timer counts down until all 18 planets return to their places. Small tempo differences can make that take hours. The music keeps playing either way.</p>
+<p>The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
+<details id=reportBox><summary>Playback report</summary><p>If music stops on a locked phone, open this and share it. Nothing is sent anywhere.</p>
+<label><input type=checkbox id=route> Play through a media element (try this if the lock screen stops the music)</label>
+<pre id=report tabindex=0></pre><button id=copyReport>Copy report</button></details>
+<form method=dialog><button>Got it</button></form></dialog>
+</main><script type=module src=app.js></script></body></html>

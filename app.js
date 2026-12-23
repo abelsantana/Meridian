@@ -1,0 +1,507 @@
+// Interface: controls, drawing, saving and platform integration.
+import * as core from './core.js';
+import * as book from './songs.js';
+import {Engine} from './audio.js';
+const {scales,noteName,pitchName,keyName,compareNotes,pitchSet,arpeggio,chancePatterns}=core,{instruments,drumLabels,isDrum,lowVoices}=book;
+const el=new Proxy({},{get:(_,id)=>document.getElementById(id)}),tau=2*Math.PI;
+const make=(tag,props={},...kids)=>{
+ const e=Object.assign(document.createElement(tag),props);
+ for(const k in props)if(k.startsWith('aria'))e.setAttribute(k.replace(/([A-Z])/,'-$1').toLowerCase(),props[k]);
+ e.append(...kids);return e
+};
+const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+const memory={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
+const WORKING='meridian.v3.working',ROUTE='meridian.v3.route';
+
+const galaxies=[
+ {name:'Milky Way',role:'Melody',ink:'#ffda94',sky:'#5084b8',palette:['#ffd58a','#ff917a','#78dfd3','#98bfff','#d4a6ff','#ffc08d']},
+ {name:'Andromeda',role:'Bass & harmony',ink:'#f5aeff',sky:'#bc599e',palette:['#f5aeff','#a9b2ff','#ffa9c4','#ffbd83','#89d4ff','#e896ff']},
+ {name:'Whirlpool',role:'Percussion',ink:'#77ffda',sky:'#25bca0',palette:['#beffbc','#99ecff','#ffe898','#77ffda','#c6c1ff','#9ee2e5']}
+];
+const tracks=galaxies.map((g,i)=>{
+ const tr={...g,i,mute:false,level:book.LEVELS[i]};
+ tr.ps=g.palette.map((color,j)=>({tr,j,color,flash:-1e9}));return tr
+});
+const engine=new Engine(tracks,{onstate:showState}),clock=engine.clock,library=new book.Library({
+ getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)
+});
+engine.element=memory.get(ROUTE)==='element';
+let title='',home={root:2,scale:'Major'},drift=0,start=0,previous=null,edited=false;
+let wide=true,world=0,drag=null;
+const track=()=>tracks[world],planets=()=>track().ps;
+
+// ---- Arrangements -------------------------------------------------------
+function capture(name=title){
+ const t=engine.now();
+ return {v:book.VERSION,title:name,bpm:clock.bpm,home:{...home},drift,parts:tracks.map(tr=>({
+  num:tr.num,den:tr.den,root:tr.root,scale:tr.scale,arp:tr.arp,mute:tr.mute,level:tr.level,
+  notes:tr.ps.map(p=>({n:p.n,voice:p.voice,period:p.period,phase:core.frac(clock.at(p,t)),on:p.on,chance:p.chance}))
+ }))}
+}
+// Presets, saved songs, generated songs and the working mix all load here.
+function load(song,origin){
+ drag=null;start=origin;edited=false;
+ engine.replace(()=>{
+  title=song.title;home={...song.home};drift=song.drift;clock.bpm=song.bpm;
+  tracks.forEach((tr,i)=>{
+   const {notes,...settings}=song.parts[i];Object.assign(tr,settings,{register:null});
+   tr.ps.forEach((p,j)=>Object.assign(p,notes[j]))
+  })
+ });
+ for(const tr of tracks){tr.slider.value=tr.level*100;showMute(tr);tr.ps.forEach(showPlanet)}
+ el.title.textContent=title;describe();showRates();focusTrack(wide?-1:world);remember()
+}
+// Keeps one step back. Browsing untouched presets does not push out an edited mix.
+function change(song,origin,unsaved=false){
+ if(edited||!previous)previous={song:capture(),start};
+ load(song,origin);edited=unsaved
+}
+const loadPreset=i=>change(book.preset(i=(i+book.PRESETS)%book.PRESETS),i);
+const near=()=>typeof start==='number'?start:start.near??0;
+el.prev.onclick=()=>loadPreset(near()-1);
+el.next.onclick=()=>loadPreset(near()+1);
+el.reset.onclick=()=>typeof start==='number'?loadPreset(start):change(start.song,start);
+const origin=song=>({song,near:near()});
+
+let saving;
+function remember(){clearTimeout(saving);saving=setTimeout(rememberNow,800)}
+function rememberNow(){clearTimeout(saving);memory.set(WORKING,JSON.stringify({v:1,song:capture(),start,previous,edited,volume:+el.volume.value}))}
+function recall(){
+ const safeStart=s=>Number.isInteger(s)&&s>=0&&s<book.PRESETS?s:{song:book.readSong(s.song).song,near:[0,1,2].includes(s.near)?s.near:0};
+ try{
+  const w=JSON.parse(memory.get(WORKING));if(w?.v!==1)return false;
+  const {song}=book.readSong(w.song);let from=0;
+  try{from=safeStart(w.start)}catch{}
+  try{if(w.previous)previous={song:book.readSong(w.previous.song).song,start:safeStart(w.previous.start)}}catch{}
+  if(w.volume>=0&&w.volume<=100){el.volume.value=w.volume;engine.setVolume(w.volume/100)}
+  load(song,from);edited=!!w.edited;return true
+ }catch{return false}
+}
+// Call after any musical edit.
+function changed(){edited=true;harmony();remember();draw()}
+function edit(fn){const r=engine.edit(fn);changed();return r}
+
+// ---- Transport ----------------------------------------------------------
+let shown;
+function showState(state=engine.status){
+ const playing=state!=='paused',waiting=state==='waiting';
+ clearTimeout(shown);
+ el.play.classList.remove('wait');
+ el.play.innerHTML=icon(playing?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 3l15 9-15 9z');
+ el.play.setAttribute('aria-label',playing?'Pause':'Play');
+ if(waiting)shown=setTimeout(()=>{
+  el.play.classList.add('wait');el.play.innerHTML=icon('M6 3l15 9-15 9z');el.play.setAttribute('aria-label','Resume');say('Audio was interrupted. Tap play to resume.',true)
+ },500);
+ else if(sticky)say('');
+ if(navigator.mediaSession)navigator.mediaSession.playbackState=playing?'playing':'paused';
+ if(!playing)remember();
+ draw()
+}
+el.play.onclick=()=>{engine.status==='playing'?engine.stop():engine.start()};
+function describe(){
+ if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Meridian',artwork:[{src:'icons/512.png',sizes:'512x512',type:'image/png'}]})
+}
+for(const [action,fn] of [['play',()=>engine.start()],['pause',()=>engine.stop()],['stop',()=>engine.stop()]])
+ try{navigator.mediaSession.setActionHandler(action,fn)}catch{}
+document.addEventListener('visibilitychange',()=>{
+ engine.note(document.hidden?'page hidden':'page visible');
+ if(document.hidden)rememberNow();
+ else if(engine.wanted&&!engine.live&&!engine.broken){engine.wake();engine.sync()}
+ engine.pace();draw()
+});
+addEventListener('pagehide',rememberNow);
+let sticky=false,quiet;
+function say(text,keep=false){clearTimeout(quiet);sticky=keep;el.status.textContent=text;if(text&&!keep)quiet=setTimeout(()=>say(''),4500)}
+
+function stepper(tr){
+ const name=tr?.name??'Ensemble',readout=make('output',{ariaLabel:name+' BPM'});
+ const turn=delta=>{
+  const stuck=edit(()=>clock.step(tr,delta));showRates();
+  if(!stuck)return true;
+  const limit=delta>0?'fastest':'slowest';
+  say(tr?name+' is at its '+limit+' tempo.':stuck.length?stuck.map(x=>x.name+' is already at '+(delta>0?320:10)+' BPM').join(', ')+', so the ensemble can’t go '+(delta>0?'faster.':'slower.'):'The ensemble is at its '+limit+' tempo.')
+ };
+ const button=delta=>{
+  const b=make('button',{textContent:delta<0?'−':'+',ariaLabel:(delta<0?'Decrease ':'Increase ')+name+' BPM'});
+  let wait,repeat,held=false;const stop=()=>{clearTimeout(wait);clearInterval(repeat)};
+  b.onpointerdown=e=>{
+   if(e.button)return;
+   stop();held=false;b.setPointerCapture(e.pointerId);
+   wait=setTimeout(()=>{held=true;if(turn(delta))repeat=setInterval(()=>turn(delta)||stop(),95)},400)
+  };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onblur=stop;
+  b.onclick=e=>{if(!held||!e.detail)turn(delta);held=false};return b
+ };
+ (tr??clock).readout=readout;
+ const div=make('div',{className:'steps',ariaLabel:name+' tempo'},button(-1),readout,button(1));div.setAttribute('role','group');return div
+}
+function showRates(){
+ clock.readout.textContent=clock.bpm;
+ for(const tr of tracks){tr.readout.textContent=Math.round(clock.rate(tr)*10)/10;tr.readout.title=clock.rate(tr).toFixed(3)+' BPM'}
+}
+let counted;
+function countdown(t){
+ const s=Math.ceil(clock.remaining(t));if(s===counted)return;counted=s;
+ const pad=v=>String(v).padStart(2,'0');
+ el.loop.textContent=(s>=86400?Math.floor(s/86400)+'d ':'')+(s>=3600?pad(Math.floor(s/3600)%24)+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+ const label=clock.cycle*60/clock.bpm>=3600?'Different tempos · realigns in':'Loop in';
+ if(el.loopLabel.textContent!==label)el.loopLabel.textContent=label
+}
+
+// ---- Galaxies and planets ----------------------------------------------
+const showMute=tr=>{
+ tr.speaker.innerHTML=icon('M3 9h4l5-5v16l-5-5H3Z '+(tr.mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8 M19 5q7 7 0 14'));
+ tr.speaker.setAttribute('aria-pressed',tr.mute);tr.speaker.setAttribute('aria-label',(tr.mute?'Unmute ':'Mute ')+tr.name);engine.setLevel(tr)
+};
+const showPlanet=p=>{
+ const label=drumLabels[p.voice]??noteName(p.n,p.tr);
+ p.b.lastChild.textContent=label;p.b.title='Toggle '+label;p.b.setAttribute('aria-pressed',p.on)
+};
+for(const tr of tracks){
+ tr.box=make('div',{className:'track'});tr.box.style.setProperty('--ink',tr.ink);
+ tr.tab=make('button',{textContent:tr.name,onclick:()=>focusTrack(tr.i)});
+ tr.slider=make('input',{type:'range',min:0,max:100,ariaLabel:tr.name+' volume'});
+ tr.slider.oninput=()=>{
+  const level=tr.slider.value/100,wake=!tr.level!==!level;
+  if(wake)edit(()=>{tr.level=level});else{tr.level=level;changed()}
+  engine.setLevel(tr)
+ };
+ tr.speaker=make('button',{onclick:()=>{edit(()=>{tr.mute=!tr.mute});showMute(tr)}});
+ tr.box.append(tr.tab,stepper(tr),tr.slider,tr.speaker);el.rack.append(tr.box);
+ for(const p of tr.ps){
+  const dot=make('i');dot.style.color=p.color;
+  p.b=make('button',{onclick:()=>{edit(()=>{p.on=!p.on});showPlanet(p)}},dot,'–')
+ }
+}
+el.ensemble.append(stepper(null));
+el.volume.oninput=()=>{engine.setVolume(el.volume.value/100);remember()};
+function focusTrack(i){
+ wide=i<0;world=Math.max(0,i);drag=null;const tr=track();
+ el.app.classList.toggle('over',wide);tracks.forEach(t=>t.box.classList.toggle('chosen',t.i===i));
+ el.rootNote.value=tr.root;el.mode.value=tr.scale;el.arp.value=tr.arp;
+ el.view.textContent=wide?'Edit Milky Way':'↗ All galaxies';
+ el.voices.replaceChildren(...tr.ps.map(p=>p.b));harmony();relayout()
+}
+el.view.onclick=()=>focusTrack(wide?0:-1);
+
+// ---- Notes and sounds ---------------------------------------------------
+const roots=Array.from({length:12},(_,i)=>{const s=pitchName(i),f=pitchName(i,{root:5,scale:'Major'});return s===f?s:s+' / '+f});
+for(const s of [el.rootNote,el.targetRoot])roots.forEach((n,i)=>s.add(new Option(n,i)));
+for(const s of [el.mode,el.targetMode])for(const n in scales)s.add(new Option(n,n));
+const groups=[
+ ['Piano & melody',[11,25,12,6,26,1,13,0,14,4]],['Strings, winds & pads',[15,16,17,2,3]],
+ ['Bass · sounds an octave lower',lowVoices],['Drums & percussion',[7,8,9,10,20,21,22,23,24]]
+];
+const sets=[[26,6,13,1,11,25],[9,7,8,20,22,10]],setButtons=[...el.sets.children];
+function setVoices(ids,sample){
+ const tr=track(),inScale=p=>pitchSet(tr).includes(p.n%12);let stray=false;
+ edit(()=>tr.ps.forEach((p,j)=>{
+  const id=ids[j]??p.voice;if(isDrum(p.voice)&&!isDrum(id)&&!inScale(p))stray=true;
+  p.voice=id
+ }));
+ tr.ps.forEach(showPlanet);buildRows();
+ el.rowTip.textContent=stray?'A drum changed to a pitched sound kept its old note, which is outside this scale. You may want to retune it.':'';
+ engine.preview(sample);draw()
+}
+setButtons.forEach((b,i)=>b.onclick=()=>setVoices(sets[i],planets()[0]));
+function setScale(random){
+ const tr=track(),pitched=tr.ps.filter(p=>!isDrum(p.voice)),used=(pitched.length?pitched:tr.ps).map(p=>p.n),mark=tr.ps.map(p=>p.n).join();
+ // Repeated rolls keep aiming at the register the galaxy had before the first one.
+ const center=tr.register?.mark===mark?tr.register.center:used.reduce((a,b)=>a+b)/used.length;
+ const notes=core.scaleNotes(tr,center,random);
+ edit(()=>tr.ps.forEach((p,i)=>{p.n=notes[i]}));tr.register={center,mark:notes.join()};
+ tr.ps.forEach(showPlanet);buildRows();engine.preview(tr.ps[2]);draw()
+}
+el.scaleBtn.onclick=()=>setScale();el.roll.onclick=()=>setScale(Math.random);
+for(const [id,field] of [['rootNote','root'],['mode','scale'],['arp','arp']])el[id].onchange=()=>{
+ const v=el[id].value;edit(()=>{track()[field]=field==='root'?+v:v});planets().forEach(showPlanet);buildRows()
+};
+function buildRows(){
+ const tr=track(),ps=tr.ps,sound=label=>make('select',{ariaLabel:label+' sound'},...groups.map(([label,ids])=>make('optgroup',{label},...ids.map(id=>new Option(instruments[id],id)))));
+ const all=sound('All planets'),mixed=new Option('Mixed',-1);mixed.disabled=true;all.add(mixed);
+ all.value=ps.every(p=>p.voice===ps[0].voice)?ps[0].voice:-1;
+ all.onchange=()=>setVoices(Array(6).fill(+all.value),ps[2]);
+ el.rows.replaceChildren(make('div',{},make('span',{textContent:'All planets'}),all),...ps.map((p,i)=>{
+  const label='Planet '+(i+1),listen=make('button',{textContent:(i+1)+' ▸',ariaLabel:'Preview '+label,onclick:()=>{engine.preview(p);flash(p)}});
+  listen.style.color=p.color;
+  const pitch=make('select',{ariaLabel:label+' note'});
+  for(let n=core.LOW;n<=core.HIGH;n++)pitch.add(new Option(noteName(n,tr),n));
+  pitch.value=p.n;pitch.onchange=()=>{edit(()=>{p.n=+pitch.value});showPlanet(p);engine.preview(p)};
+  const voice=sound(label);voice.value=p.voice;
+  voice.onchange=()=>{const ids=[];ids[i]=+voice.value;setVoices(ids,p);el.rows.children[i+1].lastChild.focus()};
+  return make('div',{},listen,pitch,voice)
+ }));
+ setButtons.forEach((b,i)=>b.setAttribute('aria-pressed',ps.every((p,j)=>p.voice===sets[i][j])))
+}
+el.mix.onclick=()=>{el.rowTip.textContent='';buildRows();harmony();el.mixer.showModal()};
+
+// ---- Chance and timing --------------------------------------------------
+el.chanceBtn.onclick=()=>{
+ const tr=track(),ps=tr.ps,presets=[Array(6).fill(100),...chancePatterns[world]],buttons=[...el.chanceDialog.querySelectorAll('nav button')];
+ el.chanceTitle.textContent=tr.name+' · '+tr.role;
+ const rows=ps.map((p,i)=>{
+  const name=instruments[p.voice],who='Planet '+(i+1)+' '+name;
+  const listen=make('button',{textContent:(i+1)+' ▸ '+name,ariaLabel:'Preview '+who,onclick:()=>{engine.preview(p);flash(p)}});listen.style.color=p.color;
+  const slider=make('input',{type:'range',min:0,max:100,ariaLabel:who+' hit chance',oninput:()=>{edit(()=>{p.chance=+slider.value});refresh()}}),value=make('output');
+  const nudge=(way,by)=>make('button',{textContent:way,ariaLabel:who+' ¼ beat '+(by>0?'earlier':'later'),onclick:()=>{
+   movePlanet(p,engine.pos(p)+by/p.period);say(who+' moved ¼ beat '+(by>0?'earlier':'later')+'.')
+  }});
+  return {slider,value,row:make('div',{},listen,slider,value,make('div',{className:'nudge'},nudge('◂ ¼ beat earlier',.25),nudge('¼ beat later ▸',-.25)))}
+ });
+ el.chanceRows.replaceChildren(...rows.map(r=>r.row));
+ function refresh(){
+  rows.forEach(({slider,value},i)=>{slider.value=ps[i].chance;value.textContent=ps[i].chance+'%';slider.setAttribute('aria-valuetext',value.textContent)});
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',ps.every((p,i)=>p.chance===presets[j][i])))
+ }
+ buttons.forEach((b,j)=>b.onclick=()=>{edit(()=>ps.forEach((p,i)=>{p.chance=presets[j][i]}));refresh()});
+ refresh();el.chanceDialog.showModal();el.chanceDialog.scrollTop=0
+};
+function movePlanet(p,phase){edit(()=>{p.held=false;clock.place(p,phase);clock.newLoop()})}
+
+// ---- Harmony ------------------------------------------------------------
+const heard=tr=>tr.mute||!tr.level?[]:tr.ps.filter(p=>p.on&&p.chance);
+const active=tr=>heard(tr).filter(p=>!isDrum(p.voice)).flatMap(p=>arpeggio(p.n,tr).map(s=>p.n+s));
+const listed=ns=>ns.map(n=>pitchName(n,home)).join(' · ');
+const summary=r=>!r.count?'No pitched notes':r.outside.length?'Outside key: '+listed(r.outside):'All in key';
+function harmony(){
+ const set=pitchSet(home),name=keyName(home),all=compareNotes(tracks.flatMap(active),set);
+ el.keyInfo.textContent=name.replace('pentatonic','pent.').replace('harmonic minor','harm. min.')+' · '+(all.outside.length?all.outside.length+' outside':all.count?'In key':'No pitches')+' ⓘ';
+ el.keyInfo.setAttribute('aria-label','Ensemble key: '+el.keyInfo.textContent);el.keyInfo.dataset.extra=!!all.outside.length;
+ const picked=compareNotes(pitchSet(track()),set);
+ el.scaleFit.dataset.extra=!!picked.outside.length;
+ el.scaleFit.textContent=name+' · '+picked.shared+'/'+picked.count+' scale notes in key'+(picked.outside.length?' · Outside: '+listed(picked.outside):' ✓');
+ el.nowFit.textContent='Ensemble · '+summary(all);
+ if(!el.keyGuide.open)return;
+ el.homeTitle.textContent=name;el.homeNotes.textContent=listed(set);
+ const minor=home.scale==='Natural minor',relative={root:(home.root+(minor?3:9))%12,scale:minor?'Major':'Natural minor'};
+ el.homeTip.textContent=minor||home.scale==='Major'?keyName(relative)+' uses the same seven notes. Try '+keyName({...home,scale:minor?'Minor pentatonic':'Major pentatonic'})+' for a five-note option.':'';
+ el.trackNotes.replaceChildren(...tracks.map(tr=>{
+  const b=make('b',{textContent:tr.name+' · '+tr.role}),r=compareNotes(active(tr),set);b.style.color=tr.ink;
+  return make('p',{},b,make('span',{textContent:!heard(tr).length?'Muted':!r.count?'Percussion only':summary(r)}))
+ }))
+}
+const target=()=>({root:+el.targetRoot.value,scale:el.targetMode.value}),pitched=()=>tracks.flatMap(tr=>tr.ps.filter(p=>!isDrum(p.voice)));
+const amount=n=>(n>0?'up ':'down ')+Math.abs(n)+' semitone'+(Math.abs(n)===1?'':'s');
+const shiftTo=key=>core.planShift(home.root,key.root,pitched().map(p=>p.n),drift);
+function previewKey(){
+ const key=target(),count=pitched().length,shift=shiftTo(key);
+ el.setHome.disabled=key.root===home.root&&key.scale===home.scale;el.moveAll.disabled=!shift||!count;
+ el.moveHint.dataset.blocked=shift===undefined;
+ el.moveHint.textContent='Set changes only the guide. '+(!count?'All planets are percussion.':shift===undefined?'No shared shift fits C1–C7. Move the highest or lowest notes inward first.':
+  !shift?'Pick a different root to transpose.':'Transpose to '+keyName(key)+' moves '+count+' pitched planets '+amount(shift)+'.')
+}
+function applyKey(move){
+ const key=target(),moving=pitched(),shift=shiftTo(key);
+ if(move&&(!shift||!moving.length))return;
+ edit(()=>{
+  if(move){
+   for(const p of moving)p.n+=shift;
+   for(const tr of tracks)if(tr.ps.some(p=>!isDrum(p.voice)))tr.root=(tr.root+shift+12)%12;
+   drift+=shift
+  }
+  home=key
+ });
+ el.rootNote.value=track().root;tracks.forEach(tr=>tr.ps.forEach(showPlanet));harmony();previewKey();
+ el.moveHint.textContent=move?'Moved '+moving.length+' pitched planets '+amount(shift)+'. Drums unchanged.':'Guide set to '+keyName(key)+'. All notes unchanged.'
+}
+el.targetRoot.onchange=el.targetMode.onchange=previewKey;
+el.setHome.onclick=()=>applyKey(false);el.moveAll.onclick=()=>applyKey(true);
+el.keyInfo.onclick=()=>{el.targetRoot.value=home.root;el.targetMode.value=home.scale;previewKey();el.keyGuide.showModal();harmony();el.keyGuide.scrollTop=0};
+
+// ---- Song library -------------------------------------------------------
+const notice=(text,bad=false)=>{el.notice.textContent=text;el.notice.dataset.bad=bad};
+const NOSTORE='This browser is not letting Meridian store songs. You can still play, and back up this mix.';
+// Runs a library action and explains the real reason if it fails.
+function attempt(fn){
+ try{fn();return true}
+ catch(e){notice(e.name==='QuotaExceededError'?'Storage is full. Delete a song or back up first.':e.name==='SecurityError'?NOSTORE:e.message,true);return false}
+}
+function listSongs(){
+ el.savedSongs.replaceChildren();
+ attempt(()=>{
+  const list=library.list(),lost=list.filter(s=>s.why).length;
+  if(library.rescued){library.rescued=false;notice('The saved list was unreadable. The original was set aside on this device and a new list started.',true)}
+  if(!list.length)el.savedSongs.textContent='No saved songs yet.';
+  el.savedSongs.append(...list.map(({raw,song,why,replaced})=>{
+   const name=song?.title??(typeof raw?.title==='string'?raw.title:'Untitled');
+   const open=make('button',{textContent:why?name+' · can’t be opened ('+why+')':name,disabled:!!why,ariaLabel:'Play '+name,onclick:()=>{
+    change(song,origin(song));el.songSheet.close();if(engine.status!=='playing')engine.start();
+    if(replaced)say(replaced+' sound'+(replaced>1?'s are':' is')+' not in this version, so Meridian plays instead.')
+   }});
+   const rename=make('button',{textContent:'Rename',disabled:!!why,ariaLabel:'Rename '+name,onclick:()=>{
+    const to=prompt('New name',name);if(to!==null)attempt(()=>{const done=library.rename(raw,to);listSongs();if(done)notice('Renamed to '+done+'.')})
+   }});
+   const remove=make('button',{textContent:'Delete',ariaLabel:'Delete '+name,onclick:()=>{
+    if(confirm('Delete “'+name+'”? This can’t be undone.'))attempt(()=>{library.remove(raw);listSongs();notice('Deleted '+name+'.')})
+   }});
+   return make('div',{},open,rename,remove)
+  }));
+  if(lost&&!el.notice.textContent)notice(lost+' saved song'+(lost>1?'s':'')+' can’t be opened. The data is kept and included in backups.',true)
+ })
+}
+el.songs.onclick=()=>{
+ el.songName.value=title;notice('');el.undoSong.hidden=!previous;
+ if(previous)el.undoSong.textContent='Bring back '+previous.song.title;
+ listSongs();el.songSheet.showModal();el.songSheet.scrollTop=0
+};
+el.createSong.onclick=()=>{
+ const song=book.composeSong();change(song,origin(song),true);el.songSheet.close();if(engine.status!=='playing')engine.start()
+};
+el.undoSong.onclick=()=>{const back=previous;previous={song:capture(),start};load(back.song,back.start);edited=true;remember();el.songSheet.close()};
+el.saveSong.onclick=()=>attempt(()=>{
+ title=library.save(capture(),el.songName.value);el.title.textContent=el.songName.value=title;
+ edited=false;describe();remember();listSongs();notice('Saved '+title+'.')
+});
+el.backup.onclick=()=>attempt(()=>{
+ let text;try{text=library.backup(capture())}catch{text=JSON.stringify({app:'Meridian',format:1,songs:[capture()]})}
+ const file=new File([text],'meridian-songs.json',{type:'application/json'}),phone=matchMedia('(pointer:coarse)').matches;
+ if(phone&&navigator.canShare?.({files:[file]}))return void navigator.share({files:[file]}).catch(()=>{});
+ const a=make('a',{href:URL.createObjectURL(file),download:file.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+ notice('Backup created.')
+});
+el.restore.onclick=()=>el.backupFile.click();
+el.backupFile.onchange=async()=>{
+ const file=el.backupFile.files[0];el.backupFile.value='';if(!file)return;
+ const text=await file.text();
+ attempt(()=>{const c=library.restore(text);listSongs();notice('Added '+c.added+' song'+(c.added===1?'':'s')+'.'+(c.already?' '+c.already+' already here.':'')+(c.unreadable?' '+c.unreadable+' could not be read.':''),!!c.unreadable)})
+};
+
+// ---- Drawing ------------------------------------------------------------
+const cv=el.sky,c=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)');
+let view,backdrop,later,frame=0,stale=true;
+const dot=(x,y,r,paint,g=c)=>{g.fillStyle=paint;g.beginPath();g.arc(x,y,r,0,tau);g.fill()};
+const glow=(x,y,r,col,g=c)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col.slice(0,7)+'00');dot(x,y,r,f,g)};
+// The one source of geometry for the backdrop, the orbits and touch.
+function layout(){
+ const box=cv.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height;
+ if(!wide)return {W,H,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.43,h*.445))}]};
+ const row=w>h*1.75,R=Math.max(16,row?Math.min(w*.143,h*.405):Math.min(w*.204,h*.221,h*.24-16));
+ const at=row?[[.18,.47],[.5,.47],[.82,.47]]:[[.5,.24],[.255,.74],[.745,.74]];
+ return {W,H,row,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}
+}
+const orbit=(R,j)=>R*(.25+.15*j);
+function paintBackdrop(){
+ const {W,H,places,row}=view,big=row&&W>700,d=Math.min(devicePixelRatio,2);
+ cv.width=Math.max(1,W*d);cv.height=Math.max(1,H*d);
+ backdrop=document.createElement('canvas');backdrop.width=cv.width;backdrop.height=cv.height;
+ const g=backdrop.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,0,0);
+ let seed=22;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ if(!wide){
+  const {x,y,R,tr}=places[0],size=R*1.35;
+  glow(x,y,size*1.85,tr.sky+'32',g);
+  if(world){
+   g.save();g.translate(x,y);g.rotate(world===1?-.56:.3);g.scale(1,world===1?.35:.85);
+   for(let j=0;j<4800;j++){
+    const r=rnd()*size*2.15,a=r/size*3.8+(j%3)*tau/3+(rnd()+rnd()-1)*1.4,u=r*Math.cos(a),v=r*Math.sin(a);
+    if(j%12===0)glow(u,v,size*.28,tr.sky+'09',g);
+    g.globalAlpha=rnd()*.48;dot(u,v,rnd()*.95,j%4?tr.sky:'#fff',g);g.globalAlpha=1
+   }g.restore()
+  }
+ }
+ for(let i=0;i<W*H/520;i++){const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25;g.globalAlpha=rnd()*.7+.15;dot(x,y,r,'#d5eaff',g);if(r>1.34)glow(x,y,7,'#84bbff66',g)}
+ g.globalAlpha=1;
+ for(const {tr,x,y,R} of places){
+  if(wide){
+   glow(x,y,R*1.65,tr.sky+'4a',g);g.textAlign='center';g.fillStyle=tr.ink;g.font=big?'20px Georgia':'13px Georgia';
+   g.fillText(tr.name,x,y+R*1.08+(big?23:13));
+   if(big&&H>600){g.font='12px system-ui';g.fillStyle='#b5c6dc';g.fillText(tr.role,x,y+R*1.08+43)}
+  }
+  g.save();g.translate(x,y);
+  g.strokeStyle='#ffda94b0';g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*1.075);g.stroke();
+  for(let i=0;i<120;i++){g.fillStyle=i%5?'#a8cee548':'#c4dbee99';g.fillRect(-.5,-R*1.076,1,i%5?2:6);g.rotate(tau/120)}
+  g.translate(0,-R*1.076);g.rotate(tau/8);g.fillStyle='#ffdc98';g.fillRect(-3,-3,6,6);g.restore();
+  glow(x,y,R*.51,'#ff903b55',g);glow(x,y,R*.25,'#ffb338ba',g);
+  const sun=g.createRadialGradient(x,y,0,x,y,R*.103);sun.addColorStop(0,'#fffdeb');sun.addColorStop(.84,'#ffde93');sun.addColorStop(1,'#ffad51');dot(x,y,R*.103,sun,g)
+ }
+}
+const sizes=[.032,.044,.037,.057,.043,.054],flash=p=>{p.flash=performance.now();draw()};
+function drawPlanet(p,cx,cy,R,t,wall){
+ const r=orbit(R,p.j),a=clock.at(p,t)*tau-tau/4,s=p.size=Math.max(wide?2.8:5,R*sizes[p.j]),x=p.x=cx+r*Math.cos(a),y=p.y=cy+r*Math.sin(a);
+ c.globalAlpha=p.on?1:.29;c.strokeStyle='#bedbf73d';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,0,tau);c.stroke();
+ const steps=wide?18:36,span=1.224/steps;c.lineWidth=2;c.strokeStyle=p.color;
+ for(let k=0;k<steps;k++){c.globalAlpha=(1-k/steps)*.78*(p.on?1:.2);c.beginPath();c.arc(cx,cy,r,a-(k+1)*span,a-k*span+.002);c.stroke()}
+ c.lineWidth=1;c.globalAlpha=p.on?1:.38;glow(x,y,s*3,p.color+'56');
+ const g=c.createRadialGradient(x-s*.48*Math.cos(a),y-s*.48*Math.sin(a),0,x,y,s);
+ g.addColorStop(0,'#fff8ec');g.addColorStop(.43,p.color);g.addColorStop(1,'#192337');dot(x,y,s,g);
+ if(p.j===3||p.j===5){c.strokeStyle=p.color;c.beginPath();c.ellipse(x,y,s*1.65,s*.39,-.45,0,Math.PI);c.stroke()}
+ const f=1-(wall-p.flash)*.0018;
+ if(f>0){
+  c.globalAlpha=f;glow(cx,cy-r,Math.min(35,R*.23),p.color);
+  if(!still.matches){c.strokeStyle=p.color;c.beginPath();c.arc(x,y,s+(1-f)*28,0,tau);c.stroke()}
+ }
+ c.globalAlpha=1;return f>0
+}
+// Draws one frame, and asks for another only while something is moving.
+function draw(){
+ if(frame||document.hidden)return;
+ frame=requestAnimationFrame(wall=>{
+  frame=0;if(stale){stale=false;view=layout();paintBackdrop()}
+  const t=engine.now();let lit=false;
+  while(engine.hits[0]?.t<=t)engine.hits.shift().p.flash=wall;
+  c.clearRect(0,0,view.W,view.H);c.drawImage(backdrop,0,0,view.W,view.H);
+  for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
+  countdown(t);
+  if(engine.live||lit)if(still.matches){clearTimeout(later);later=setTimeout(draw,400)}else draw()
+ })
+}
+function relayout(){stale=true;draw()}
+new ResizeObserver(relayout).observe(el.stage);addEventListener('resize',relayout);
+
+// ---- Touch --------------------------------------------------------------
+const point=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+const nearest=(x,y)=>wide?null:planets().map(p=>[p,Math.hypot(x-p.x,y-p.y)]).filter(([p,d])=>d<Math.max(23,p.size+7)).sort((a,b)=>a[1]-b[1])[0]?.[0];
+const angle=(x,y)=>Math.atan2(y-view.places[0].y,x-view.places[0].x)/tau;
+let press=null;
+// Only a touch that lands on a planet stops the page from scrolling.
+cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&view&&nearest(...point(e.touches[0])))e.preventDefault()},{passive:false});
+cv.onpointerdown=e=>{
+ if(press||e.button||!view)return;
+ const [x,y]=point(e),p=nearest(x,y);press={id:e.pointerId,x,y,p};
+ if(p){cv.setPointerCapture(e.pointerId);engine.preview(p);flash(p)}
+};
+cv.onpointermove=e=>{
+ const [x,y]=point(e);
+ if(!press){cv.style.cursor=wide?'pointer':nearest(x,y)?'grab':'default';return}
+ const {p}=press;if(e.pointerId!==press.id)return;
+ if(Math.hypot(x-press.x,y-press.y)>=(e.pointerType==='mouse'?5:8))press.moved=true;
+ if(!p||!press.moved)return;
+ if(!drag){
+  // Hold the planet where it is now, and keep the finger's distance from it.
+  drag=p;press.offset=engine.pos(p)-angle(x,y);cv.style.cursor='grabbing';
+  engine.edit(()=>{p.held=true})
+ }
+ p.pos=p.done+core.frac(angle(x,y)+press.offset);draw()
+};
+const release=e=>{
+ if(!press||e.pointerId!==press.id)return;
+ const {p,moved,x,y}=press;press=null;cv.style.cursor='default';
+ if(drag){movePlanet(drag,drag.pos);drag=null}
+ else if(wide&&!moved&&!p&&e.type==='pointerup'){
+  const hit=view.places.map(q=>[q,Math.hypot(q.x-x,q.y-y)]).sort((a,b)=>a[1]-b[1])[0];
+  if(hit[1]<hit[0].R*1.12+22)focusTrack(hit[0].tr.i)
+ }
+};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
+
+// ---- Playback report and startup ---------------------------------------
+el.help.onclick=()=>{el.reportBox.open=false;el.guide.showModal();el.guide.scrollTop=0};
+el.reportBox.ontoggle=()=>{
+ const time=ms=>new Date(ms).toTimeString().slice(0,8),x=engine.ctx;
+ el.route.checked=engine.element;
+ el.report.textContent=['Meridian V3.1 · '+(matchMedia('(display-mode:standalone)').matches?'installed app':'browser tab'),navigator.userAgent,
+  'Audio: '+(x?x.state+', '+x.sampleRate+' Hz':'not started')+' · player state: '+engine.status,
+  'Audio session: '+(navigator.audioSession?.type??'not supported')+' · media controls: '+('mediaSession' in navigator?'supported':'not supported'),
+  'Offline copy: '+(navigator.serviceWorker?.controller?'ready':'not active')+' · hits skipped: '+clock.skipped,'',...engine.log.map(([t,text])=>time(t)+'  '+text)].join('\n')
+};
+el.route.onchange=()=>{
+ const on=engine.element=el.route.checked,playing=engine.wanted;memory.set(ROUTE,on?'element':'direct');
+ engine.stop();if(engine.ctx)engine.close();if(playing)engine.start();el.reportBox.ontoggle()
+};
+el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).then(()=>{el.copyReport.textContent='Copied'},()=>getSelection().selectAllChildren(el.report));
+
+el.prev.innerHTML=icon('M15 6l-6 6 6 6');el.next.innerHTML=icon('M9 6l6 6-6 6');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
+if(!recall())load(book.preset(0),0);
+showState();
+if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+// For the console and the browser tests.
+globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,applyKey,layout,get state(){return {title,home,drift,start,previous,edited,wide,world}}};

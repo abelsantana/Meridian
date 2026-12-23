@@ -1,0 +1,188 @@
+// Browser checks in Chromium. Audio is rendered offline or observed on the real audio clock.
+import test,{before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {chromium} from 'playwright';
+const types={html:'text/html',js:'text/javascript',png:'image/png',webmanifest:'application/manifest+json'};
+const server=createServer((q,r)=>{
+ let path=decodeURIComponent(new URL(q.url,'http://x').pathname);if(path.endsWith('/'))path+='index.html';
+ try{const body=readFileSync('.'+path);r.writeHead(200,{'content-type':types[path.split('.').pop()]??'text/plain'}).end(body)}catch{r.writeHead(404).end()}
+});
+let browser,base;
+before(async()=>{
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));base='http://127.0.0.1:'+server.address().port+'/';
+ browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required'],executablePath:process.env.CHROMIUM||undefined})
+});
+after(async()=>{await browser.close();server.close()});
+const phone={hasTouch:true,isMobile:true,deviceScaleFactor:2};
+async function open(t,{w=1280,h=800,path='',storage,...options}={}){
+ const context=await browser.newContext({viewport:{width:w,height:h},...options});t.after(()=>context.close());
+ if(storage)await context.addInitScript(s=>{if(!localStorage.seeded){localStorage.seeded=1;for(const k in s)localStorage.setItem(k,s[k])}},storage);
+ const page=await context.newPage();page.problems=[];page.on('pageerror',e=>page.problems.push(e.message));
+ await page.goto(base+path);await page.waitForTimeout(250);return page
+}
+const wait=(page,ms)=>page.waitForTimeout(ms);
+// Records every note the engine starts.
+const spy=page=>page.evaluate(()=>{const e=meridian.engine,ring=e.ring;window.rung=[];e.ring=function(p,t,hit){rung.push({p:p.tr.i+':'+p.j,t,now:this.ctx.currentTime});return ring.call(this,p,t,hit)}});
+const KEY='meridian.v3.saved.1',fixture=()=>readFileSync('tests/fixtures/v3-saved.json','utf8');
+
+test('V1, V2 and V3.1 load without errors',async t=>{
+ for(const path of ['','versions/v1/','versions/v2/'])assert.deepEqual((await open(t,{path})).problems,[])
+});
+test('notes are scheduled ahead, never late, and stay together',async t=>{
+ const p=await open(t);await spy(p);await p.click('#next');await p.click('#next');await p.click('#play');await wait(p,8000);
+ const r=await p.evaluate(()=>rung);assert.ok(r.length>=60,String(r.length));
+ const lead=Math.min(...r.map(x=>x.t-x.now));t.diagnostic(r.length+' notes, least lead '+(lead*1000).toFixed(0)+' ms');assert.ok(lead>0);
+ const times=[...new Set(r.map(x=>x.t))].sort((a,b)=>a-b);assert.ok(times.slice(1).every((x,i)=>x-times[i]>1e-4),'no near misses')
+});
+test('a blocked page keeps time inside the look-ahead, and recovers from a long stall',async t=>{
+ const p=await open(t);await spy(p);await p.click('#play');await wait(p,1500);
+ const block=ms=>p.evaluate(ms=>{const end=performance.now()+ms;while(performance.now()<end);},ms);
+ for(let i=0;i<8;i++){await block(150);await wait(p,120)}
+ assert.equal(await p.evaluate(()=>meridian.engine.clock.skipped),0);
+ await block(3000);await wait(p,400);const r=await p.evaluate(()=>rung);
+ assert.ok(r.every(x=>x.t>=x.now));assert.ok(Math.max(...Object.values(Object.groupBy(r,x=>x.p+'@'+x.now)).map(x=>x.length))<=2)
+});
+test('interruption freezes the music and resumes without a burst',async t=>{
+ const p=await open(t);await spy(p);await p.click('#play');await wait(p,1500);
+ await p.evaluate(()=>meridian.engine.ctx.suspend());await wait(p,3000);
+ const at=await p.evaluate(()=>({n:rung.length,live:meridian.engine.live,label:play.ariaLabel,text:document.getElementById('status').textContent,pos:meridian.engine.pos(meridian.tracks[0].ps[0])}));
+ assert.equal(at.live,false);assert.equal(at.label,'Resume');assert.match(at.text,/interrupted/);
+ await wait(p,1500);assert.equal(await p.evaluate(()=>rung.length),at.n);
+ await p.click('#play');await wait(p,500);
+ const r=await p.evaluate(n=>({fresh:rung.slice(n),live:meridian.engine.live,label:play.ariaLabel,pos:meridian.engine.pos(meridian.tracks[0].ps[0])}),at.n);
+ assert.equal(r.live,true);assert.equal(r.label,'Pause');assert.ok(r.pos-at.pos<.4,'continues from where it stopped');
+ assert.ok(r.fresh.length<12);assert.ok(r.fresh.every(x=>x.t>x.now))
+});
+test('an audio clock that stops is noticed and rebuilt',async t=>{
+ const p=await open(t);await p.click('#play');await wait(p,500);
+ await p.evaluate(()=>{const {ctx}=meridian.engine,at=ctx.currentTime;window.old=ctx;Object.defineProperty(ctx,'currentTime',{get:()=>at})});
+ await wait(p,2600);assert.equal(await p.getAttribute('#play','aria-label'),'Resume');
+ await p.click('#play');await wait(p,600);assert.deepEqual(await p.evaluate(()=>[meridian.engine.ctx!==old,meridian.engine.status]),[true,'playing'])
+});
+test('hidden pages keep playing with a longer runway',async t=>{
+ const p=await open(t);await spy(p);await p.click('#play');await wait(p,500);
+ await p.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));window.frames=0;const raf=requestAnimationFrame;window.requestAnimationFrame=f=>{window.frames++;return raf(f)}});
+ await wait(p,4000);const r=await p.evaluate(()=>({status:meridian.engine.status,frames:window.frames,ahead:Math.max(...rung.map(x=>x.t))-meridian.engine.ctx.currentTime,saved:!!localStorage['meridian.v3.working']}));
+ assert.equal(r.status,'playing');assert.equal(r.frames,0);assert.ok(r.ahead>4);assert.ok(r.saved)
+});
+test('pause, reset and song changes cancel notes that have not started',async t=>{
+ const p=await open(t);
+ const pending=()=>p.evaluate(()=>{const e=meridian.engine;return e.notes.filter(n=>n.start>e.ctx.currentTime+.02).length});
+ await p.evaluate(()=>{const {engine:e,tracks:[a]}=meridian;e.edit(()=>{a.num=10;a.den=78;a.arp='1'})});
+ await p.click('#play');await wait(p,700);assert.ok(await pending()>2);
+ await p.click('#play');assert.equal(await pending(),0);
+ await p.click('#play');await wait(p,700);await p.click('#next');await wait(p,50);
+ assert.ok(await p.evaluate(()=>{const e=meridian.engine;return e.notes.every(n=>n.hit>=e.clock.t0||n.hit===0)}));
+ await p.evaluate(()=>{meridian.tracks[0].arp='1'});await wait(p,500);await p.click('#reset');assert.equal(await p.evaluate(()=>meridian.tracks[0].arp),'0')
+});
+test('output never exceeds full scale, even with every hit aligned',async t=>{
+ const p=await open(t);
+ const peaks=await p.evaluate(async()=>{
+  const {core,book}=meridian,{Engine}=await import('/audio.js'),out={};
+  const render=async(name,song,volume=.6,seconds=20)=>{
+   const tracks=song.parts.map((x,i)=>{const tr={...x,i};tr.ps=x.notes.map((n,j)=>({...n,tr,j}));return tr}),ctx=new OfflineAudioContext(2,seconds*48000,48000);
+   const e=new Engine(tracks,{ctx,volume});e.clock.bpm=song.bpm;e.clock.reset();e.open();e.clock.t0=.05;e.schedule(0,seconds);
+   const b=await ctx.startRendering();let peak=0;for(const x of b.getChannelData(0))peak=Math.max(peak,Math.abs(x));out[name]=+peak.toFixed(3)
+  };
+  const loud=(s,v)=>{s.parts.forEach(x=>{x.level=1;x.notes.forEach(n=>{if(v!==undefined){n.voice=v;n.period=4;n.phase=.99}})});return s};
+  for(let i=0;i<3;i++){await render('preset '+i,book.preset(i));await render('preset '+i+' at maximum',loud(book.preset(i)),1)}
+  for(const [v,n] of [[7,'kicks'],[25,'pianos'],[2,'organs']])await render('18 aligned '+n+' at maximum',loud(book.preset(0),v),1,6);
+  for(let i=0;i<10;i++)await render('generated '+i,book.composeSong(),1,12);return out
+ });
+ for(const k in peaks)if(!k.startsWith('gen'))t.diagnostic(k+': '+peaks[k]);for(const k in peaks)assert.ok(peaks[k]>.05&&peaks[k]<.98,k+' '+peaks[k])
+});
+test('presets restore documented levels; saved songs keep theirs',async t=>{
+ const p=await open(t);const levels=()=>p.evaluate(()=>meridian.tracks.map(x=>[x.level,+x.slider.value,x.mute]));
+ await p.evaluate(()=>{const s=meridian.tracks[0].slider;s.value=0;s.oninput()});await p.click('[aria-label="Mute Andromeda"]');
+ await p.click('#songs');await p.fill('#songName','Quiet');await p.click('#saveSong');await p.click('#songSheet form button');
+ const defaults=[[.78,78,false],[.6,60,false],[.54,54,false]];
+ await p.click('#next');assert.deepEqual(await levels(),defaults);
+ await p.click('#songs');await p.click('#savedSongs button');const mine=await levels();assert.deepEqual(mine[0],[0,0,false]);assert.equal(mine[1][2],true);
+ await p.click('#next');await p.click('#prev');assert.deepEqual(await levels(),defaults)
+});
+test('real V3 saves open, survive reload, and the working mix returns',async t=>{
+ const p=await open(t,{storage:{[KEY]:fixture()}});await p.click('#songs');assert.equal(await p.locator('#savedSongs>div').count(),3);
+ await p.click('[aria-label="Play V3 edited"]');await wait(p,300);await p.click('#play');
+ assert.deepEqual(await p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[0]),meridian.tracks[2].ps[0].chance,meridian.tracks[1].mute]),[79,25,true]);
+ await p.evaluate(()=>meridian.engine.edit(()=>{meridian.tracks[0].ps[0].n=80}));await p.reload();await wait(p,300);
+ assert.deepEqual(await p.evaluate(()=>[document.getElementById('title').textContent,meridian.tracks[0].ps[0].n,meridian.tracks[2].ps[0].chance,meridian.engine.status]),['V3 edited',80,25,'paused']);
+ assert.equal(await p.evaluate(k=>JSON.parse(localStorage[k]).length,KEY),3)
+});
+test('damaged saves are explained and never block playing or saving',async t=>{
+ const songs=JSON.parse(fixture()),future=structuredClone(songs[0]);future.title='Future';future.parts[0].notes[0].voice=40;
+ const p=await open(t,{storage:{[KEY]:JSON.stringify([null,{title:'Broken'},future,songs[1]])}});
+ await p.click('#songs');assert.equal(await p.locator('#savedSongs>div').count(),4);assert.match(await p.textContent('#notice'),/2 saved songs can’t be opened/);
+ await p.fill('#songName','Still works');await p.click('#saveSong');assert.match(await p.textContent('#notice'),/Saved Still works/);
+ await p.click('[aria-label="Play Future"]');await wait(p,1500);assert.equal(await p.evaluate(()=>meridian.engine.status),'playing');assert.deepEqual(p.problems,[]);
+ const q=await open(t,{storage:{[KEY]:'{bad'}});await q.click('#songs');assert.match(await q.textContent('#notice'),/set aside/);await q.click('#saveSong');assert.match(await q.textContent('#notice'),/Saved/);
+ assert.equal(await q.evaluate(()=>localStorage['meridian.v3.recovered.1']),'{bad')
+});
+test('an edited mix can be brought back after browsing presets',async t=>{
+ const p=await open(t);await p.evaluate(()=>{meridian.focusTrack(0)});await p.click('#mix');await p.selectOption('[aria-label="Planet 1 note"]','81');await p.click('#mixer form button');
+ for(let i=0;i<4;i++)await p.click('#next');await p.click('#songs');await p.click('#undoSong');assert.equal(await p.evaluate(()=>meridian.tracks[0].ps[0].n),81)
+});
+test('songs can be renamed, deleted, backed up and restored',async t=>{
+ const p=await open(t,{storage:{[KEY]:fixture()}});let answer='Night two';p.on('dialog',d=>d.accept(answer));
+ await p.click('#songs');await p.click('[aria-label="Rename V3 Night Ferry"]');assert.equal(await p.locator('[aria-label="Play Night two"]').count(),1);
+ const [file]=await Promise.all([p.waitForEvent('download'),p.click('#backup')]),path=await file.path();
+ await p.click('[aria-label="Delete Night two"]');assert.equal(await p.locator('#savedSongs>div').count(),2);
+ await p.setInputFiles('#backupFile',path);await wait(p,200);assert.match(await p.textContent('#notice'),/Added 1 song\. 2 already here/);assert.equal(await p.locator('#savedSongs>div').count(),3)
+});
+const sizes=[[320,568],[360,640],[375,553],[390,664],[390,844],[430,932],[844,340],[844,390],[667,375],[768,1024],[1024,600],[1280,800]];
+test('every main control is on screen with a usable touch area at 12 sizes',async t=>{
+ for(const [w,h] of sizes){
+  const p=await open(t,{w,h,...(w<1000?phone:{})});
+  for(const i of [-1,1]){
+   await p.evaluate(i=>meridian.focusTrack(i),i);await wait(p,120);
+   const r=await p.evaluate(()=>{
+    const all=[...document.querySelectorAll('main>:not(dialog) :is(button,input)')].filter(e=>e.offsetParent).map(e=>({name:e.ariaLabel||e.textContent||e.id,b:e.getBoundingClientRect()})),hits=[];
+    all.forEach((x,i)=>all.slice(i+1).forEach(y=>{const w=Math.min(x.b.right,y.b.right)-Math.max(x.b.left,y.b.left),h=Math.min(x.b.bottom,y.b.bottom)-Math.max(x.b.top,y.b.top);if(w>3&&h>3)hits.push(x.name+' / '+y.name)}));
+    return {out:all.filter(({b})=>b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1).map(x=>x.name),small:all.filter(({b})=>b.height<27.5||b.width<35).map(x=>x.name+' '+Math.round(x.b.width)+'×'+Math.round(x.b.height)),hits,R:meridian.layout().places[0].R}
+   });
+   assert.deepEqual([r.out,r.small,r.hits],[[],[],[]],w+'×'+h+' view '+i);assert.ok(r.R>=30,w+'×'+h+' radius '+r.R)
+  }
+ }
+});
+test('tap auditions without moving; drag keeps the finger offset',async t=>{
+ const p=await open(t,{w:390,h:844,...phone});await p.evaluate(()=>meridian.focusTrack(0));await wait(p,300);
+ const cdp=await p.context().newCDPSession(p),touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y])=>({x,y}))});
+ const look=()=>p.evaluate(()=>{const b=sky.getBoundingClientRect(),q=meridian.tracks[0].ps[4];return {x:q.x+b.left,y:q.y+b.top,pos:q.pos,beats:meridian.engine.clock.beats}});
+ const a=await look();await touch('touchStart',[a.x+10,a.y+8]);await touch('touchMove',[a.x+14,a.y+10]);await touch('touchEnd');assert.deepEqual(await look(),a);
+ await touch('touchStart',[a.x+10,a.y+8]);await touch('touchMove',[a.x+10,a.y+20]);await touch('touchMove',[a.x+10,a.y+21]);const near=await look();assert.ok(Math.abs(near.pos-a.pos)<.01,'no jump');
+ await touch('touchMove',[a.x-20,a.y+80]);await touch('touchEnd');assert.ok(Math.abs((await look()).pos-a.pos)>.05)
+});
+test('swiping empty sky scrolls when the page is taller than the screen',async t=>{
+ const p=await open(t,{w:375,h:420,...phone}),cdp=await p.context().newCDPSession(p);
+ await p.evaluate(()=>meridian.focusTrack(0));await wait(p,200);const y=await p.evaluate(()=>stage.getBoundingClientRect().top+10);
+ const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});await send('touchStart',{x:20,y});
+ for(let i=1;i<=12;i++){await send('touchMove',{x:20,y:y-i*8});await wait(p,16)}await send('touchEnd');await wait(p,300);assert.ok(await p.evaluate(()=>scrollY)>20);
+ const b=await p.locator('#play').boundingBox();assert.ok(b.y+b.height<=420)
+});
+test('timing can be nudged from the keyboard',async t=>{
+ const p=await open(t);await p.evaluate(()=>meridian.focusTrack(0));await p.click('#chanceBtn');
+ const at=()=>p.evaluate(()=>meridian.tracks[0].ps[0].pos),a=await at();await p.focus('[aria-label="Planet 1 Marimba ¼ beat earlier"]');await p.keyboard.press('Enter');assert.ok(Math.abs(await at()-a-.25/3)<1e-9)
+});
+test('backdrop, orbits and touch share one layout',async t=>{
+ const p=await open(t);await p.evaluate(()=>meridian.focusTrack(1));await wait(p,200);
+ const off=await p.evaluate(()=>{const {x,y,R}=meridian.layout().places[0];return meridian.tracks[1].ps.map((q,j)=>Math.abs(Math.hypot(q.x-x,q.y-y)-R*(.25+.15*j)))});assert.ok(Math.max(...off)<1e-6)
+});
+test('paused screens stop drawing and reduced motion slows it',async t=>{
+ const frames=async p=>p.evaluate(()=>new Promise(ok=>{let n=0;const d=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){n++;return d.apply(this,a)};setTimeout(()=>ok(n),2000)}));
+ assert.equal(await frames(await open(t)),0);const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>2&&n<8,String(n))
+});
+test('blocked ensemble tempo names the galaxy, and long loops say why',async t=>{
+ const p=await open(t);await p.evaluate(()=>{const {engine:e,tracks}=meridian;e.edit(()=>{tracks[2].num=320;tracks[2].den=78})});
+ await p.click('[aria-label="Increase Ensemble BPM"]');assert.match(await p.textContent('#status'),/Whirlpool is already at 320 BPM/);
+ const q=await open(t);await q.click('[aria-label="Increase Milky Way BPM"]');await wait(q,100);assert.match(await q.textContent('#loopLabel'),/realigns in/);assert.equal(await q.textContent('#loop'),'02:00:00')
+});
+test('works offline after one visit and keeps songs through an update',async t=>{
+ const p=await open(t,{path:'?offline'});await p.evaluate(()=>navigator.serviceWorker.ready);await p.click('#songs');await p.fill('#songName','Kept');await p.click('#saveSong');
+ await p.evaluate(()=>caches.open('meridian-0.0.0-old'));await p.context().setOffline(true);await p.goto(base+'?offline');await wait(p,300);await p.click('#play');await wait(p,500);
+ assert.deepEqual(await p.evaluate(()=>[meridian.engine.status,meridian.library.list()[0].song.title]),['playing','Kept'])
+});
+test('installable',async t=>{
+ const p=await open(t),cdp=await p.context().newCDPSession(p),{errors}=await cdp.send('Page.getAppManifest');assert.deepEqual(errors,[]);
+ assert.equal((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter(e=>!/service|incognito/i.test(e.errorId)).length,0)
+});
