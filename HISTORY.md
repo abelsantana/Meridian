@@ -1,0 +1,47 @@
+# How Meridian grew
+
+Meridian began on December 23, 2026, when Abel Santana took a short break and invited ChatGPT, called Dot here, to build anything it wanted. Dot chose a question. Could a few orbital rules produce music worth listening to?
+
+Abel played each version, described what he heard, and shaped the instrument through feature requests and hands-on feedback. Dot proposed the orbital concept, wrote the original pieces, designed the interface, implemented the code, and ran development checks. The credits below record who brought each idea into the conversation. The GitHub import date may differ from the original development date.
+
+## V1 · Orbital Music Box
+
+Dot built six orbits around a sun. Each crossing of the gold meridian triggered a synthesized note. Abel could drag a planet, mute a voice or change the tempo. Dot wrote three pieces with different orbital periods.
+
+| Piece | Starting key | BPM |
+| --- | --- | ---: |
+| Slow Bloom | D major | 78 |
+| Night Ferry | A minor | 62 |
+| Sun Dogs | G major | 114 |
+
+Abel asked to preserve this version. The original files are in [versions/v1](versions/v1).
+
+## V2 · Galaxies
+
+| Idea or observation | Where it came from | What Dot built |
+| --- | --- | --- |
+| New timbres, six planets in each galaxy and a loop timer | Abel | Three switchable galaxies, a per-planet mixer and a countdown based on orbital periods |
+| A galaxy control that was difficult to tap on a phone | Abel’s playtesting | A visible Galaxy label and a correction to the overlapping touch area |
+| Pick notes, use a scale, randomize or arpeggiate | Abel | A note editor, eight scales, scale-based randomization and three arpeggio directions |
+| More low end, vibraphone and drums alongside Meridian and marimba | Abel | Deep bass, vibraphone, kick, snare, hi-hat and low tom |
+
+The final V2 files are in [versions/v2](versions/v2).
+
+## V3 · Ensemble
+
+Abel asked how the galaxies differed. Dot proposed letting them perform together. Abel encouraged the idea and Dot built the three-track view. Milky Way carries the melody, Andromeda supplies bass and harmony, and Whirlpool sets the pulse. These are starting roles. Any planet can play any instrument.
+
+| Addition | Idea and musical direction | Implementation by Dot |
+| --- | --- | --- |
+| Separate tempos | Abel wanted individual and ensemble BPM controls with buttons | Ratio-preserving master tempo, press-and-hold controls, and a fix for double advancement while zoomed in |
+| Harmony guide | Abel asked which scales fit and shared examples from his phone | Separate readouts for scale overlap and active pitches, including arpeggios |
+| Ensemble key | Abel supplied the two-action design and asked to preserve custom voicings | Reference-only changes, interval-preserving transposition, range checks and preset key restoration |
+| Per-planet hit chance | Abel noticed the innermost hi-hat played too often | Independent probability on each Whirlpool crossing with Steady, Loose and Sparse presets |
+| New ensembles | Abel wanted entirely new songs beyond the presets | Generated orbits, pitches, timbres and rhythms. Dot also added browser-local favorites and a one-step return to the previous mix |
+| Instrument sets | Abel requested Rhodes-style and acoustic pianos, vibes, xylophone, woodblock and a percussion kit | 27 synthesized sounds, two six-voice sets and stable instrument IDs |
+| Probability across the ensemble | Abel asked for Whirlpool’s randomizer in every galaxy | Separate hit chances for all 18 planets. The new presets leave room in the melody and keep the bass grounded |
+| Standalone repository | Abel asked to preserve the work and credit the ideas | Portable V3 source, earlier playable versions, a guide and repeatable probability tests |
+
+## Why the randomizer works this way
+
+Abel wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.
