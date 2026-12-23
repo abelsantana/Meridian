@@ -90,7 +90,7 @@ export class Engine{
  // Once the last notes have faded, release the audio hardware.
  rest(){
   clearTimeout(this.idle);
-  this.idle=setTimeout(()=>{if(!this.wanted){this.ctx?.suspend?.().catch(()=>{});this.player?.pause()}},IDLE)
+  this.idle=setTimeout(()=>{if(!this.wanted){this.notes=[];this.ctx?.suspend?.().catch(()=>{});this.player?.pause()}},IDLE)
  }
  close(){
   const old=this.ctx;this.halt();this.ctx=null;this.player?.pause();this.player=null;this.notes=[];

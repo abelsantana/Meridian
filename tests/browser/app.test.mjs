@@ -169,6 +169,15 @@ test('backdrop, orbits and touch share one layout',async t=>{
  const p=await open(t);await p.evaluate(()=>meridian.focusTrack(1));await wait(p,200);
  const off=await p.evaluate(()=>{const {x,y,R}=meridian.layout().places[0];return meridian.tracks[1].ps.map((q,j)=>Math.abs(Math.hypot(q.x-x,q.y-y)-R*(.25+.15*j)))});assert.ok(Math.max(...off)<1e-6)
 });
+test('edits do not pile up audio nodes, and everything is released after pausing',async t=>{
+ const p=await open(t),cdp=await p.context().newCDPSession(p),live=new Set();
+ cdp.on('WebAudio.audioNodeCreated',({node})=>node.nodeType==='Oscillator'&&live.add(node.nodeId));cdp.on('WebAudio.audioNodeWillBeDestroyed',({nodeId})=>live.delete(nodeId));await cdp.send('WebAudio.enable');
+ const count=async()=>{await cdp.send('HeapProfiler.collectGarbage');await wait(p,400);return live.size};
+ await p.evaluate(()=>{for(const tr of meridian.tracks)tr.arp='1'});await p.click('#play');await wait(p,6000);const normal=await count();
+ for(let i=0;i<150;i++){await p.evaluate(()=>meridian.engine.edit(()=>{}));await wait(p,15)}
+ await wait(p,1000);const edited=await count();assert.ok(edited<normal*2+60,normal+' → '+edited);
+ await p.click('#play');await wait(p,10500);assert.equal(await count(),0);assert.equal(await p.evaluate(()=>meridian.engine.ctx.state),'suspended')
+});
 test('paused screens stop drawing and reduced motion slows it',async t=>{
  const frames=async p=>p.evaluate(()=>new Promise(ok=>{let n=0;const d=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){n++;return d.apply(this,a)};setTimeout(()=>ok(n),2000)}));
  assert.equal(await frames(await open(t)),0);const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>2&&n<8,String(n))
