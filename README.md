@@ -87,7 +87,7 @@ npm run stamp         # after changing any app file, before committing
 
 It started with an open invitation to ChatGPT: build anything you want. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
 
-Meridian’s creator shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
+Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
 
 *Born from curiosity. Built through collaboration. Brought to life by you.*
 

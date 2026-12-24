@@ -1,12 +1,12 @@
 # How Meridian grew
 
-Meridian began on December 23, 2026, when its creator took a short break and invited ChatGPT to build anything it wanted. ChatGPT chose a question. Could a few orbital rules produce music worth listening to?
+Meridian began on December 23, 2026, when its developer took a short break and invited ChatGPT to build anything it wanted. ChatGPT chose a question. Could a few orbital rules produce music worth listening to?
 
-The creator played each version, described what he heard, and shaped the instrument through feature requests and hands-on feedback. ChatGPT proposed the orbital concept, wrote the original pieces, designed the interface, implemented the code, and ran development checks. The credits below record who brought each idea into the conversation. The GitHub import date may differ from the original development date.
+The developer played each version, described what he heard, and shaped the instrument through feature requests and hands-on feedback. ChatGPT proposed the orbital concept, wrote the original pieces, designed the interface, implemented the code, and ran development checks. The credits below record who brought each idea into the conversation. The GitHub import date may differ from the original development date.
 
 ## V1 · Orbital Music Box
 
-ChatGPT built six orbits around a sun. Each crossing of the golden meridian triggered a synthesized note. The creator could drag a planet, mute a voice or change the tempo. ChatGPT wrote three pieces with different orbital periods.
+ChatGPT built six orbits around a sun. Each crossing of the golden meridian triggered a synthesized note. The developer could drag a planet, mute a voice or change the tempo. ChatGPT wrote three pieces with different orbital periods.
 
 | Piece | Starting key | BPM |
 | --- | --- | ---: |
@@ -14,37 +14,37 @@ ChatGPT built six orbits around a sun. Each crossing of the golden meridian trig
 | Night Ferry | A minor | 62 |
 | Sun Dogs | G major | 114 |
 
-The creator asked to preserve this version. The original files are in [versions/v1](versions/v1).
+The developer asked to preserve this version. The original files are in [versions/v1](versions/v1).
 
 ## V2 · Galaxies
 
 | Idea or observation | Where it came from | What ChatGPT built |
 | --- | --- | --- |
-| New timbres, six planets in each galaxy and a loop timer | The creator | Three switchable galaxies, a per-planet mixer and a countdown based on orbital periods |
-| A galaxy control that was difficult to tap on a phone | The creator’s playtesting | A visible Galaxy label and a correction to the overlapping touch area |
-| Pick notes, use a scale, randomize or arpeggiate | The creator | A note editor, eight scales, scale-based randomization and three arpeggio directions |
-| More low end, vibraphone and drums alongside Meridian and marimba | The creator | Deep bass, vibraphone, kick, snare, hi-hat and low tom |
+| New timbres, six planets in each galaxy and a loop timer | The developer | Three switchable galaxies, a per-planet mixer and a countdown based on orbital periods |
+| A galaxy control that was difficult to tap on a phone | The developer’s playtesting | A visible Galaxy label and a correction to the overlapping touch area |
+| Pick notes, use a scale, randomize or arpeggiate | The developer | A note editor, eight scales, scale-based randomization and three arpeggio directions |
+| More low end, vibraphone and drums alongside Meridian and marimba | The developer | Deep bass, vibraphone, kick, snare, hi-hat and low tom |
 
 The final V2 files are in [versions/v2](versions/v2).
 
 ## V3 · Ensemble
 
-The creator asked how the galaxies differed. ChatGPT proposed letting them perform together. The creator encouraged the idea and ChatGPT built the three-track view. Milky Way carries the melody, Andromeda supplies bass and harmony, and Whirlpool sets the pulse. These are starting roles. Any planet can play any instrument.
+The developer asked how the galaxies differed. ChatGPT proposed letting them perform together. The developer encouraged the idea and ChatGPT built the three-track view. Milky Way carries the melody, Andromeda supplies bass and harmony, and Whirlpool sets the pulse. These are starting roles. Any planet can play any instrument.
 
 | Addition | Idea and musical direction | Implementation by ChatGPT |
 | --- | --- | --- |
-| Separate tempos | The creator wanted individual and ensemble BPM controls with buttons | Ratio-preserving master tempo, press-and-hold controls, and a fix for double advancement while zoomed in |
-| Harmony guide | The creator asked which scales fit and shared examples from his phone | Separate readouts for scale overlap and active pitches, including arpeggios |
-| Ensemble key | The creator supplied the two-action design and asked to preserve custom voicings | Reference-only changes, interval-preserving transposition, range checks and preset key restoration |
-| Per-planet hit chance | The creator noticed the innermost hi-hat played too often | Independent probability on each Whirlpool crossing with Steady, Loose and Sparse presets |
-| New ensembles | The creator wanted entirely new songs beyond the presets | Generated orbits, pitches, timbres and rhythms. ChatGPT also added browser-local favorites and a one-step return to the previous mix |
-| Instrument sets | The creator requested Rhodes-style and acoustic pianos, vibes, xylophone, woodblock and a percussion kit | 27 synthesized sounds, two six-voice sets and stable instrument IDs |
-| Probability across the ensemble | The creator asked for Whirlpool’s randomizer in every galaxy | Separate hit chances for all 18 planets. The new presets leave room in the melody and keep the bass grounded |
-| Standalone repository | The creator asked to preserve the work and credit the ideas | Portable V3 source, earlier playable versions, a guide and repeatable probability tests |
+| Separate tempos | The developer wanted individual and ensemble BPM controls with buttons | Ratio-preserving master tempo, press-and-hold controls, and a fix for double advancement while zoomed in |
+| Harmony guide | The developer asked which scales fit and shared examples from his phone | Separate readouts for scale overlap and active pitches, including arpeggios |
+| Ensemble key | The developer supplied the two-action design and asked to preserve custom voicings | Reference-only changes, interval-preserving transposition, range checks and preset key restoration |
+| Per-planet hit chance | The developer noticed the innermost hi-hat played too often | Independent probability on each Whirlpool crossing with Steady, Loose and Sparse presets |
+| New ensembles | The developer wanted entirely new songs beyond the presets | Generated orbits, pitches, timbres and rhythms. ChatGPT also added browser-local favorites and a one-step return to the previous mix |
+| Instrument sets | The developer requested Rhodes-style and acoustic pianos, vibes, xylophone, woodblock and a percussion kit | 27 synthesized sounds, two six-voice sets and stable instrument IDs |
+| Probability across the ensemble | The developer asked for Whirlpool’s randomizer in every galaxy | Separate hit chances for all 18 planets. The new presets leave room in the melody and keep the bass grounded |
+| Standalone repository | The developer asked to preserve the work and credit the ideas | Portable V3 source, earlier playable versions, a guide and repeatable probability tests |
 
 ## V3.1 · Reliability
 
-Two independent audits of V3, one by ChatGPT and one by Claude, found timing, storage and phone problems. The creator set the priorities: musical fidelity, creative freedom, reliable playback, iPhone use and a small footprint. Claude implemented the release from the brief that the creator supplied.
+Two independent audits of V3, one by ChatGPT and one by Claude, found timing, storage and phone problems. The developer set the priorities: musical fidelity, creative freedom, reliable playback, iPhone use and a small footprint. Claude implemented the release from the brief that the developer supplied.
 
 | Addition | What changed |
 | --- | --- |
@@ -56,25 +56,25 @@ Two independent audits of V3, one by ChatGPT and one by Claude, found timing, st
 
 ## V3.1 · A living sky
 
-The creator then played each build on his iPhone and directed the redesign from what he saw and heard. Claude designed the details and wrote the code.
+The developer then played each build on his iPhone and directed the redesign from what he saw and heard. Claude designed the details and wrote the code.
 
 | Addition | Idea and direction | What Claude built |
 | --- | --- | --- |
-| Visual style | The creator supplied a mockup, then asked for quieter controls and a distant background | Painted galaxies, new typography, slimmer controls and drawn icons |
-| Six planets | The creator asked for six distinct planets shared by every galaxy, colored to suit each sun | Six drawn worlds with a palette for each galaxy |
-| Beat Lock | The creator wanted galaxy tempos that fit together, and kept the in-between speeds | Musical ratios lined up on a shared bar |
-| Planet volume and octaves | The creator asked for both, with patterns, random moves and a way to see them | Per-planet volume, octave patterns and fading arrows |
-| Celestials and Harmonies | The creator named the pages and divided sound from harmony | Two reorganized pages, with a duplicate key menu removed |
-| Moving sky | The creator asked for a galaxy that spirals to the tempo, twinkling stars and a rare comet | A sky driven by the same hits and beat as the orbits |
-| Dials | The creator asked what the rims could teach. Claude proposed a rhythm dial and a ring of notes. The creator chose the circle of fifths | A one-bar rhythm trail and a circle of fifths that lights as it plays |
-| Visualizer | The creator proposed the mode, the carousel and what it shows | Tap, swipe and fade controls with the names in a corner |
-| Main page songs | The creator wanted favorites to move through while listening | Starred songs with arrows and swipes |
-| Song scenes | The creator asked for a mood for each song without boilerplate | Scenes and galaxy lines, written by Claude |
-| Wordmark | The creator and ChatGPT designed it, with a golden meridian running through the name | Placed in the header, Songs, Help, Celestials, Harmonies and the visualizer |
-| Help | The creator supplied the text and the brief | The guided Help page, with its facts checked against the code |
+| Visual style | The developer supplied a mockup, then asked for quieter controls and a distant background | Painted galaxies, new typography, slimmer controls and drawn icons |
+| Six planets | The developer asked for six distinct planets shared by every galaxy, colored to suit each sun | Six drawn worlds with a palette for each galaxy |
+| Beat Lock | The developer wanted galaxy tempos that fit together, and kept the in-between speeds | Musical ratios lined up on a shared bar |
+| Planet volume and octaves | The developer asked for both, with patterns, random moves and a way to see them | Per-planet volume, octave patterns and fading arrows |
+| Celestials and Harmonies | The developer named the pages and divided sound from harmony | Two reorganized pages, with a duplicate key menu removed |
+| Moving sky | The developer asked for a galaxy that spirals to the tempo, twinkling stars and a rare comet | A sky driven by the same hits and beat as the orbits |
+| Dials | The developer asked what the rims could teach. Claude proposed a rhythm dial and a ring of notes. The developer chose the circle of fifths | A one-bar rhythm trail and a circle of fifths that lights as it plays |
+| Visualizer | The developer proposed the mode, the carousel and what it shows | Tap, swipe and fade controls with the names in a corner |
+| Main page songs | The developer wanted favorites to move through while listening | Starred songs with arrows and swipes |
+| Song scenes | The developer asked for a mood for each song without boilerplate | Scenes and galaxy lines, written by Claude |
+| Wordmark | The developer and ChatGPT designed it, with a golden meridian running through the name | Placed in the header, Songs, Help, Celestials, Harmonies and the visualizer |
+| Help | The developer supplied the text and the brief | The guided Help page, with its facts checked against the code |
 
 Claude did not change how new songs are composed. That method comes from V3.
 
 ## Why the randomizer works this way
 
-The creator wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.
+The developer wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.
