@@ -1947,3 +1947,23 @@ test('a real update installs, and one cut short leaves the old version working',
   await wait(p, 500);
   assert.equal(await p.evaluate(() => meridian.engine.status), 'playing');
 });
+test('turns asked for at the same moment all happen, one after another', async t => {
+  const p = await open(t),
+    lands = name => p.waitForFunction(name => showName.textContent === name, name);
+  await p.click('#show');
+  const press = n =>
+    p.evaluate(n => {
+      for (let i = 0; i < n; i++)
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    }, n);
+  await press(3);
+  await lands('Whirlpool');
+  await press(1);
+  await lands('Slow Bloom');
+  await press(6);
+  await lands('Andromeda');
+  await wait(p, 800);
+  assert.equal(await p.textContent('#showName'), 'Andromeda');
+  assert.equal(await p.evaluate(() => document.getElementById('sky').getAnimations().length), 0);
+  assert.deepEqual(p.problems, []);
+});

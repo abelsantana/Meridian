@@ -17,7 +17,7 @@ import {
   revealBar,
   settleView,
   swing,
-  turnView,
+  zoomTo,
 } from './visualizer.js';
 
 function pointOf(e) {
@@ -134,7 +134,7 @@ function endSwipe(e) {
   if (!lifted || Math.hypot(dx, dy) > 12) return;
   const [u, v] = pointOf(e),
     hit = page.wide && stage.layout.places.find(q => Math.hypot(q.x - u, q.y - v) < q.R * 1.08);
-  if (hit) finishTurn().then(() => turnView(hit.track.index + 1, { at: hit }));
+  if (hit) zoomTo(hit);
   else if (e.pointerType !== 'mouse' && barShown() && engine.status === 'playing') hideBar();
   else revealBar();
 }

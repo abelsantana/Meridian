@@ -27,12 +27,11 @@ el.views.append(
   ...['All galaxies', ...tracks.map(track => track.name)].map((name, i) => {
     const dot = make('button', { ariaLabel: 'View ' + name });
     dot.style.setProperty('--ink', i ? look(tracks[i - 1]).ink : '#e6e1fa');
-    dot.onclick = async () => {
-      await finishTurn();
-      const step = Math.sign(i - viewNow());
-      if (step) turnView(i, { step });
-      else revealBar();
-    };
+    dot.onclick = () =>
+      turn(() => {
+        if (i === viewNow()) revealBar();
+        else return { to: i, step: Math.sign(i - viewNow()) };
+      });
     return dot;
   }),
 );
@@ -118,7 +117,30 @@ document.addEventListener('visibilitychange', keepAwake);
 
 // ---- Turning between views --------------------------------------------------
 const slides = [backdrop, canvas];
-let turning = null;
+// Turns run one after another, so quick swipes are never lost. While another is waiting, or a
+// finger is down, the one under way skips to its end.
+let queue = Promise.resolve(),
+  waiting = 0,
+  turning = false,
+  rushed = false;
+export function finishTurn() {
+  if (!turning) return;
+  rushed = true;
+  for (const slide of slides) for (const animation of slide.getAnimations()) animation.finish();
+}
+// `choose` picks the next view once the turns before it are done, and may pick none.
+function turn(choose) {
+  waiting++;
+  finishTurn();
+  queue = queue.then(() => {
+    waiting--;
+    const chosen = choose();
+    return chosen && turnView(chosen);
+  });
+}
+export const swing = (step, from) => turn(() => ({ to: (viewNow() + step + 4) % 4, step, from }));
+export const zoomTo = place => turn(() => ({ to: place.track.index + 1, at: place }));
+
 // Lets the picture follow a finger, with the names a little behind.
 export function dragView(dx) {
   if (calm.matches) return;
@@ -130,7 +152,7 @@ export function settleView() {
 }
 // Moves the picture out, changes the view behind it, and brings the new one in. `step` is the
 // way it turns, `from` where a finger left it, and `at` the galaxy to zoom into instead.
-export async function turnView(to, { step = 0, from = 0, at = null } = {}) {
+async function turnView({ to, step = 0, from = 0, at = null }) {
   if (!page.showing) return;
   const show = () => {
     focusTrack(to - 1);
@@ -138,12 +160,14 @@ export async function turnView(to, { step = 0, from = 0, at = null } = {}) {
     settleView();
   };
   if (calm.matches) return show();
-  let done;
-  turning = new Promise(resolve => (done = resolve));
-  const play = (frames, duration, easing) =>
-    Promise.all(
-      slides.map(slide => slide.animate(frames, { duration, easing, fill: 'both' }).finished),
+  turning = true;
+  const play = (frames, duration, easing) => {
+    const animations = slides.map(slide =>
+      slide.animate(frames, { duration, easing, fill: 'both' }),
     );
+    if (rushed || waiting) for (const animation of animations) animation.finish();
+    return Promise.all(animations.map(animation => animation.finished));
+  };
   const zoomIn = [
       { scale: 1, opacity: 1 },
       { scale: 1.7, opacity: 0 },
@@ -178,18 +202,6 @@ export async function turnView(to, { step = 0, from = 0, at = null } = {}) {
       for (const animation of slide.getAnimations()) animation.cancel();
       slide.style.translate = '';
     }
-    turning = null;
-    done();
-  }
-}
-export async function swing(step, from) {
-  await finishTurn();
-  return turnView((viewNow() + step + 4) % 4, { step, from });
-}
-// A new touch finishes the last turn at once, so quick swipes are never lost.
-export async function finishTurn() {
-  while (turning) {
-    for (const slide of slides) for (const animation of slide.getAnimations()) animation.finish();
-    await Promise.race([turning, new Promise(resolve => setTimeout(resolve, 16))]);
+    turning = rushed = false;
   }
 }
