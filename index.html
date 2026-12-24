@@ -34,7 +34,12 @@ header>:last-child{justify-self:end}
 #keyInfo{color:#8de9cb;font-size:13px;min-height:32px;padding:0 10px;border-color:#8de9cb45;line-height:1.15}
 #keyInfo[data-extra=true],#scaleFit[data-extra=true]{color:var(--gold);border-color:#ffd98c66}
 #stage{flex:1;width:100%;min-height:0}
-#hint{color:#a9bacf;font-size:13px}main:not(.over) #hint,.over aside{display:none}
+#hint{color:#a9bacf;font-size:13px}main:not(.over) #hint,.over aside,main:not(.over) #show,#showBar{display:none}
+/* Visualizer: only the sky, plus a small bar that fades away. */
+.show>:not(canvas,#stage,#showBar,dialog){display:none!important}.show canvas{touch-action:none}
+main.show{display:flex;padding:max(14px,env(safe-area-inset-top)) 8px max(14px,env(safe-area-inset-bottom))}
+.show #stage{width:100%;flex:1}.show #showBar{display:flex;gap:8px;position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;opacity:0;transition:opacity .5s}.show #showBar button{pointer-events:none;background:#101a29e8;white-space:nowrap}
+.show.bar #showBar,.show #showBar:focus-within{opacity:1}.show.bar #showBar button,.show #showBar:focus-within button{pointer-events:auto}.show:not(.bar){cursor:none}
 aside,.edit,#voices,.count,.steps,footer,label{display:flex;align-items:center}
 aside{gap:12px}.edit{gap:7px}.edit button{white-space:nowrap}
 #voices button{background:transparent;border-color:transparent;gap:6px;padding:0 9px;font:13px monospace}
@@ -123,7 +128,7 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 @media(prefers-reduced-motion:reduce){#play.wait{animation:none}}
 </style></head><body>
 <main class=over id=app><canvas id=backdrop aria-hidden=true></canvas><canvas id=sky aria-hidden=true></canvas>
-<header><div class=brand><svg viewBox="0 0 40 40" aria-hidden=true><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="20" ry="6" transform="rotate(-38 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Meridian <sup>V3.1</sup></div><div class=bar><button id=songs>Songs</button><button id=view>Edit Milky Way</button></div><button id=help><span class=long>How to play</span><span class=short>Help</span></button></header>
+<header><div class=brand><svg viewBox="0 0 40 40" aria-hidden=true><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="20" ry="6" transform="rotate(-38 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Meridian <sup>V3.1</sup></div><div class=bar><button id=songs>Songs</button><button id=show>Visualizer</button><button id=view>Edit Milky Way</button></div><button id=help><span class=long>How to play</span><span class=short>Help</span></button></header>
 <section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><h1 id=title></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
 <div id=stage></div>
 <div id=hint>Tap a galaxy to edit its six planets</div>
@@ -131,6 +136,7 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <div id=rack></div>
 <div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
 <footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
+<div id=showBar role=group aria-label="Visualizer controls"><button id=showPlay></button><button id=showView></button><button id=showExit>Exit</button></div>
 
 <dialog id=keyGuide aria-label="Ensemble key"><small>Ensemble key</small><h2 id=homeTitle></h2>
 <div class=pair><select id=targetRoot aria-label="Ensemble root"></select><select id=targetMode aria-label="Ensemble mode"></select></div>
@@ -173,6 +179,7 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <p>The bottom − and + set the speed of the whole song. The ones beside a galaxy make just that part slower or faster. With <b>Beat lock on</b>, it steps through speeds like ½×, 1½× and 2× that stay together with the song. With <b>Beat lock off</b>, it changes 1 BPM at a time.</p>
 <p><b>Planet mixer</b> sets each planet's volume and how often it plays, and nudges it by a quarter beat. <b>Notes &amp; sounds</b> tunes planets, rolls new notes, shifts octaves and adds arpeggios.</p>
 <p>The timer counts down until all 18 planets return to their places. Small tempo differences can make that take hours. The music keeps playing either way.</p>
+<p><b>Visualizer</b> hides the controls and leaves only the galaxies. Tap the screen to bring up play, view and exit.</p>
 <p>The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
 <details id=reportBox><summary>Playback report</summary><p>If music stops on a locked phone, open this and share it. Nothing is sent anywhere.</p>
 <label><input type=checkbox id=route> Play through a media element (try this if the lock screen stops the music)</label>

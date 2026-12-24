@@ -32,6 +32,16 @@ Tap a galaxy or its name to edit it. Use **All galaxies** to return to the overv
 - **Change speed.** The **−** and **+** at the bottom set the speed of the whole song. The ones beside a galaxy change only that part. **Beat lock** starts on, so a galaxy steps through musical speeds from ¼× to 4× the song and lines up on the beat. 1× is the song's own speed, ½× is half and 2× is double. In-between speeds such as 1⅓× and 1½× give a rolling, cross-rhythm feel. With **Beat lock off**, each tap is 1 BPM and the parts drift against each other. Turning it back on lines everything up again. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the song.
 - **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but with Beat lock off, moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
 
+## Just watch
+
+Tap **Visualizer** in the overview to hide the controls and fill the screen with the galaxies. Tap the screen to bring up three buttons. They fade away after a few seconds while music plays.
+
+- **Play** or **Pause** controls the music.
+- **View** switches between all three galaxies and one at a time.
+- **Exit** returns to the controls. Escape works too.
+
+Planets can't be moved here, so a stray touch won't change your song. The screen stays on while you watch, where the phone allows it, which uses more battery than listening with it locked.
+
 ## Three ways to introduce surprise
 
 | Control | What changes | What stays put |
@@ -55,7 +65,7 @@ Open **Notes & sounds**. Planet 1 is closest to the sun and planet 6 is farthest
 - **Wave** goes above the note, then below it.
 - **Random** plays the original note about half the time, and otherwise jumps up or down one octave.
 
-While a pattern plays, arrows show what you are hearing. ▴ above a planet means one octave up, ▴▴ two up and ▾ one down. The note names under the orbits change with it.
+While a pattern plays, arrows show what you are hearing. ▴ above a planet means one octave up, ▴▴ two up and ▾ one down. The arrows fade as the planet passes 6 o'clock and are gone by 11, ready for the next note. The note names under the orbits change too.
 
 If you move notes with the octave buttons, Meridian shows how far they are from where the song began, and **Back to start** returns them. Choosing a new note, scale or random set makes that the new starting point.
 

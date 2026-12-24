@@ -61,6 +61,8 @@ export function arpeggio(n,tr){
  return tr.arp==='1'?[0,third,fifth,12]:tr.arp==='2'?[12,fifth,third,0]:[0,third,fifth,third]
 }
 
+// How visible an octave arrow is: full until 6 o'clock, gone by 11, the next hit at 12.
+export const arrowFade=turn=>Math.min(1,Math.max(0,(11/12-frac(turn))/(11/12-.5)));
 // Octave patterns repeat over a planet's own hits. Random rests on the written note half
 // the time and otherwise goes one octave up or down. It reuses the hit's dice, so a
 // replanned hit keeps its octave. Notes that would leave the range stay where they are.

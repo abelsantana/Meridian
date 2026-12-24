@@ -30,7 +30,7 @@ const engine=new Engine(tracks,{onstate:showState}),clock=engine.clock,library=n
 });
 engine.element=memory.get(ROUTE)==='element';
 let title='',home={root:2,scale:'Major'},drift=0,start=0,previous=null,edited=false;
-let wide=true,world=0,drag=null,matched=true;
+let showing=false,wide=true,world=0,drag=null,matched=true;
 const track=()=>tracks[world],planets=()=>track().ps;
 
 // ---- Arrangements -------------------------------------------------------
@@ -97,6 +97,7 @@ function showState(state=engine.status){
   el.play.classList.add('wait');el.play.innerHTML=icon('M6 3l15 9-15 9z');el.play.setAttribute('aria-label','Resume');say('Audio was interrupted. Tap play to resume.',true)
  },500);
  else if(sticky)say('');
+ el.showPlay.textContent=playing&&!waiting?'Pause':'Play';if(showing)revealBar(!playing||waiting);
  if(navigator.mediaSession)navigator.mediaSession.playbackState=playing?'playing':'paused';
  if(!playing)remember();
  draw()
@@ -196,6 +197,36 @@ function focusTrack(i){
  el.voices.replaceChildren(...tr.ps.map(p=>p.b));harmony();relayout()
 }
 el.view.onclick=()=>focusTrack(wide?0:-1);
+
+// ---- Visualizer ----------------------------------------------------------
+let barTimer,awake=null;
+const hideBar=()=>{clearTimeout(barTimer);el.app.classList.remove('bar')};
+// Shows the controls, and fades them after a few seconds while music is playing.
+function revealBar(stay=engine.status!=='playing'){
+ clearTimeout(barTimer);el.app.classList.add('bar');if(!stay)barTimer=setTimeout(hideBar,3500)
+}
+// Keeps the screen on while watching, where the browser allows it.
+async function keepAwake(){
+ try{
+  if(showing&&!document.hidden&&!awake){const lock=awake=await navigator.wakeLock.request('screen');lock.onrelease=()=>{if(awake===lock)awake=null};if(!showing)lock.release()}
+  else if(!showing&&awake){awake.release();awake=null}
+ }catch{awake=null}
+}
+function setShow(on){
+ if(on===showing)return;
+ showing=on;el.app.classList.toggle('show',on);nameView();
+ if(on){document.documentElement.requestFullscreen?.().catch(()=>{});revealBar();el.showPlay.focus({preventScroll:true});el.showPlay.blur()}
+ else{hideBar();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});focusTrack(-1);el.show.focus({preventScroll:true})}
+ keepAwake();relayout()
+}
+const nameView=()=>{el.showView.textContent='View: '+(wide?'All':track().name)};
+el.show.onclick=()=>setShow(true);el.showExit.onclick=()=>setShow(false);
+el.showPlay.onclick=()=>el.play.click();
+el.showView.onclick=()=>{focusTrack(wide?0:world<2?world+1:-1);nameView();revealBar()};
+addEventListener('keydown',e=>{if(showing)e.key==='Escape'?setShow(false):revealBar()});
+addEventListener('mousemove',()=>{if(showing&&matchMedia('(hover:hover)').matches)revealBar()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setShow(false)});
+document.addEventListener('visibilitychange',keepAwake);
 
 // ---- Notes and sounds ---------------------------------------------------
 const roots=Array.from({length:12},(_,i)=>{const s=pitchName(i),f=pitchName(i,{root:5,scale:'Major'});return s===f?s:s+' / '+f});
@@ -432,8 +463,9 @@ function layout(){
  // Only this area is repainted while the planets move.
  const area={x:Math.max(0,x-PAD),y:Math.max(0,y-PAD)};area.w=Math.min(W,x+w+PAD)-area.x;area.h=Math.min(H,y+h+PAD)-area.y;
  if(!wide)return {W,H,area,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.43,h*.445))}]};
- const row=w>h*1.75,R=Math.max(16,row?Math.min(w*.143,h*.405):Math.min(w*.204,h*.221,h*.24-16));
- const at=row?[[.18,.47],[.5,.47],[.82,.47]]:[[.5,.24],[.255,.74],[.745,.74]];
+ if(showing&&h>w*1.25){const at=[[.36,.18],[.64,.5],[.36,.82]],R=Math.min(w*.33,h*.165);return {W,H,area,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}}
+ const row=w>h*(showing?1.25:1.75),R=Math.max(16,row?Math.min(w*(showing?.15:.143),h*(showing?.45:.405)):Math.min(w*.204,h*.221,h*.24-16));
+ const at=row?showing?[[.17,.5],[.5,.5],[.83,.5]]:[[.18,.47],[.5,.47],[.82,.47]]:[[.5,.24],[.255,.74],[.745,.74]];
  return {W,H,area,row,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}
 }
 const orbit=(R,j)=>R*(.25+.15*j);
@@ -457,12 +489,13 @@ function paintBackdrop(){
  }
  for(let i=0;i<W*H/520;i++){
   // Stars fade out behind the controls so text stays clear.
-  const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25,dim=y>area.y+area.h-20&&W<900?.25:1;g.globalAlpha=(rnd()*.7+.15)*dim;dot(x,y,r,'#d5eaff',g);if(r>1.34&&dim===1)glow(x,y,7,'#84bbff66',g)
+  const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25,dim=!showing&&y>area.y+area.h-20&&W<900?.25:1;g.globalAlpha=(rnd()*.7+.15)*dim;dot(x,y,r,'#d5eaff',g);if(r>1.34&&dim===1)glow(x,y,7,'#84bbff66',g)
  }
  g.globalAlpha=1;
  for(const {tr,x,y,R} of places){
-  if(wide){
-   glow(x,y,R*1.65,tr.sky+'4a',g);g.textAlign='center';g.fillStyle=tr.ink;g.font=big?'20px Georgia':'13px Georgia';
+  if(wide)glow(x,y,R*1.65,tr.sky+'4a',g);
+  if(wide&&!showing){
+   g.textAlign='center';g.fillStyle=tr.ink;g.font=big?'20px Georgia':'13px Georgia';
    g.fillText(tr.name,x,y+R*1.08+(big?23:13));
    if(big&&H>600){g.font='12px system-ui';g.fillStyle='#b5c6dc';g.fillText(tr.role,x,y+R*1.08+43)}
   }
@@ -494,14 +527,15 @@ function drawPlanet(p,cx,cy,R,t,wall){
  c.save();c.translate(cx,cy);c.rotate(a);c.drawImage(k,left,top,w,h);c.restore();
  if(p.j===3||p.j===5){c.strokeStyle=p.color;c.beginPath();c.ellipse(x,y,s*1.65,s*.39,-.45,0,Math.PI);c.stroke()}
  // Arrows above or below a planet show the octave its pattern just played.
- if(p.heard&&!isDrum(p.voice)){
-  const up=p.heard>0?-1:1,z=Math.max(3.4,s*.62);c.fillStyle=p.color;c.globalAlpha=p.on?1:.38;
+ const fade=core.arrowFade(clock.at(p,t));
+ if(p.heard&&fade&&!isDrum(p.voice)){
+  const up=p.heard>0?-1:1,z=Math.max(3.4,s*.62);c.fillStyle=p.color;c.globalAlpha=fade*(p.on?1:.38);
   for(let i=0;i<Math.abs(p.heard);i++){const v=y+up*(s+3+i*(z+2.5));c.beginPath();c.moveTo(x-z,v);c.lineTo(x+z,v);c.lineTo(x,v+up*z*1.25);c.fill()}
  }
  const f=1-(wall-p.flash)*.0018;
  if(f>0){
-  c.globalAlpha=f;glow(cx,cy-r,Math.min(35,R*.23),p.color);
-  if(!still.matches){c.strokeStyle=p.color;c.beginPath();c.arc(x,y,s+(1-f)*28,0,tau);c.stroke()}
+  c.globalAlpha=f;glow(cx,cy-r,Math.min(35,R*.23)*(showing?1.5:1),p.color);
+  if(!still.matches){c.strokeStyle=p.color;c.beginPath();c.arc(x,y,s+(1-f)*(showing?R*.3:28),0,tau);c.stroke()}
  }
  c.globalAlpha=1;return f>0
 }
@@ -529,9 +563,10 @@ const nearest=(x,y)=>wide?null:planets().map(p=>[p,Math.hypot(x-p.x,y-p.y)]).fil
 const angle=(x,y)=>Math.atan2(y-view.places[0].y,x-view.places[0].x)/tau;
 let press=null;
 // Only a touch that lands on a planet stops the page from scrolling.
-cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&view&&nearest(...point(e.touches[0])))e.preventDefault()},{passive:false});
+cv.addEventListener('touchstart',e=>{if(!showing&&e.touches.length===1&&view&&nearest(...point(e.touches[0])))e.preventDefault()},{passive:false});
 cv.onpointerdown=e=>{
  if(press||e.button||!view)return;
+ if(showing){e.pointerType!=='mouse'&&el.app.classList.contains('bar')&&engine.status==='playing'?hideBar():revealBar();return}
  const [x,y]=point(e),p=nearest(x,y);press={id:e.pointerId,x,y,p};
  if(p){cv.setPointerCapture(e.pointerId);engine.preview(p);flash(p)}
 };

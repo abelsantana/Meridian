@@ -235,6 +235,18 @@ test('the starting octave is remembered and patterns are visible',async t=>{
  await p.waitForFunction(()=>meridian.tracks[0].ps[0].heard===1,null,{timeout:9000});assert.equal(await p.textContent('#voices button'),'F♯6▴');
  await p.waitForFunction(()=>meridian.tracks[0].ps[0].heard===0,null,{timeout:9000});assert.equal(await p.textContent('#voices button'),'F♯5');assert.deepEqual(p.problems,[])
 });
+test('visualizer shows only the galaxies and never changes the song',async t=>{
+ for(const [w,h] of [[402,874],[320,568],[844,390],[1280,800]]){
+  const p=await open(t,{w,h,...(w<900?phone:{})}),small=await p.evaluate(()=>meridian.layout().places[0].R);await p.click('#play');await p.click('#show');await wait(p,300);
+  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
+  const r=await p.evaluate(()=>{const {W,H,places}=meridian.layout();return {R:places[0].R,fits:places.every(q=>q.x-q.R*1.08>=0&&q.x+q.R*1.08<=W&&q.y-q.R*1.08>=0&&q.y+q.R*1.08<=H),apart:places.every((a,i)=>places.slice(i+1).every(b=>Math.hypot(a.x-b.x,a.y-b.y)>a.R*2.1))}});
+  assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>small*1.02,small+' → '+r.R);
+  const opacity=()=>p.evaluate(()=>+getComputedStyle(showBar).opacity),song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
+  const before=await song();await wait(p,4400);assert.equal(await opacity(),0);await p.mouse.click(w/2,h/3);await wait(p,700);assert.equal(await opacity(),1);assert.equal(await song(),before);
+  await p.click('#showView');assert.equal(await p.textContent('#showView'),'View: Milky Way');await p.click('#showPlay');assert.equal(await p.textContent('#showPlay'),'Play');
+  await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('#rack'));assert.deepEqual(p.problems,[])
+ }
+});
 test('the installed app fills an iPhone screen and keeps its header below the status bar',async t=>{
  const context=await browser.newContext({viewport:{width:402,height:812},...phone});t.after(()=>context.close());
  await context.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true}));const p=await context.newPage(),cdp=await context.newCDPSession(p);

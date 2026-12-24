@@ -109,3 +109,6 @@ test('octave patterns move by whole octaves and stay in range',()=>{
  assert.ok(Math.abs(low[0]/n-.5)<.02&&Math.abs(low[12]/n-.25)<.02);
  assert.equal(m.octaveShift(p,7,.123),m.octaveShift(p,7,.123))
 });
+test('octave arrows fade from 6 to 11 on the clock face',()=>{
+ const at=hour=>m.arrowFade(3+hour/12);for(const h of [0,3,6])assert.equal(at(h),1);assert.ok(Math.abs(at(8.5)-.5)<1e-9);for(const h of [11,11.5,11.99])assert.ok(at(h)<1e-9)
+});
