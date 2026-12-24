@@ -367,8 +367,15 @@ el.backupFile.onchange=async()=>{
 };
 
 // ---- Drawing ------------------------------------------------------------
-const cv=el.sky,c=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)');
-let view,backdrop,later,frame=0,stale=true;
+const cv=el.sky,c=cv.getContext('2d'),back=el.backdrop,still=matchMedia('(prefers-reduced-motion:reduce)');
+let view,later,frame=0,stale=true,seen=null;
+// Phones report audio time in coarse steps. Glide between them so motion stays even.
+function glide(wall){
+ const t=engine.now();
+ if(!engine.live||!seen||wall-seen.wall>250){seen=engine.live?{t,wall}:null;return t}
+ const next=seen.t+(wall-seen.wall)/1000,off=t-next;
+ seen={t:Math.abs(off)>.25?t:next+off*.04,wall};return seen.t
+}
 const dot=(x,y,r,paint,g=c)=>{g.fillStyle=paint;g.beginPath();g.arc(x,y,r,0,tau);g.fill()};
 const glow=(x,y,r,col,g=c)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col.slice(0,7)+'00');dot(x,y,r,f,g)};
 // The one source of geometry for the backdrop, the orbits and touch.
@@ -382,9 +389,8 @@ function layout(){
 const orbit=(R,j)=>R*(.25+.15*j);
 function paintBackdrop(){
  const {W,H,places,row}=view,big=row&&W>700,d=Math.min(devicePixelRatio,2);
- cv.width=Math.max(1,W*d);cv.height=Math.max(1,H*d);
- backdrop=document.createElement('canvas');backdrop.width=cv.width;backdrop.height=cv.height;
- const g=backdrop.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,0,0);
+ for(const k of [cv,back]){k.width=Math.max(1,W*d);k.height=Math.max(1,H*d)}
+ const g=back.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,0,0);
  let seed=22;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
  if(!wide){
   const {x,y,R,tr}=places[0],size=R*1.35;
@@ -411,18 +417,27 @@ function paintBackdrop(){
   for(let i=0;i<120;i++){g.fillStyle=i%5?'#a8cee548':'#c4dbee99';g.fillRect(-.5,-R*1.076,1,i%5?2:6);g.rotate(tau/120)}
   g.translate(0,-R*1.076);g.rotate(tau/8);g.fillStyle='#ffdc98';g.fillRect(-3,-3,6,6);g.restore();
   glow(x,y,R*.51,'#ff903b55',g);glow(x,y,R*.25,'#ffb338ba',g);
+  for(const p of tr.ps)paintSprite(p,R,d);
   const sun=g.createRadialGradient(x,y,0,x,y,R*.103);sun.addColorStop(0,'#fffdeb');sun.addColorStop(.84,'#ffde93');sun.addColorStop(1,'#ffad51');dot(x,y,R*.103,sun,g)
  }
 }
 const sizes=[.032,.044,.037,.057,.043,.054],flash=p=>{p.flash=performance.now();draw()};
+const SWEEP=1.224;
+// A planet with its glow and trail, painted once at angle zero and then only turned.
+function paintSprite(p,R,d){
+ const r=orbit(R,p.j),s=p.size=Math.max(wide?2.8:5,R*sizes[p.j]),pad=s*3+2,left=r*Math.cos(SWEEP)-pad,top=-r*Math.sin(SWEEP)-pad,k=document.createElement('canvas');
+ k.width=Math.ceil((r+pad-left)*d);k.height=Math.ceil((pad-top)*d);
+ const g=k.getContext('2d');g.setTransform(d,0,0,d,-left*d,-top*d);
+ g.lineWidth=2;g.strokeStyle=p.color;
+ for(let i=0,span=SWEEP/48;i<48;i++){g.globalAlpha=(1-i/48)*.78;g.beginPath();g.arc(0,0,r,-(i+1)*span,-i*span+.002);g.stroke()}
+ g.globalAlpha=1;glow(r,0,s*3,p.color+'56',g);
+ const ball=g.createRadialGradient(r-s*.48,0,0,r,0,s);ball.addColorStop(0,'#fff8ec');ball.addColorStop(.43,p.color);ball.addColorStop(1,'#192337');dot(r,0,s,ball,g);
+ p.sprite={k,left,top,w:k.width/d,h:k.height/d}
+}
 function drawPlanet(p,cx,cy,R,t,wall){
- const r=orbit(R,p.j),a=clock.at(p,t)*tau-tau/4,s=p.size=Math.max(wide?2.8:5,R*sizes[p.j]),x=p.x=cx+r*Math.cos(a),y=p.y=cy+r*Math.sin(a);
+ const r=orbit(R,p.j),a=clock.at(p,t)*tau-tau/4,s=p.size,x=p.x=cx+r*Math.cos(a),y=p.y=cy+r*Math.sin(a),{k,left,top,w,h}=p.sprite;
  c.globalAlpha=p.on?1:.29;c.strokeStyle='#bedbf73d';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,0,tau);c.stroke();
- const steps=wide?18:36,span=1.224/steps;c.lineWidth=2;c.strokeStyle=p.color;
- for(let k=0;k<steps;k++){c.globalAlpha=(1-k/steps)*.78*(p.on?1:.2);c.beginPath();c.arc(cx,cy,r,a-(k+1)*span,a-k*span+.002);c.stroke()}
- c.lineWidth=1;c.globalAlpha=p.on?1:.38;glow(x,y,s*3,p.color+'56');
- const g=c.createRadialGradient(x-s*.48*Math.cos(a),y-s*.48*Math.sin(a),0,x,y,s);
- g.addColorStop(0,'#fff8ec');g.addColorStop(.43,p.color);g.addColorStop(1,'#192337');dot(x,y,s,g);
+ c.save();c.translate(cx,cy);c.rotate(a);c.drawImage(k,left,top,w,h);c.restore();
  if(p.j===3||p.j===5){c.strokeStyle=p.color;c.beginPath();c.ellipse(x,y,s*1.65,s*.39,-.45,0,Math.PI);c.stroke()}
  const f=1-(wall-p.flash)*.0018;
  if(f>0){
@@ -436,9 +451,9 @@ function draw(){
  if(frame||document.hidden)return;
  frame=requestAnimationFrame(wall=>{
   frame=0;if(stale){stale=false;view=layout();paintBackdrop()}
-  const t=engine.now();let lit=false;
+  const t=glide(wall);let lit=false;
   while(engine.hits[0]?.t<=t)engine.hits.shift().p.flash=wall;
-  c.clearRect(0,0,view.W,view.H);c.drawImage(backdrop,0,0,view.W,view.H);
+  c.clearRect(0,0,view.W,view.H);
   for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
   countdown(t);
   if(engine.live||lit)if(still.matches){clearTimeout(later);later=setTimeout(draw,400)}else draw()

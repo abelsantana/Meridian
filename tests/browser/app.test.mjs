@@ -182,6 +182,14 @@ test('paused screens stop drawing and reduced motion slows it',async t=>{
  const frames=async p=>p.evaluate(()=>new Promise(ok=>{let n=0;const d=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){n++;return d.apply(this,a)};setTimeout(()=>ok(n),2000)}));
  assert.equal(await frames(await open(t)),0);const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>2&&n<8,String(n))
 });
+test('planets move evenly when the audio clock advances in coarse steps',async t=>{
+ const p=await open(t);await p.click('#play');await wait(p,400);
+ const moves=await p.evaluate(()=>new Promise(ok=>{
+  const {ctx}=meridian.engine,g=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'currentTime').get;Object.defineProperty(ctx,'currentTime',{get:()=>Math.floor(g.call(ctx)/.046)*.046});
+  setTimeout(()=>{const q=meridian.tracks[2].ps[0],out=[];let x=q.x,y=q.y;const f=()=>{out.push(Math.hypot(q.x-x,q.y-y));x=q.x;y=q.y;out.length<120?requestAnimationFrame(f):ok(out.slice(1))};requestAnimationFrame(f)},600)
+ }));
+ const still=moves.filter(m=>m<1e-6).length;assert.ok(still<moves.length*.1,still+' of '+moves.length+' frames did not move')
+});
 test('blocked ensemble tempo names the galaxy, and long loops say why',async t=>{
  const p=await open(t);await p.evaluate(()=>{const {engine:e,tracks}=meridian;e.edit(()=>{tracks[2].num=320;tracks[2].den=78})});
  await p.click('[aria-label="Increase Ensemble BPM"]');assert.match(await p.textContent('#status'),/Whirlpool is already at 320 BPM/);
