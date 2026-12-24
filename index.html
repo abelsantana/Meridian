@@ -103,7 +103,7 @@ h3{margin:16px 0 6px;font:600 11px var(--sans);letter-spacing:.14em;text-transfo
 #savedSongs>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:2px;border-top:1px solid #a59cff24;align-items:center}
 #savedSongs button{background:none;font-size:15px;overflow-wrap:anywhere}#savedSongs .star{padding:0;font-size:22px;background:none;border-color:transparent;color:var(--dim)}#savedSongs .star[aria-pressed=true]{color:var(--gold);text-shadow:0 0 12px #ffc766}#savedSongs .star+button{justify-content:flex-start;text-align:left;padding:7px 6px}#savedSongs button+button+button{padding:0 9px;font-size:13px;color:var(--dim)}#savedSongs small{grid-column:3/5;padding-right:8px}
 /* Help: quiet rows that open in place, with the way out always in reach. */
-#guide{padding-bottom:0;overflow-wrap:break-word}#guide h3{font:500 21px var(--serif);letter-spacing:0;text-transform:none;color:var(--gold);border:0;margin:26px 0 4px;padding:0}
+#guide{padding-bottom:0;overflow-anchor:none;overflow-wrap:break-word}#guide h3{font:500 21px var(--serif);letter-spacing:0;text-transform:none;color:var(--gold);border:0;margin:26px 0 4px;padding:0}
 #guide details{border-bottom:1px solid #a59cff1f}#guide summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;cursor:pointer;list-style:none;color:#e9e5fb}#guide summary::-webkit-details-marker{display:none}
 #guide summary:after{content:'+';font:300 22px/1 var(--sans);color:var(--dim)}#guide [open]>summary{color:var(--gold)}#guide [open]>summary:after{content:'−'}#guide details>:last-child{margin-bottom:16px}
 #guide ul{margin:8px 0;padding-left:18px;color:#cfcde4;font-size:14px}#guide li{margin:5px 0}#guide code{font:13px var(--mono);color:#e9e5fb}
@@ -270,5 +270,5 @@ h1{font-size:23px}main{gap:4px 10px}
 <p>Nothing is sent automatically.</p>
 <label><input type=checkbox id=route> Play through a media element (try this if playback stops when your phone locks).</label>
 <pre id=report tabindex=0></pre><button id=copyReport>Copy report</button></details>
-<form method=dialog><button>Got it</button></form></dialog>
+<form method=dialog><button>Let’s explore</button></form></dialog>
 </main><script type=module src=app.js></script></body></html>

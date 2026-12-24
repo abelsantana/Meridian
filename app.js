@@ -785,6 +785,13 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
 
 // ---- Playback report and startup ---------------------------------------
 el.help.onclick=()=>{for(const d of el.guide.querySelectorAll('details'))d.open=false;el.guide.showModal();el.guide.scrollTop=0};
+// One Help section at a time. The heading that was tapped stays where it is on the screen.
+el.guide.addEventListener('click',e=>{
+ const head=e.target.closest('summary'),box=head?.parentElement;if(!box||box.open)return;
+ e.preventDefault();const top=head.getBoundingClientRect().top;
+ for(const d of el.guide.querySelectorAll('details'))d.open=d===box;
+ el.guide.scrollTop+=head.getBoundingClientRect().top-top
+});
 el.reportBox.ontoggle=()=>{
  const time=ms=>new Date(ms).toTimeString().slice(0,8),x=engine.ctx;
  el.route.checked=engine.element;

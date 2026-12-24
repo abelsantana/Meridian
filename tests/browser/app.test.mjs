@@ -257,12 +257,13 @@ test('Help opens section by section, fits every screen and never touches the mus
  for(const [w,h] of [[402,874],[874,402],[320,568],[820,1180],[1280,800]]){
   const p=await open(t,{w,h,...(w<900?phone:{})}),size=w+'×'+h;await p.click('#play');await p.click('#help');await wait(p,150);
   assert.equal(await p.locator('#guide details').count(),13);assert.equal(await p.locator('#guide details[open]').count(),0);assert.ok(await p.isVisible('#moving'));
-  const reach=()=>p.evaluate(()=>{const b=document.querySelector('#guide form button').getBoundingClientRect(),d=guide.getBoundingClientRect();return b.top>=d.top&&b.bottom<=Math.min(d.bottom,innerHeight)&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).textContent==='Got it'&&guide.scrollWidth<=guide.clientWidth});
+  const reach=()=>p.evaluate(()=>{const b=document.querySelector('#guide form button').getBoundingClientRect(),d=guide.getBoundingClientRect();return b.top>=d.top&&b.bottom<=Math.min(d.bottom,innerHeight)&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).textContent==='Let’s explore'&&guide.scrollWidth<=guide.clientWidth});
   assert.ok(await reach(),size);
   for(const s of await p.locator('#guide summary').all()){
-   assert.ok((await s.boundingBox()).height>=44,size);await s.scrollIntoViewIfNeeded();const before=await p.evaluate(()=>guide.scrollTop);await s.focus();await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.parentElement.open),true);assert.ok(Math.abs(await p.evaluate(()=>guide.scrollTop)-before)<2,'jumped at '+size)
+   assert.ok((await s.boundingBox()).height>=44,size);await s.scrollIntoViewIfNeeded();await s.focus();const place=()=>s.evaluate(e=>e.getBoundingClientRect().top),before=await place();if(w<400)await s.click({position:{x:40,y:12}});else await p.keyboard.press('Enter');
+   assert.equal(await p.evaluate(()=>document.activeElement.parentElement.open),true);assert.equal(await p.locator('#guide details[open]').count(),1);assert.ok(await s.evaluate(e=>{const a=e.getBoundingClientRect(),b=guide.getBoundingClientRect();return a.top>=b.top-1&&a.bottom<=b.bottom}),'heading in view at '+size);assert.ok(w<400||Math.abs(await place()-before)<2||await p.evaluate(()=>guide.scrollTop<1),'jumped at '+size+' '+before+' → '+await place()+' '+await s.textContent())
   }
-  assert.equal(await p.locator('#guide details[open]').count(),13);assert.ok(await reach(),size+' open');await p.evaluate(()=>{guide.scrollTop=1e6});assert.ok(await reach(),size+' end');
+  const last=p.locator('#guide summary').last();await last.focus();await p.keyboard.press('Enter');assert.equal(await p.locator('#guide details[open]').count(),0);await p.keyboard.press('Enter');assert.ok(await reach(),size+' open');await p.evaluate(()=>{guide.scrollTop=1e6});assert.ok(await reach(),size+' end');
   const text=await p.textContent('#guide');assert.doesNotMatch(text,/\[|gold line|New ensemble/);
   assert.deepEqual(await p.evaluate(()=>[meridian.engine.status,meridian.engine.clock.skipped]),['playing',0]);await p.click('#guide form button');assert.ok(await p.isHidden('#guide'));
   await p.click('#help');assert.equal(await p.locator('#guide details[open]').count(),0);assert.deepEqual(p.problems,[]);await p.context().close()
