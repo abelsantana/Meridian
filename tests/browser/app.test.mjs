@@ -233,6 +233,15 @@ test('the galaxy turns with the tempo, stars follow notes, and the sky can be tu
  await p.click('#play');await wait(p,900);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
  await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#far'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#far'));assert.ok(!await p.isChecked('#moving'));assert.deepEqual(p.problems,[])
 });
+test('dial marks show where each note fell in the bar, and open galaxies light their notes',async t=>{
+ const p=await open(t,{w:402,h:812,...phone});await p.click('#play');await wait(p,5200);
+ const r=await p.evaluate(()=>{const tr=meridian.tracks[2],kick=tr.ps.find(q=>q.voice===7);return {kicks:tr.marks.filter(m=>m.color===kick.color).map(m=>m.at),all:meridian.tracks.flatMap(x=>x.marks.map(m=>m.at*8%1))}});
+ assert.ok(r.kicks.length>=2);for(const at of r.kicks)assert.ok(Math.min(at,1-at,Math.abs(at-.5))<.002,'kick at '+at);for(const x of r.all)assert.ok(Math.min(x,1-x)<.01,'half beat '+x);
+ await p.evaluate(()=>meridian.focusTrack(0));await wait(p,200);const tuned=()=>p.evaluate(()=>meridian.layout().places[0]).then(q=>q.tuned);assert.equal(await tuned(),true);
+ const lit=await p.waitForFunction(()=>{const x=meridian.tracks[0];return x.rung.length&&x.rung.every(k=>x.ps.some(q=>q.n%12===k.n&&q.color===k.color))},null,{timeout:9000});assert.ok(lit);
+ await p.click('#chanceBtn');await p.click('#sets button:last-child');await p.click('#chanceDialog form button');await wait(p,200);assert.equal(await tuned(),false);
+ await p.evaluate(()=>meridian.focusTrack(-1));await p.click('#show');await wait(p,2500);assert.ok(await p.evaluate(()=>meridian.tracks.some(x=>x.marks.length)));assert.deepEqual(p.problems,[])
+});
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});
  for(const [opener,world] of [['#keyInfo',-1],['#title',-1],['#songs',-1],['#help',-1],['#mix',0],['#chanceBtn',0],['#mix',2],['#chanceBtn',2]]){

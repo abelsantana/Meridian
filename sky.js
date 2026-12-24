@@ -35,7 +35,7 @@ export function makeSky(far,near,planets){
   if(!art)return;
   // One turn every 64 beats, leaning into each beat a little.
   const n=Math.floor(clock),f=clock-n,turn=n+.7*f+.3*(1-(1-f)**3);
-  art.style.transform='rotate('+(turn*360/TURN%360).toFixed(3)+'deg) scale('+(1+.02*glow).toFixed(4)+')';art.style.opacity=(.84+.16*glow).toFixed(3)
+  art.style.transform='rotate('+(turn*360/TURN%360).toFixed(3)+'deg) scale('+(1+.012*glow).toFixed(4)+')';art.style.opacity=(.88+.12*glow).toFixed(3)
  }
  return {
   stars,get clock(){return clock},get comet(){return comet},

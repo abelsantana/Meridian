@@ -79,6 +79,14 @@ Each planet follows its own pattern, and a full arpeggio moves together. Octaves
 
 The background galaxy turns with your tempo, once every 64 beats, and pulses with the kick. Each of the 18 planets has a star that twinkles in its color when it plays. Now and then a comet leaves on a beat. The sky rests when you pause. To turn it off, open **Help** and switch off **Moving sky**.
 
+## Read the dials
+
+The rim of each galaxy is one bar of music: four beats, starting at the top. A light goes around at that galaxy's speed. With **Beat Lock** on, a galaxy at 2× goes around exactly twice while one at 1× goes around once.
+
+Every note leaves a mark where it fell in the bar, in its planet's color. Marks that keep landing on the same spot are a steady rhythm, such as the kick. Marks that wander come from planets whose orbits don't fit evenly into four beats.
+
+Open a melody or bass galaxy to see its notes around the edge. They follow the **circle of fifths**: each step clockwise is the note a fifth higher, so neighbors sound most natural together. The home note is gold and at the top. In a major or natural minor scale the seven notes form one unbroken arc, and the dots are the notes outside it. Each note lights up as it plays, so a melody that stays close together sounds settled and one that jumps across sounds more adventurous.
+
 ## Read about a song
 
 Tap the song's title. You'll see its mood and what each galaxy plays. Both come from the notes, sounds and speed, so they change when you edit. The mood also appears on the main page, and each galaxy's line appears when you open it.

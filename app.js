@@ -27,7 +27,7 @@ const galaxies=[
 ];
 const tracks=galaxies.map((g,i)=>{
  const tr={...g,i,mute:false,level:book.LEVELS[i]};
- tr.ps=g.palette.map((color,j)=>{const body=paintPlanet(j,color);return {tr,j,color,body,icon:body.toDataURL(),flash:-1e9}});return tr
+ tr.ps=g.palette.map((color,j)=>{const body=paintPlanet(j,color);return {tr,j,color,body,icon:body.toDataURL(),flash:-1e9}});tr.marks=[];tr.rung=[];return tr
 });
 const engine=new Engine(tracks,{onstate:showState}),clock=engine.clock,library=new book.Library({
  getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)
@@ -57,6 +57,7 @@ function load(song,origin){
  });
  for(const tr of tracks){tr.slider.value=tr.level*100;fill(tr.slider);showMute(tr);tr.ps.forEach(showPlanet)}
  matched=tracks.every(core.ratioOf);
+ for(const tr of tracks)tr.marks=[];
  el.title.textContent=title;describe();showRates();focusTrack(wide?-1:world);remember()
 }
 // Keeps one step back. Browsing untouched presets does not push out an edited mix.
@@ -377,7 +378,8 @@ function harmony(){
  const picked=compareNotes(pitchSet(track()),set);
  el.scaleFit.dataset.extra=!!picked.outside.length;
  el.scaleFit.textContent=picked.outside.length?'Adds '+listed(picked.outside)+' to the song’s key, '+name:'Fits the song’s key, '+name;
- el.homeTitle.textContent=name;showMoves();tell()
+ el.homeTitle.textContent=name;showMoves();tell();
+ if(!wide&&view&&view.places[0].tuned!==hasNotes(track()))relayout()
 }
 // The song's key follows its galaxies: once every pitched one shares a scale, that is the key.
 function followKey(){
@@ -501,7 +503,8 @@ function layout(){
  const box=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height,PAD=26;
  // Only this area is repainted while the planets move.
  const area={x:Math.max(0,x-PAD),y:Math.max(0,y-PAD)};area.w=Math.min(W,x+w+PAD)-area.x;area.h=Math.min(H,y+h+PAD)-area.y;
- if(!wide)return {W,H,area,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.455,h*.455))}]};
+ // A galaxy with pitched planets leaves room for its note names.
+ if(!wide){const tuned=hasNotes(track()),rim=tuned?1.2:1.09;return {W,H,area,places:[{tr:track(),tuned,x:x+w/2,y:y+h/2+(tuned?0:3),R:Math.max(20,Math.min(Math.min(W-6,w+14)/2,h/2-(tuned?0:3))/rim)}]}}
  if(showing&&h>w*1.25){const at=[[.36,.18],[.64,.5],[.36,.82]],R=Math.min(w*.33,h*.165);return {W,H,area,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}}
  // As big as they fit, D being the edge of the glass: side by side, or one above two.
  const span=Math.min(W-8,w+12),mid=x+w/2,name=showing?0:W>700?H>600?54:34:22,half=W>700?70:44;
@@ -518,13 +521,14 @@ function layout(){
  }
  return row
 }
+const hasNotes=tr=>tr.ps.some(p=>!isDrum(p.voice));
 const orbit=(R,j)=>R*(.25+.15*j);
 const SANS='"Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif',art={};
 // Centers the galaxy for this view on the orbits. Each is painted the first time it is seen.
 function placeGalaxy(){
- const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.4,s.height*(showing?1.6:1.75)):Math.min(s.width*1.75,1500):Math.min(view.places[0].R*5.6,1500);
+ const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.1,s.height*1.4):Math.min(s.width*1.3,1100):Math.min(view.places[0].R*3.9,1300);
  const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=!wide?view.places[0].y:view.row||showing?s.top-b.top+s.height/2:view.places[0].y*.35+view.places[1].y*.65;
- Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.95:.75});el.galaxy.style.setProperty('--core',paints[kind][3]);
+ Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.5:.42});el.galaxy.style.setProperty('--core',paints[kind][3]);
  if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind))){el.galaxy.replaceChildren(art[kind]);if(el.moving.checked)drifting.galaxy(art[kind])}
 }
 // Paint the other galaxies while nothing is playing, so opening one is instant.
@@ -554,7 +558,8 @@ function paintBackdrop(){
   }
   g.save();g.translate(x,y);
   g.strokeStyle='#ffda94b0';g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*1.075);g.stroke();
-  for(let i=0;i<120;i++){g.fillStyle=i%5?'#cfc8ff55':'#e6e2ffb3';g.fillRect(-.5,-R*1.076,1,i%5?2:6);g.rotate(tau/120)}
+  // The rim is one bar: four beats, each in four steps.
+  for(let i=0;i<16;i++){const beat=i%4===0;g.fillStyle=beat?'#efeaffd9':'#cfc8ff66';g.fillRect(-.6,-R*1.076,1.2,beat?Math.max(5,R*.05):Math.max(2.5,R*.022));g.rotate(tau/16)}
   g.translate(0,-R*1.076);g.rotate(tau/8);g.fillStyle='#ffdc98';g.fillRect(-3,-3,6,6);g.restore();
   glow(x,y,R*.51,tr.sun[1]+'55',g);glow(x,y,R*.25,tr.sun[1]+'ba',g);
   for(const p of tr.ps)paintSprite(p,R,d);
@@ -592,6 +597,42 @@ function drawPlanet(p,cx,cy,R,t,wall){
  }
  c.globalAlpha=1;return f>0
 }
+// The dial. A light goes around once a bar at the galaxy's own tempo, and every note leaves a
+// mark where it fell. An open galaxy also names its notes in the circle
+// of fifths, home at the top.
+const barAt=(tr,t)=>core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4)/4;
+function mark(p,t,shift,wall){
+ const tr=p.tr,beat=tr.beat+(t-clock.t0)*clock.rate(tr)/60;
+ tr.marks.push({at:core.wrap(beat,4)/4,beat,color:p.color});if(tr.marks.length>60)tr.marks.shift();
+ if(!isDrum(p.voice))for(const [i,s] of arpeggio(p.n,tr).entries())tr.rung.push({n:core.wrap(p.n+shift+s,12),color:p.color,wall:wall+i*15000/clock.rate(tr)})
+}
+function drawDial({tr,x,y,R,tuned},t,wall){
+ const rim=R*1.045,big=Math.max(2.1,Math.min(4.4,R*.022)),now=tr.beat+(t-clock.t0)*clock.rate(tr)/60,head=barAt(tr,t)*tau-tau/4;
+ if(engine.live){
+  c.strokeStyle=tr.ink;c.lineWidth=Math.max(1.4,R*.012);
+  for(let i=0;i<10;i++){c.globalAlpha=.6*(1-i/10)**1.5;c.beginPath();c.arc(x,y,rim,head-(i+1)*.075,head-i*.075+.004);c.stroke()}
+ }
+ // Marks fade over a bar and a half, so the rhythm's shape stays in view.
+ tr.marks=tr.marks.filter(m=>now-m.beat<6&&now-m.beat>-1);
+ for(const m of tr.marks){
+  const age=Math.max(0,now-m.beat),f=(1-age/6)**1.4,a=m.at*tau-tau/4,u=x+rim*Math.cos(a),v=y+rim*Math.sin(a),r=big*(1+1.1*Math.exp(-age*4));
+  c.globalAlpha=f*.3;dot(u,v,r*2.3,m.color);c.globalAlpha=f;dot(u,v,r,m.color)
+ }
+ if(engine.live){c.globalAlpha=1;dot(x+rim*Math.cos(head),y+rim*Math.sin(head),big*.95,'#fff')}
+ let lit=false;tr.rung=tr.rung.filter(n=>wall-n.wall<750);
+ if(tuned){
+  const set=pitchSet(tr),size=Math.max(11,Math.min(19,R*.085));c.textAlign='center';c.textBaseline='middle';
+  for(let i=0;i<12;i++){
+   const n=(tr.root+i*7)%12,a=i/12*tau-tau/4,u=x+R*1.14*Math.cos(a),v=y+R*1.14*Math.sin(a),on=tr.rung.findLast(k=>k.n===n&&k.wall<=wall),f=on?1-(wall-on.wall)/750:0;
+   if(f){c.globalAlpha=f*.8;glow(u,v,size*1.5,on.color)}
+   c.globalAlpha=f?.85+.15*f:.85;
+   if(set.includes(n)||f){c.font=(i?'600 ':'700 ')+(size*(1+.25*f)).toFixed(1)+'px '+SANS;c.fillStyle=f>.15?'#fff':i?'#e4e0fa':'#ffd27e';c.fillText(pitchName(n,tr),u,v)}
+   else{c.globalAlpha=.4;dot(u,v,1.5,'#b9b2dc')}
+  }
+  c.textBaseline='alphabetic'
+ }
+ lit=tr.rung.length>0;c.globalAlpha=1;return lit
+}
 // Draws one frame, and asks for another only while something is moving.
 function draw(){
  if(frame||document.hidden)return;
@@ -599,10 +640,11 @@ function draw(){
   frame=0;if(stale){stale=false;view=layout();paintBackdrop();if(el.moving.checked)fitSky()}
   const t=glide(wall),since=Math.min(100,wall-(drew||wall));let lit=false;drew=wall;
   while(engine.hits[0]?.t<=t){
-   const {p,shift}=engine.hits.shift(),heard=shift/12;p.flash=wall;if(el.moving.checked)drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
+   const {p,shift,t:when}=engine.hits.shift(),heard=shift/12;p.flash=wall;mark(p,when,shift,wall);if(el.moving.checked)drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
   }
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
-  for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
+  for(const place of view.places){const {tr,x,y,R}=place;lit=drawDial(place,t,wall)||lit;for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit}
+  if(wide||view.places.length>1)for(const tr of tracks)tr.rung.length=0;
   if(el.moving.checked)drifting.frame(clock.total+(t-clock.t0)*clock.bpm/60,since);
   countdown(t);
   if(engine.live||lit)draw();else drew=0
