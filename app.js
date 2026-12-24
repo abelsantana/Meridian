@@ -3,6 +3,7 @@ import * as core from './core.js';
 import * as book from './songs.js';
 import {Engine} from './audio.js';
 import {paintGalaxy,paintPlanet,paintShade,planetSizes,BODY} from './art.js';
+import {makeSky} from './sky.js';
 const {scales,noteName,pitchName,keyName,compareNotes,pitchSet,arpeggio,chancePatterns}=core,{instruments,drumLabels,isDrum,lowVoices}=book;
 const el=new Proxy({},{get:(_,id)=>document.getElementById(id)}),tau=2*Math.PI;
 const make=(tag,props={},...kids)=>{
@@ -473,7 +474,7 @@ el.backupFile.onchange=async()=>{
 
 // ---- Drawing ------------------------------------------------------------
 const cv=el.sky,c=cv.getContext('2d'),back=el.backdrop,still=matchMedia('(prefers-reduced-motion:reduce)');
-let view,frame=0,stale=true,seen=null;
+let view,drew=0,frame=0,stale=true,seen=null;
 // Phones report audio time in coarse steps. Glide between them so motion stays even.
 function glide(wall){
  const t=engine.now();
@@ -512,7 +513,7 @@ function placeGalaxy(){
  const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.4,s.height*(showing?1.6:1.75)):Math.min(s.width*1.75,1500):Math.min(view.places[0].R*5.6,1500);
  const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=!wide?view.places[0].y:view.row||showing?s.top-b.top+s.height/2:view.places[0].y*.35+view.places[1].y*.65;
  Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.95:.75});
- if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind)))el.galaxy.replaceChildren(art[kind])
+ if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind))){el.galaxy.replaceChildren(art[kind]);if(el.moving.checked)drifting.galaxy(art[kind])}
 }
 // Paint the other galaxies while nothing is playing, so opening one is instant.
 (function ahead(){setTimeout(()=>{const next=['all',0,1,2].find(k=>!art[k]);if(next===undefined)return;if(!engine.wanted&&!engine.live&&!document.hidden)art[next]=paintGalaxy(next);ahead()},1800)})();
@@ -583,16 +584,26 @@ function drawPlanet(p,cx,cy,R,t,wall){
 function draw(){
  if(frame||document.hidden)return;
  frame=requestAnimationFrame(wall=>{
-  frame=0;if(stale){stale=false;view=layout();paintBackdrop()}
-  const t=glide(wall);let lit=false;
+  frame=0;if(stale){stale=false;view=layout();paintBackdrop();if(el.moving.checked)fitSky()}
+  const t=glide(wall),since=Math.min(100,wall-(drew||wall));let lit=false;drew=wall;
   while(engine.hits[0]?.t<=t){
-   const {p,shift}=engine.hits.shift(),heard=shift/12;p.flash=wall;if(heard!==p.heard){p.heard=heard;showPlanet(p)}
+   const {p,shift}=engine.hits.shift(),heard=shift/12;p.flash=wall;if(el.moving.checked)drifting.hit(p,isDrum(p.voice),p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
   }
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
+  if(el.moving.checked)drifting.frame(clock.total+(t-clock.t0)*clock.bpm/60,since);
   countdown(t);
-  if(engine.live||lit)draw()
+  if(engine.live||lit)draw();else drew=0
  })
+}
+// ---- Moving sky ---------------------------------------------------------
+const SKY='meridian.v3.sky',KICK=instruments.indexOf('Kick'),drifting=makeSky(el.far,el.near,tracks.flatMap(tr=>tr.ps));
+function moveSky(on){el.moving.checked=on;el.far.hidden=el.near.hidden=!on;if(on)relayout();else drifting.still()}
+el.moving.onchange=()=>{memory.set(SKY,el.moving.checked?'on':'off');moveSky(el.moving.checked)};
+// Everything stays above the sliders, except in the visualizer.
+function fitSky(){
+ const {W,H,places}=view,b=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect();
+ drifting.resize({W,H,top:showing?H*.05:Math.max(20,s.top-b.top-60),bottom:showing?H*.95:s.bottom-b.top-8,scale:showing?Math.min(1.7,Math.max(1.15,W/900)):Math.min(1.35,Math.max(.84,W/900))},(x,y)=>places.every(q=>Math.hypot(q.x-x,q.y-y)>q.R*1.1))
 }
 function relayout(){stale=true;draw()}
 new ResizeObserver(relayout).observe(el.stage);addEventListener('resize',relayout);
@@ -652,7 +663,7 @@ el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).t
 
 el.prev.innerHTML=icon('M15 6l-6 6 6 6');el.next.innerHTML=icon('M9 6l6 6-6 6');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
 if(!recall())load(book.preset(0),0);
-fill(el.volume);showState();
+fill(el.volume);showState();moveSky(memory.get(SKY)!=='off');
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 // For the console and the browser tests.
-globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,moveSong,layout,get state(){return {title,home,drift,start,previous,edited,wide,world}}};
+globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,moveSong,layout,sky:drifting,get state(){return {title,home,drift,start,previous,edited,wide,world}}};

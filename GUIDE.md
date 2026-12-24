@@ -75,6 +75,10 @@ Each planet follows its own pattern, and a full arpeggio moves together. Octaves
 
 **Set scale** and **Randomize** stay near the octave the galaxy is already in. Deep bass, Pluck bass and Pulse bass sound an octave lower than the note shown.
 
+## Watch the sky play along
+
+While music plays, ships, stations and asteroids drift by. Each of the 18 planets has a star that twinkles in its color when it plays. Kicks pulse the galaxy, drums spin the asteroids, ships push forward on the beat and a shooting star crosses every eight beats. The sky rests when you pause. To turn it off, open **Help** and switch off **Moving sky**.
+
 ## Read the key
 
 The words under the composition title show the song's key. It follows your galaxies: when every pitched galaxy uses the same scale, that scale becomes the key. **Mixed** means some notes come from outside it. That tension can be intentional.

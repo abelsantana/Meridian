@@ -40,6 +40,7 @@ Each galaxy has six independent percentages. At 0% a planet skips every automati
 - **Visualizer** hides every control and fills the screen with the galaxies. Tap to bring up play, view and exit.
 - **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Songs can be renamed, deleted, backed up to a file and restored. Meridian also remembers the mix you have open. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
 
+- **Moving sky** drifts ships, stations, asteroids and stars past the galaxies in time with the music. Each planet has its own star, which twinkles when it plays. Kicks pulse the galaxy and drums spin the asteroids. It rests when the music is paused, and a switch under Help turns it off.
 - **Celestials** set each planet's sound (27 synthesized instruments), volume, octave and hit chance, and nudges its orbit by a quarter beat, including from the keyboard.
 
 Playback continues when the tab is hidden where the browser allows it. The static files use Canvas and Web Audio. The project does not upload songs or fetch recordings.
@@ -59,6 +60,7 @@ No build step and no runtime dependencies.
 | `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
 | `songs.js` | Presets, generation, the song format, checks and the saved library |
 | `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
+| `sky.js` | The moving sky: its pictures, paths and reactions to the music |
 | `art.js` | The painted galaxies behind the orbits |
 | `app.js` | Controls, drawing, touch, storage and phone integration |
 | `sw.js` | The offline copy |

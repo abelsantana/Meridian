@@ -224,6 +224,16 @@ test('the main page uses the space it has without overlaps',async t=>{
   const says=w+'×'+h+' '+JSON.stringify(r);t.diagnostic(says);assert.ok(r.left>=0&&r.right>=0&&r.top>=0&&r.bottom>=0&&r.gap>0,says);assert.ok(r.gap<4||Math.min(r.left,r.right)<16||r.top<10,'room to grow '+says);await p.close()
  }
 });
+test('the moving sky follows the music, rests when paused and can be turned off',async t=>{
+ const p=await open(t,{w:402,h:812,...phone}),at=()=>p.evaluate(()=>[...document.querySelectorAll('.drift i')].map(e=>e.style.transform+e.style.opacity).join('|'));
+ const rest=await at();await wait(p,400);assert.equal(await at(),rest);
+ await p.evaluate(()=>{const s=meridian.sky,hit=s.hit;window.hits=[];s.hit=(q,...a)=>{hit(q,...a);hits.push([s.stars.find(x=>x.p===q).lit,...a])}});
+ await p.click('#play');await wait(p,3500);const r=await p.evaluate(()=>{return {hits,sky:meridian.sky.clock}});
+ assert.ok(r.hits.length>3&&r.hits.every(h=>h[0]===1));assert.ok(r.hits.some(h=>h[2]),'a kick pulses the galaxy');assert.ok(r.sky>2&&r.sky<6,'beats '+r.sky);assert.notEqual(await at(),rest);
+ await p.click('#play');await wait(p,900);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
+ assert.equal(await p.evaluate(()=>{const {x,y}=meridian.layout().places[1],b=document.getElementById('backdrop').getBoundingClientRect();return document.elementFromPoint(x+b.left,y+b.top).id}),'sky');
+ await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#near'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#near'));assert.ok(!await p.isChecked('#moving'));assert.deepEqual(p.problems,[])
+});
 test('the key follows the galaxies and the whole song can move and return',async t=>{
  const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks.flatMap(tr=>tr.ps.map(q=>q.n)).join()),key=()=>p.textContent('#keyInfo'),first=await notes();
  assert.equal(await key(),'D major');await p.click('#keyInfo');assert.ok(await p.isHidden('#moveHome'));
@@ -268,7 +278,7 @@ test('starred songs are the ones the arrows and swipes move through',async t=>{
 test('visualizer shows only the galaxies and never changes the song',async t=>{
  for(const [w,h] of [[402,874],[320,568],[844,390],[1280,800]]){
   const p=await open(t,{w,h,...(w<900?phone:{})}),small=await p.evaluate(()=>meridian.layout().places[0].R);await p.click('#play');await p.click('#show');await wait(p,300);
-  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
+  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy,.drift)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
   const r=await p.evaluate(()=>{const {W,H,places}=meridian.layout();return {R:places[0].R,fits:places.every(q=>q.x-q.R*1.08>=0&&q.x+q.R*1.08<=W&&q.y-q.R*1.08>=0&&q.y+q.R*1.08<=H),apart:places.every((a,i)=>places.slice(i+1).every(b=>Math.hypot(a.x-b.x,a.y-b.y)>a.R*2.1))}});
   assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>=small*.999,small+' → '+r.R);
   const opacity=()=>p.evaluate(()=>+getComputedStyle(showBar).opacity),song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
