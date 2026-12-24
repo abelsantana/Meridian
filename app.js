@@ -13,6 +13,7 @@ const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></sv
 const fill=e=>e.style.setProperty('--at',(e.value-e.min)/(e.max-e.min)*100+'%');
 document.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target)});
 const memory={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
+const installed=navigator.standalone||matchMedia('(display-mode:standalone)').matches;document.documentElement.classList.toggle('installed',!!installed);
 const WORKING='meridian.v3.working',ROUTE='meridian.v3.route';
 
 const galaxies=[
@@ -143,10 +144,10 @@ function showRates(){
  clock.readout.textContent=clock.bpm;
  for(const tr of tracks){tr.readout.textContent=Math.round(clock.rate(tr)*10)/10;tr.readout.dataset.unit=matched&&core.ratioOf(tr)?.[2]||'BPM';tr.readout.title=clock.rate(tr).toFixed(3)+' BPM'}
 }
-const showMatch=()=>{el.match.setAttribute('aria-pressed',matched);el.match.textContent=matched?'Tempos matched':'Tempos free'};
+const showMatch=()=>{el.match.setAttribute('aria-pressed',matched);el.match.textContent='Beat lock '+(matched?'on':'off')};
 el.match.onclick=()=>{
  matched=!matched;if(matched)edit(()=>clock.matchAll());
- showRates();say(matched?'Galaxies lined up on the beat.':'Each galaxy now moves 1 BPM at a time.')
+ showRates();say(matched?'Beat lock on. The galaxies are lined up.':'Beat lock off. − and + change 1 BPM.')
 };
 let counted;
 function countdown(t){
@@ -526,7 +527,7 @@ el.help.onclick=()=>{el.reportBox.open=false;el.guide.showModal();el.guide.scrol
 el.reportBox.ontoggle=()=>{
  const time=ms=>new Date(ms).toTimeString().slice(0,8),x=engine.ctx;
  el.route.checked=engine.element;
- el.report.textContent=['Meridian V3.1 · '+(matchMedia('(display-mode:standalone)').matches?'installed app':'browser tab'),navigator.userAgent,
+ el.report.textContent=['Meridian V3.1 · '+(installed?'installed app':'browser tab')+' · '+innerWidth+'×'+innerHeight+' of '+screen.width+'×'+screen.height,navigator.userAgent,
   'Audio: '+(x?x.state+', '+x.sampleRate+' Hz':'not started')+' · player state: '+engine.status,
   'Audio session: '+(navigator.audioSession?.type??'not supported')+' · media controls: '+('mediaSession' in navigator?'supported':'not supported'),
   'Offline copy: '+(navigator.serviceWorker?.controller?'ready':'not active')+' · hits skipped: '+clock.skipped,'',...engine.log.map(([t,text])=>time(t)+'  '+text)].join('\n')

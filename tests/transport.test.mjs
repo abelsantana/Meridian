@@ -103,5 +103,5 @@ test('matching brings free tempos back to simple ratios on the beat',()=>{
 });
 test('ratios are ordered and stop at the tempo limits',()=>{
  const v=ratios.map(([n,d])=>n/d);assert.deepEqual(v,[...v].sort((a,b)=>a-b));
- const {t,tracks}=start(preset(2));let n=0;while(!t.match(tracks[0],1))n++;assert.equal(n,3);assert.deepEqual(t.match(tracks[0],1),[tracks[0]])
+ const {t,tracks}=start(preset(2));let n=0;while(!t.match(tracks[0],1))n++;assert.equal(n,1);assert.deepEqual(t.match(tracks[0],1),[tracks[0]])
 });

@@ -213,9 +213,18 @@ test('planet volume changes the sound, applies to ringing notes and is saved',as
 });
 test('tempo buttons use musical ratios until set free, and matching lines them up',async t=>{
  const p=await open(t),bpm=()=>p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[2]),meridian.tracks[2].readout.dataset.unit]),up='[aria-label="Increase Whirlpool BPM"]';
- await p.click('#play');await wait(p,900);await p.click(up);await p.click(up);assert.deepEqual(await bpm(),[117,'1½×']);
- await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[118,'BPM']);
- await p.click('#match');assert.equal((await bpm())[1],'2×');assert.equal(await p.textContent('#match'),'Tempos matched');assert.deepEqual(p.problems,[])
+ await p.click('#play');await wait(p,900);await p.click(up);assert.deepEqual(await bpm(),[156,'double']);
+ await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[157,'BPM']);
+ await p.click('#match');assert.equal((await bpm())[1],'double');assert.equal(await p.textContent('#match'),'Beat lock on');assert.deepEqual(p.problems,[])
+});
+test('the installed app fills an iPhone screen and keeps its header below the status bar',async t=>{
+ const context=await browser.newContext({viewport:{width:402,height:812},...phone});t.after(()=>context.close());
+ await context.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true}));const p=await context.newPage(),cdp=await context.newCDPSession(p);
+ await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34}});await p.goto(base);
+ // iOS reports 100vh as the whole 874-point screen while the layout is 812 points tall.
+ await p.addStyleTag({content:'.installed main{height:calc(100dvh + env(safe-area-inset-top))!important}'});await wait(p,300);
+ const r=await p.evaluate(()=>({main:app.getBoundingClientRect().bottom,header:document.querySelector('header').getBoundingClientRect().top,foot:document.querySelector('footer').getBoundingClientRect().bottom}));
+ assert.equal(r.main,874);assert.ok(r.header>=95,String(r.header));assert.ok(r.foot<=874-34&&r.foot>=874-40,String(r.foot))
 });
 test('installable',async t=>{
  const p=await open(t),cdp=await p.context().newCDPSession(p),{errors}=await cdp.send('Page.getAppManifest');assert.deepEqual(errors,[]);

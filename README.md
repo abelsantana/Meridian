@@ -36,7 +36,7 @@ Each galaxy has six independent percentages. At 0% a planet skips every automati
 
 - **Notes & sounds** edits individual notes, scales, arpeggios and 27 synthesized instruments. Randomize picks new pitches within the chosen scale.
 - **Ensemble key** under the title opens the harmony guide. Set ensemble key changes the reference. Transpose all moves pitched planets together, preserving intervals and skipping percussion. Moving away and back always returns to the original octave.
-- **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own volume, mute and tempo. With **Tempos matched**, galaxies move between musical ratios of the ensemble tempo and stay lined up on the beat. **Tempos free** allows any BPM.
+- **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own volume, mute and tempo. With **Beat lock** on, galaxies run at a quarter, half, the same, double or 4 times the ensemble tempo and stay lined up. With it off, any BPM is allowed.
 - **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Songs can be renamed, deleted, backed up to a file and restored. Meridian also remembers the mix you have open. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
 
 - **Planet mixer** sets each planet's volume and hit chance, and nudges its orbit by a quarter beat, including from the keyboard.
