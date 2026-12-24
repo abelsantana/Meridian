@@ -51,7 +51,7 @@ main.show{display:flex;padding:max(14px,var(--roof)) 8px max(14px,env(safe-area-
 #showName{font-family:var(--serif);font-weight:500;line-height:1.02;letter-spacing:-.01em;color:var(--ink);text-shadow:0 0 18px #070818,0 0 14px #07081899;overflow:hidden;padding:0 2px 5px;white-space:nowrap}
 .show #showBar{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:min(400px,calc(100% - 20px));left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));padding:4px 8px;border-radius:22px;border:1px solid #b9b2ff1f;background:#14122ce0}
 #showBar>div,#views{display:flex;align-items:center;justify-content:space-between;gap:4px}#showBar button{background:none;border-color:transparent;padding:0;min-width:38px;min-height:38px}#showBar svg{width:20px;height:20px}
-#views{gap:0!important}#showBar #views button{min-width:30px}#views button:after{content:'';width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.4;transition:.25s}#views button[aria-pressed=true]:after{opacity:1;transform:scale(1.45);box-shadow:0 0 9px var(--ink)}#showBar label{gap:7px;font-size:12px;color:#c6c1e2;min-height:38px;white-space:nowrap}#pin{-webkit-appearance:none;appearance:none;flex:none;width:30px;height:18px;margin:0;border-radius:9px;background:radial-gradient(circle at 9px 50%,#d9d4f5 5.5px,#0000 6px),#ffffff24;transition:background .2s;cursor:pointer}#pin:checked{background:radial-gradient(circle at 21px 50%,#2a1c0c 5.5px,#0000 6px),#ffd27e}
+#views{gap:0!important}#showBar #views button{min-width:30px}#views button:after{content:'';width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.4;transition:.25s}#views button[aria-pressed=true]:after{opacity:1;transform:scale(1.45);box-shadow:0 0 9px var(--ink)}#showBar label{gap:7px;font-size:12px;color:#c6c1e2;min-height:38px;white-space:nowrap}.toggle{-webkit-appearance:none;appearance:none;flex:none;width:30px;height:18px;margin:0;border-radius:9px;background:radial-gradient(circle at 9px 50%,#d9d4f5 5.5px,#0000 6px),#ffffff24;transition:background .2s;cursor:pointer}.toggle:checked{background:radial-gradient(circle at 21px 50%,#2a1c0c 5.5px,#0000 6px),#ffd27e}
 @media(max-width:350px){#showExit span{display:none}#showBar button{min-width:32px!important}#showBar label{gap:5px;font-size:11px}.show #showBar{padding:4px}}
 #showPlay{color:var(--gold)}#showPlay svg{fill:currentColor;stroke:none;width:24px!important;height:24px!important}#showVolume{flex:1;margin:0 10px 0 8px;min-width:60px}
 .show:not(.bar) #showBar :is(button,input,label){pointer-events:none}.show.bar #showBar label{pointer-events:auto}
@@ -72,7 +72,8 @@ aside{gap:12px}.edit{gap:7px}.edit button{white-space:nowrap}
 .count{min-height:30px;gap:10px;justify-content:center;font-size:13px;text-align:center}
 time{font:19px var(--mono);color:var(--gold)}
 
-.switch{gap:12px;cursor:pointer}.switch input{width:22px;height:22px;flex:none;accent-color:#ffd27e}
+.backs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 20px;margin:2px 0 14px;color:#cfcde4;font-size:14px}.backs label{gap:8px;min-height:44px;cursor:pointer;color:#fff}.backs small{width:100%;text-align:center;font:italic 400 12px var(--sans);letter-spacing:0;text-transform:none;color:#a9abc9;margin-top:-5px}
+@media(max-width:350px){.backs{gap:0 12px;font-size:13px}.backs label{gap:6px}}
 #match{min-height:28px;background:none;border-color:transparent;padding:0 11px;font-size:12px;white-space:nowrap}#match[aria-pressed=true]{color:var(--mint)}
 #status{color:var(--gold)}#status:not(:empty)~*{display:none}
 footer{gap:16px;border:1px solid #b9b2ff17;background:#1a183a4d;border-radius:56px;padding:3px 19px 3px 6px}
@@ -181,7 +182,7 @@ main:has(dialog[open] .signature) .brand{visibility:hidden}
 <div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
 <footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
 <div id=showBrand aria-hidden=true><svg class="signature" aria-hidden="true" viewBox="20 32 920 88"><use href="#wordmark"/></svg></div><div id=showInfo><small id=showSong></small><div id=showName></div><small id=showPart></small></div>
-<div id=showBar role=group aria-label="Visualizer controls"><div><div id=views role=group aria-label=View></div><label><input type=checkbox id=pin>Keep names</label><button id=showExit aria-label="Exit Visualizer">Exit<span> Visualizer</span></button></div>
+<div id=showBar role=group aria-label="Visualizer controls"><div><div id=views role=group aria-label=View></div><label><input type=checkbox class=toggle id=pin>Keep names</label><button id=showExit aria-label="Exit Visualizer">Exit<span> Visualizer</span></button></div>
 <div><button id=songPrev aria-label="Previous song"></button><button id=showPlay aria-label=Play></button><button id=songNext aria-label="Next song"></button><input type=range id=showVolume aria-label=Volume min=0 max=100></div></div>
 
 <dialog id=keyGuide aria-label="About this song"><small>About this song</small><h2 tabindex=-1 autofocus id=aboutTitle></h2>
@@ -223,6 +224,7 @@ main:has(dialog[open] .signature) .brand{visibility:hidden}
 <form method=dialog><button>Done</button></form></dialog>
 
 <dialog id=guide aria-label=Help><h2 tabindex=-1 autofocus class="helpBrand"><svg class="signature" role="img" aria-label="Meridian · Play the sky" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg></h2>
+<div class=backs role=group aria-label="Background while composing"><span>Background</span><label><input type=checkbox class=toggle id=bgGalaxy>Galaxy</label><label><input type=checkbox class=toggle id=bgStars>Stars</label><small>Visualizer always shows both.</small></div>
 <p>Meridian turns orbital motion into music. Each galaxy plays a different musical part, and every planet has a sound of its own.</p>
 <p>Press <b>Play</b> and watch the planets orbit their suns. Each time a planet crosses the <b>golden meridian</b>, it has a chance to play its note.</p>
 <p>Tap a galaxy to explore it. Drag a planet to change its rhythm, or tap it to hear its sound.</p>
@@ -286,8 +288,7 @@ main:has(dialog[open] .signature) .brand{visibility:hidden}
 <p>What began as a creative experiment grew into something more ambitious. Meridian’s developer shaped and developed the concept into an interactive musical instrument, refining its musical principles, visual identity and creative possibilities with ChatGPT assisting in its design and development, and Claude contributing to its technical review and refinement.</p>
 <p>Artificial intelligence helped build the instrument, but it does not compose its music or generate its sounds. Those emerge from mathematics, musical theory, probability and the imagination of the person playing it.</p>
 <p>Born from curiosity. Built through collaboration. Brought to life by you.</p></details>
-<h3>Preferences &amp; support</h3>
-<label class=switch><input type=checkbox id=moving> <span><b>Moving sky</b><br>Let the galaxies rotate with the music as the stars twinkle in response to each note.</span></label>
+<h3>Support</h3>
 <details id=reportBox><summary>Playback report</summary><p>If the music stops when your phone locks, you can copy and share a playback report to help identify the problem.</p>
 <p>Nothing is sent automatically.</p>
 <label><input type=checkbox id=route> Play through a media element (try this if playback stops when your phone locks).</label>

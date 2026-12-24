@@ -231,9 +231,16 @@ test('the galaxy turns with the tempo, stars follow notes, and the sky can be tu
  await p.click('#play');await wait(p,3500);const [deg,beats]=await turn(),hits=await p.evaluate(()=>window.hits);
  assert.ok(hits.length>3&&hits.every(h=>h[0]===1)&&hits.some(h=>h[1]));assert.ok(beats>2&&beats<6,'beats '+beats);assert.ok(Math.abs(deg-beats*360/64)<1,deg+'° after '+beats+' beats');
  await p.click('#play');await wait(p,900);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
- await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#far'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#far'));assert.ok(!await p.isChecked('#moving'));
- // Turning it back on starts it at once, with Help still open.
- await p.click('#play');await p.click('#help');await p.check('#moving');await wait(p,400);const first=(await turn())[0];await wait(p,900);assert.ok((await turn())[0]!==first,'the galaxy turns again');assert.ok(await p.isVisible('#far'));assert.deepEqual(p.problems,[])
+ // Each background can be hidden while composing. The visualizer shows both regardless.
+ const seen=()=>p.evaluate(()=>[!!galaxy.offsetWidth,!!far.offsetWidth]),specks=()=>p.evaluate(()=>{const {data}=backdrop.getContext('2d').getImageData(0,0,backdrop.width,60);let n=0;for(let i=0;i<data.length;i+=4)if(data[i+3]>60&&data[i]>120)n++;return n});
+ assert.deepEqual(await seen(),[true,true]);assert.ok(await specks()>5);
+ await p.click('#help');const top=await p.evaluate(()=>{const b=bgStars.getBoundingClientRect(),d=guide.getBoundingClientRect();return [b.top>d.top,b.bottom<d.top+260,guide.scrollTop]});assert.deepEqual(top,[true,true,0]);
+ await p.uncheck('#bgStars');await wait(p,100);assert.deepEqual(await seen(),[true,false]);assert.equal(await specks(),0);await p.uncheck('#bgGalaxy');await wait(p,100);assert.deepEqual(await seen(),[false,false]);await p.click('#guide form button');
+ await p.click('#show');await wait(p,200);assert.deepEqual(await seen(),[true,true]);await p.click('#showExit');await wait(p,200);assert.deepEqual(await seen(),[false,false]);
+ await p.reload();await wait(p,300);assert.deepEqual(await seen(),[false,false]);
+ // Turning one back on starts it at once, with Help still open.
+ await p.click('#play');await p.click('#help');await p.check('#bgGalaxy');await wait(p,400);assert.deepEqual(await seen(),[true,false]);const first=(await turn())[0];await wait(p,900);assert.ok((await turn())[0]!==first,'the galaxy turns again');assert.deepEqual(p.problems,[]);
+ const old=await open(t,{storage:{'meridian.v3.sky':'off'}});assert.deepEqual(await old.evaluate(()=>[bgGalaxy.checked,bgStars.checked,!!galaxy.offsetWidth]),[false,false,false])
 });
 test('dial marks show where each note fell in the bar, and open galaxies light their notes',async t=>{
  const p=await open(t,{w:402,h:812,...phone});await p.click('#play');await wait(p,5200);
@@ -256,7 +263,7 @@ test('inside a galaxy the arrows change the galaxy, and only the main page chang
 test('Help opens section by section, fits every screen and never touches the music',async t=>{
  for(const [w,h] of [[402,874],[874,402],[320,568],[820,1180],[1280,800]]){
   const p=await open(t,{w,h,...(w<900?phone:{})}),size=w+'×'+h;await p.click('#play');await p.click('#help');await wait(p,150);
-  assert.equal(await p.locator('#guide details').count(),13);assert.equal(await p.locator('#guide details[open]').count(),0);assert.ok(await p.isVisible('#moving'));
+  assert.equal(await p.locator('#guide details').count(),13);assert.equal(await p.locator('#guide details[open]').count(),0);assert.ok(await p.isVisible('#bgGalaxy'));
   const reach=()=>p.evaluate(()=>{const b=document.querySelector('#guide form button').getBoundingClientRect(),d=guide.getBoundingClientRect();return b.top>=d.top&&b.bottom<=Math.min(d.bottom,innerHeight)&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).textContent==='Let’s explore'&&guide.scrollWidth<=guide.clientWidth});
   assert.ok(await reach(),size);
   for(const s of await p.locator('#guide summary').all()){

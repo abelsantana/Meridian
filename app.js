@@ -253,7 +253,7 @@ function setShow(on){
  showing=on;el.app.classList.toggle('show',on);
  if(on){document.documentElement.requestFullscreen?.().catch(()=>{});revealBar();el.showPlay.focus({preventScroll:true});el.showPlay.blur()}
  else{hideBar();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});focusTrack(-1);el.show.focus({preventScroll:true})}
- keepAwake();relayout()
+ keepAwake();dressSky()
 }
 // Views are a carousel: all together, then each galaxy, and around again.
 let turning=null;
@@ -590,7 +590,7 @@ function placeGalaxy(){
  const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=el.app.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.1,s.height*1.4):Math.min(s.width*1.3,1100):Math.min(view.places[0].R*3.9,1300);
  const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=!wide?view.places[0].y:view.row||showing?s.top-b.top+s.height/2:view.places[0].y*.35+view.places[1].y*.65;
  Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.5:.42});el.galaxy.style.setProperty('--core',paints[kind][3]);
- if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind))){el.galaxy.replaceChildren(art[kind]);if(el.moving.checked)drifting.galaxy(art[kind])}
+ if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind))){el.galaxy.replaceChildren(art[kind]);drifting.galaxy(art[kind])}
 }
 // Paint the other galaxies while nothing is playing, so opening one is instant.
 (function ahead(){setTimeout(()=>{const next=['all',0,1,2].find(k=>!art[k]);if(next===undefined)return;if(!engine.wanted&&!engine.live&&!document.hidden)art[next]=paintGalaxy(next);ahead()},1800)})();
@@ -601,7 +601,7 @@ function paintBackdrop(){
  const g=back.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,-area.x*d,-area.y*d);
  let seed=22;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
  placeGalaxy();
- for(let i=0;i<W*H/520;i++){
+ if(starry())for(let i=0;i<W*H/520;i++){
   // Stars fade out behind the controls so text stays clear.
   const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25,dim=!showing&&y>area.y+area.h-20&&W<900?.25:1;g.globalAlpha=(rnd()*.7+.15)*dim;dot(x,y,r,'#d5eaff',g);if(r>1.34&&dim===1)glow(x,y,7,'#84bbff66',g)
  }
@@ -701,23 +701,29 @@ function drawDial({tr,x,y,R,tuned},t,wall){
 function draw(){
  if(frame||document.hidden)return;
  frame=requestAnimationFrame(wall=>{
-  frame=0;if(stale){stale=false;if(showing)nameView();view=layout();paintBackdrop();if(el.moving.checked)fitSky()}
+  frame=0;if(stale){stale=false;if(showing)nameView();view=layout();paintBackdrop();if(starry())fitSky()}
   const t=glide(wall),since=Math.min(100,wall-(drew||wall));let lit=false;drew=wall;
   while(engine.hits[0]?.t<=t){
-   const {p,shift,t:when}=engine.hits.shift(),heard=shift/12;p.flash=wall;mark(p,when,shift,wall);if(!wide&&!showing&&p.tr===track())shine(p);if(el.moving.checked)drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
+   const {p,shift,t:when}=engine.hits.shift(),heard=shift/12;p.flash=wall;mark(p,when,shift,wall);if(!wide&&!showing&&p.tr===track())shine(p);if(starry()||spiral())drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
   }
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const place of view.places){const {tr,x,y,R}=place;lit=drawDial(place,t,wall)||lit;for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit}
   if(wide||view.places.length>1)for(const tr of tracks)tr.rung.length=0;
-  if(el.moving.checked)drifting.frame(clock.total+(t-clock.t0)*clock.bpm/60,since);
+  if(starry()||spiral())drifting.frame(clock.total+(t-clock.t0)*clock.bpm/60,since);
   countdown(t);
   if(engine.live||lit)draw();else drew=0
  })
 }
 // ---- Moving sky ---------------------------------------------------------
 const SKY='meridian.v3.sky',KICK=instruments.indexOf('Kick'),drifting=makeSky(el.far,el.near,tracks.flatMap(tr=>tr.ps));
-function moveSky(on){el.moving.checked=on;el.far.hidden=el.near.hidden=!on;if(on){drifting.galaxy(el.galaxy.firstChild);relayout()}else drifting.still()}
-el.moving.onchange=()=>{memory.set(SKY,el.moving.checked?'on':'off');moveSky(el.moving.checked)};
+// What shows behind the galaxies while composing. The visualizer always has both.
+const spiral=()=>showing||el.bgGalaxy.checked,starry=()=>showing||el.bgStars.checked;
+function dressSky(){el.galaxy.hidden=!spiral();el.far.hidden=el.near.hidden=!starry();relayout()}
+for(const [box,key] of [[el.bgGalaxy,SKY+'.galaxy'],[el.bgStars,SKY+'.stars']]){
+ // Someone who had turned the whole sky off keeps it off.
+ box.checked=(memory.get(key)??memory.get(SKY))!=='off';
+ box.onchange=()=>{memory.set(key,box.checked?'on':'off');dressSky()}
+}
 // Everything stays above the sliders, except in the visualizer.
 function fitSky(){
  const {W,H,places}=view,b=el.app.getBoundingClientRect(),s=el.stage.getBoundingClientRect();
@@ -808,7 +814,7 @@ el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).t
 
 el.prev.innerHTML=icon('M15 6l-6 6 6 6')+'<span></span>';el.next.innerHTML=icon('M9 6l6 6-6 6')+'<span></span>';el.songSheet.addEventListener('close',showTitle);el.songPrev.innerHTML=icon('M19 5v14L9 12zM6 5v14');el.songNext.innerHTML=icon('M5 5v14l10-7zM18 5v14');pinNames(memory.get(PIN)==='on');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
 if(!recall())load(book.preset(0),0);
-fill(el.volume);sameVolume();showState();moveSky(memory.get(SKY)!=='off');
+fill(el.volume);sameVolume();showState();dressSky();
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 // For the console and the browser tests.
 globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,moveSong,layout,sky:drifting,get state(){return {title,home,drift,start,previous,edited,wide,world}}};

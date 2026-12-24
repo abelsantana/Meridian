@@ -77,7 +77,7 @@ Each planet follows its own pattern, and a full arpeggio moves together. Octaves
 
 ## Watch the sky play along
 
-The background galaxy turns with your tempo, once every 64 beats, and pulses with the kick. Each of the 18 planets has a star that twinkles in its color when it plays. Now and then a comet leaves on a beat. The sky rests when you pause. To turn it off, open **Help** and switch off **Moving sky**.
+The background galaxy turns with your tempo, once every 64 beats, and pulses with the kick. Each of the 18 planets has a star that twinkles in its color when it plays. Now and then a comet leaves on a beat. The sky rests when you pause. To compose without them, open **Help** and switch off **Galaxy** or **Stars** at the top. Visualizer always shows both.
 
 ## Read the dials
 

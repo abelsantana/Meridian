@@ -60,7 +60,6 @@ export function makeSky(far,near,planets){
     if(clock>=due){const dir=Math.random()<.5?-1:1;due=clock+rnd(48,112);comet={at:Math.floor(clock),dir,x:dir>0?rnd(-150,size.W*.2):rnd(size.W*.8,size.W),y:rnd(size.top,size.top+(size.bottom-size.top)*.5),fall:rnd(.16,.5)}}
    }
    place()
-  },
-  still(){if(art)art.style.transform=art.style.opacity=''}
+  }
  }
 }
