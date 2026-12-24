@@ -80,7 +80,8 @@ export function readSong(s){
  return {song:{v:VERSION,title:s.title.slice(0,60),bpm:s.bpm,home:{root:s.home.root,scale:s.home.scale},drift:whole(s.drift,-11,11)?s.drift:0,beat,parts},replaced}
 }
 const attempt=raw=>{try{return {raw,...readSong(raw)}}catch(e){return {raw,why:e.message}}};
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Two entries are the same song whether or not it is on the main page.
+const same=(a,b)=>{const bare=s=>JSON.stringify(s,(k,v)=>k==='main'?undefined:v);return bare(a)===bare(b)};
 
 // Named songs. Entries that cannot be read stay in storage and in backups untouched.
 export class Library{
@@ -109,6 +110,12 @@ export class Library{
   const list=this.raw(),found=list.find(s=>same(s,raw));
   if(!found||!wanted.trim())return null;
   found.title=this.title(wanted.trim().slice(0,40),list,found);this.write(list);return found.title
+ }
+ // Puts a song at the end of the main page's list, or takes it off.
+ feature(raw,on){
+  const list=this.raw(),found=list.find(s=>same(s,raw));if(!found)return;
+  if(on)found.main=1+Math.max(0,...list.map(s=>Number(s?.main)||0));else delete found.main;
+  this.write(list)
  }
  remove(raw){
   const list=this.raw(),i=list.findIndex(s=>same(s,raw));

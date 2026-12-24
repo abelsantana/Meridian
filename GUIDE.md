@@ -14,7 +14,9 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 4. Tap **Done**, then **All galaxies**. Select **Milky Way** and try **Notes & sounds → Piano & melody**. Tap a planet number to hear its new instrument.
 5. Tap **Done → Songs**. Name your arrangement and tap **Save on this device**. Look for the saved confirmation.
 
-**The arrows replace your mix.** The left and right arrows load a different composition across all three galaxies, at its original volumes. The circular arrow restores the starting arrangement. **Songs → Bring back** returns to your last edited mix, one step back. Meridian also reopens the mix you had when you left. Use Pause and Play to take a break without resetting.
+**Your main page songs.** The arrows beside the title move through a list that you choose. Open **Songs** and tap ☆ beside a saved or built-in song to add it. Tap ★ to take it off, which doesn't delete it. Swiping the title works like the arrows. Music keeps playing as you move between songs.
+
+**The arrows replace your mix.** Each song opens with its own volumes. The circular arrow restores the starting arrangement. **Songs → Bring back** returns to your last edited mix, one step back. Meridian also reopens the mix you had when you left. Use Pause and Play to take a break without resetting.
 
 ## Find your way around
 

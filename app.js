@@ -2,6 +2,7 @@
 import * as core from './core.js';
 import * as book from './songs.js';
 import {Engine} from './audio.js';
+import {paintGalaxy} from './art.js';
 const {scales,noteName,pitchName,keyName,compareNotes,pitchSet,arpeggio,chancePatterns}=core,{instruments,drumLabels,isDrum,lowVoices}=book;
 const el=new Proxy({},{get:(_,id)=>document.getElementById(id)}),tau=2*Math.PI;
 const make=(tag,props={},...kids)=>{
@@ -14,12 +15,12 @@ const fill=e=>e.style.setProperty('--at',(e.value-e.min)/(e.max-e.min)*100+'%');
 document.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target)});
 const memory={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 const installed=navigator.standalone||matchMedia('(display-mode:standalone)').matches;document.documentElement.classList.toggle('installed',!!installed);
-const WORKING='meridian.v3.working',ROUTE='meridian.v3.route';
+const WORKING='meridian.v3.working',MAIN='meridian.v3.main',ROUTE='meridian.v3.route';
 
 const galaxies=[
- {name:'Milky Way',role:'Melody',ink:'#ffda94',sky:'#5084b8',palette:['#ffd58a','#ff917a','#78dfd3','#98bfff','#d4a6ff','#ffc08d']},
- {name:'Andromeda',role:'Bass & harmony',ink:'#f5aeff',sky:'#bc599e',palette:['#f5aeff','#a9b2ff','#ffa9c4','#ffbd83','#89d4ff','#e896ff']},
- {name:'Whirlpool',role:'Percussion',ink:'#77ffda',sky:'#25bca0',palette:['#beffbc','#99ecff','#ffe898','#77ffda','#c6c1ff','#9ee2e5']}
+ {name:'Milky Way',role:'Melody',ink:'#ffd27e',sky:'#c98a4a',sun:['#ffcf7a','#ff9d2e'],palette:['#ffd58a','#ff917a','#78dfd3','#98bfff','#d4a6ff','#ffc08d']},
+ {name:'Andromeda',role:'Bass & harmony',ink:'#f58bff',sky:'#a44fd0',sun:['#ff9df8','#d94df0'],palette:['#f5aeff','#a9b2ff','#ffa9c4','#ffbd83','#89d4ff','#e896ff']},
+ {name:'Whirlpool',role:'Percussion',ink:'#6ff2ea',sky:'#2aa5b8',sun:['#9dfaf6','#28c3e0'],palette:['#beffbc','#99ecff','#ffe898','#6ff2ea','#c6c1ff','#9ee2e5']}
 ];
 const tracks=galaxies.map((g,i)=>{
  const tr={...g,i,mute:false,level:book.LEVELS[i]};
@@ -60,18 +61,39 @@ function change(song,origin,unsaved=false){
  if(edited||!previous)previous={song:capture(),start};
  load(song,origin);edited=unsaved
 }
-const loadPreset=i=>change(book.preset(i=(i+book.PRESETS)%book.PRESETS),i);
-const near=()=>typeof start==='number'?start:start.near??0;
-el.prev.onclick=()=>loadPreset(near()-1);
-el.next.onclick=()=>loadPreset(near()+1);
-el.reset.onclick=()=>typeof start==='number'?loadPreset(start):change(start.song,start);
-const origin=song=>({song,near:near()});
+// ---- Main page songs ----------------------------------------------------
+// The arrows move through built-in songs that are switched on, then starred saved songs.
+// Each has a key, and `near()` is the key of the song that is open or was open last.
+const builtIn=Array.from({length:book.PRESETS},(_,i)=>i);
+function presetsOn(){
+ try{const on=JSON.parse(memory.get(MAIN));if(Array.isArray(on))return builtIn.filter(i=>on.includes(i))}catch{}
+ return builtIn
+}
+function mainSongs(){
+ let saved=[];
+ try{saved=library.list().filter(s=>s.song&&s.raw.main).sort((a,b)=>a.raw.main-b.raw.main)}catch{}
+ return [...presetsOn().map(i=>({key:'p'+i,open:()=>change(book.preset(i),i)})),...saved.map(({song})=>({key:'s:'+song.title,open:()=>change(song,origin(song))}))]
+}
+const near=()=>typeof start==='number'?'p'+start:start.near;
+const origin=song=>({song,near:'s:'+song.title});
+function browse(step){
+ const list=mainSongs(),n=list.length;if(!n)return;
+ const at=list.findIndex(s=>s.key===near()),to=at<0?step>0?0:n-1:(at+step+n)%n;
+ list[to].open();say((to+1)+' of '+n)
+}
+el.prev.onclick=()=>browse(-1);el.next.onclick=()=>browse(1);
+el.reset.onclick=()=>change(typeof start==='number'?book.preset(start):start.song,start);
+// Swiping the title works like the arrows.
+let swipe=null;const titleBar=document.querySelector('.title>div');
+titleBar.onpointerdown=e=>{swipe=e.clientX};
+titleBar.onpointerup=e=>{const d=e.clientX-swipe;if(swipe!==null&&Math.abs(d)>40){titleBar.swiped=true;setTimeout(()=>{titleBar.swiped=false});browse(d<0?1:-1)}swipe=null};
+titleBar.onpointercancel=()=>{swipe=null};
 
 let saving;
 function remember(){clearTimeout(saving);saving=setTimeout(rememberNow,800)}
 function rememberNow(){clearTimeout(saving);memory.set(WORKING,JSON.stringify({v:1,song:capture(),start,previous,edited,volume:+el.volume.value}))}
 function recall(){
- const safeStart=s=>Number.isInteger(s)&&s>=0&&s<book.PRESETS?s:{song:book.readSong(s.song).song,near:[0,1,2].includes(s.near)?s.near:0};
+ const safeStart=s=>Number.isInteger(s)&&s>=0&&s<book.PRESETS?s:{song:book.readSong(s.song).song,near:typeof s.near==='string'?s.near:'p0'};
  try{
   const w=JSON.parse(memory.get(WORKING));if(w?.v!==1)return false;
   const {song}=book.readSong(w.song);let from=0;
@@ -106,7 +128,7 @@ el.play.onclick=()=>{engine.status==='playing'?engine.stop():engine.start()};
 function describe(){
  if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Meridian',artwork:[{src:'icons/512.png',sizes:'512x512',type:'image/png'}]})
 }
-for(const [action,fn] of [['play',()=>engine.start()],['pause',()=>engine.stop()],['stop',()=>engine.stop()]])
+for(const [action,fn] of [['play',()=>engine.start()],['pause',()=>engine.stop()],['stop',()=>engine.stop()],['previoustrack',()=>browse(-1)],['nexttrack',()=>browse(1)]])
  try{navigator.mediaSession.setActionHandler(action,fn)}catch{}
 document.addEventListener('visibilitychange',()=>{
  engine.note(document.hidden?'page hidden':'page visible');
@@ -193,7 +215,7 @@ function focusTrack(i){
  wide=i<0;world=Math.max(0,i);drag=null;const tr=track();
  el.app.classList.toggle('over',wide);tracks.forEach(t=>t.box.classList.toggle('chosen',t.i===i));
  el.rootNote.value=tr.root;el.mode.value=tr.scale;el.arp.value=tr.arp;el.octave.value=tr.octave;
- el.view.textContent=wide?'Edit Milky Way':'↗ All galaxies';
+ el.view.replaceChildren(wide?'Edit Milky Way':'↗ All',...wide?[]:[make('span',{className:'long',textContent:' galaxies'})]);el.view.setAttribute('aria-label',wide?'Edit Milky Way':'↗ All galaxies');
  el.voices.replaceChildren(...tr.ps.map(p=>p.b));harmony();relayout()
 }
 el.view.onclick=()=>focusTrack(wide?0:-1);
@@ -344,7 +366,7 @@ const listed=ns=>ns.map(n=>pitchName(n,home)).join(' · ');
 const summary=r=>!r.count?'No pitched notes':r.outside.length?'Outside key: '+listed(r.outside):'All in key';
 function harmony(){
  const set=pitchSet(home),name=keyName(home),all=compareNotes(tracks.flatMap(active),set);
- el.keyInfo.textContent=name.replace('pentatonic','pent.').replace('harmonic minor','harm. min.')+' · '+(all.outside.length?all.outside.length+' outside':all.count?'In key':'No pitches')+' ⓘ';
+ el.keyInfo.textContent=name.replace('pentatonic','pent.').replace('harmonic minor','harm. min.')+' · '+(all.outside.length?all.outside.length+' outside':all.count?'In key':'No pitches');
  el.keyInfo.setAttribute('aria-label','Ensemble key: '+el.keyInfo.textContent);el.keyInfo.dataset.extra=!!all.outside.length;
  const picked=compareNotes(pitchSet(track()),set);
  el.scaleFit.dataset.extra=!!picked.outside.length;
@@ -385,7 +407,7 @@ function applyKey(move){
 }
 el.targetRoot.onchange=el.targetMode.onchange=previewKey;
 el.setHome.onclick=()=>applyKey(false);el.moveAll.onclick=()=>applyKey(true);
-el.keyInfo.onclick=()=>{el.targetRoot.value=home.root;el.targetMode.value=home.scale;previewKey();el.keyGuide.showModal();harmony();el.keyGuide.scrollTop=0};
+el.keyInfo.onclick=()=>{if(titleBar.swiped)return;el.targetRoot.value=home.root;el.targetMode.value=home.scale;previewKey();el.keyGuide.showModal();harmony();el.keyGuide.scrollTop=0};
 
 // ---- Song library -------------------------------------------------------
 const notice=(text,bad=false)=>{el.notice.textContent=text;el.notice.dataset.bad=bad};
@@ -400,7 +422,12 @@ function listSongs(){
  attempt(()=>{
   const list=library.list(),lost=list.filter(s=>s.why).length;
   if(library.rescued){library.rescued=false;notice('The saved list was unreadable. The original was set aside on this device and a new list started.',true)}
-  if(!list.length)el.savedSongs.textContent='No saved songs yet.';
+  const row=(on,name,toggle,...rest)=>{
+   const star=make('button',{className:'star',textContent:on?'★':'☆',ariaLabel:name+' on the main page',onclick:()=>attempt(()=>{
+    if(on&&mainSongs().length<2)return notice('Keep at least one song on the main page.',true);
+    toggle(!on);listSongs();notice(name+(on?' is off the main page.':' is on the main page.'));el.savedSongs.querySelector('[aria-label="'+CSS.escape(name)+' on the main page"]')?.focus()
+   })});star.setAttribute('aria-pressed',on);return make('div',{},star,...rest)
+  };
   el.savedSongs.append(...list.map(({raw,song,why,replaced})=>{
    const name=song?.title??(typeof raw?.title==='string'?raw.title:'Untitled');
    const open=make('button',{textContent:why?name+' · can’t be opened ('+why+')':name,disabled:!!why,ariaLabel:'Play '+name,onclick:()=>{
@@ -408,12 +435,20 @@ function listSongs(){
     if(replaced)say(replaced+' sound'+(replaced>1?'s are':' is')+' not in this version, so Meridian plays instead.')
    }});
    const rename=make('button',{textContent:'Rename',disabled:!!why,ariaLabel:'Rename '+name,onclick:()=>{
-    const to=prompt('New name',name);if(to!==null)attempt(()=>{const done=library.rename(raw,to);listSongs();if(done)notice('Renamed to '+done+'.')})
+    const to=prompt('New name',name);if(to!==null)attempt(()=>{
+     const done=library.rename(raw,to);if(done&&near()==='s:'+name){start={...start,near:'s:'+done};remember()}
+     listSongs();if(done)notice('Renamed to '+done+'.')
+    })
    }});
    const remove=make('button',{textContent:'Delete',ariaLabel:'Delete '+name,onclick:()=>{
-    if(confirm('Delete “'+name+'”? This can’t be undone.'))attempt(()=>{library.remove(raw);listSongs();notice('Deleted '+name+'.')})
+    if(!confirm('Delete “'+name+'”? This can’t be undone.'))return;
+    attempt(()=>{library.remove(raw);if(!mainSongs().length)memory.set(MAIN,JSON.stringify(builtIn));listSongs();notice('Deleted '+name+'.')})
    }});
-   return make('div',{},open,rename,remove)
+   const r=row(!!raw?.main,name,on=>library.feature(raw,on),open,rename,remove);if(why)r.firstChild.disabled=true;return r
+  }),...builtIn.map(i=>{
+   const name=book.preset(i).title,on=presetsOn().includes(i);
+   return row(on,name,yes=>memory.set(MAIN,JSON.stringify(yes?[...presetsOn(),i]:presetsOn().filter(j=>j!==i))),
+    make('button',{textContent:name,ariaLabel:'Play '+name,onclick:()=>{change(book.preset(i),i);el.songSheet.close();if(engine.status!=='playing')engine.start()}}),make('small',{textContent:'Built in'}))
   }));
   if(lost&&!el.notice.textContent)notice(lost+' saved song'+(lost>1?'s':'')+' can’t be opened. The data is kept and included in backups.',true)
  })
@@ -428,7 +463,7 @@ el.createSong.onclick=()=>{
 };
 el.undoSong.onclick=()=>{const back=previous;previous={song:capture(),start};load(back.song,back.start);edited=true;remember();el.songSheet.close()};
 el.saveSong.onclick=()=>attempt(()=>{
- title=library.save(capture(),el.songName.value);el.title.textContent=el.songName.value=title;
+ title=library.save(capture(),el.songName.value);el.title.textContent=el.songName.value=title;start=origin(capture());
  edited=false;describe();remember();listSongs();notice('Saved '+title+'.')
 });
 el.backup.onclick=()=>attempt(()=>{
@@ -464,48 +499,49 @@ function layout(){
  const area={x:Math.max(0,x-PAD),y:Math.max(0,y-PAD)};area.w=Math.min(W,x+w+PAD)-area.x;area.h=Math.min(H,y+h+PAD)-area.y;
  if(!wide)return {W,H,area,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.43,h*.445))}]};
  if(showing&&h>w*1.25){const at=[[.36,.18],[.64,.5],[.36,.82]],R=Math.min(w*.33,h*.165);return {W,H,area,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}}
- const row=w>h*(showing?1.25:1.75),R=Math.max(16,row?Math.min(w*(showing?.15:.143),h*(showing?.45:.405)):Math.min(w*.204,h*.221,h*.24-16));
- const at=row?showing?[[.17,.5],[.5,.5],[.83,.5]]:[[.18,.47],[.5,.47],[.82,.47]]:[[.5,.24],[.255,.74],[.745,.74]];
+ // Side by side when that makes the galaxies bigger, otherwise one above two.
+ const across=Math.min(w*(showing?.15:.143),h*(showing?.45:.375)),stacked=Math.min(w*.21,h*.225,h*.24-20),row=across>stacked||w>h*1.75,R=Math.max(16,row?across:stacked);
+ const at=row?showing?[[.17,.5],[.5,.5],[.83,.5]]:[[.18,.44],[.5,.44],[.82,.44]]:[[.5,.24],[.255,.74],[.745,.74]];
  return {W,H,area,row,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}
 }
 const orbit=(R,j)=>R*(.25+.15*j);
+const SANS='"Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif',art={};
+// Centers the galaxy for this view on the orbits. Each is painted the first time it is seen.
+function placeGalaxy(){
+ const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?Math.min(Math.max(s.width*1.75,s.height*1.5),1500):Math.min(view.places[0].R*5.6,1500);
+ const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=wide?s.top-b.top+s.height*(view.row||showing?.5:.56):view.places[0].y;
+ Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.95:.75});
+ if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind)))el.galaxy.replaceChildren(art[kind])
+}
 function paintBackdrop(){
  const {W,H,area,places,row}=view,big=row&&W>700,d=Math.min(devicePixelRatio,2);
  back.width=Math.max(1,W*d);back.height=Math.max(1,H*d);cv.width=Math.max(1,area.w*d);cv.height=Math.max(1,area.h*d);
  Object.assign(cv.style,{left:area.x+'px',top:area.y+'px',width:area.w+'px',height:area.h+'px'});
  const g=back.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,-area.x*d,-area.y*d);
  let seed=22;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
- if(!wide){
-  const {x,y,R,tr}=places[0],size=R*1.35;
-  glow(x,y,size*1.85,tr.sky+'32',g);
-  if(world){
-   g.save();g.translate(x,y);g.rotate(world===1?-.56:.3);g.scale(1,world===1?.35:.85);
-   for(let j=0;j<4800;j++){
-    const r=rnd()*size*2.15,a=r/size*3.8+(j%3)*tau/3+(rnd()+rnd()-1)*1.4,u=r*Math.cos(a),v=r*Math.sin(a);
-    if(j%12===0)glow(u,v,size*.28,tr.sky+'09',g);
-    g.globalAlpha=rnd()*.48;dot(u,v,rnd()*.95,j%4?tr.sky:'#fff',g);g.globalAlpha=1
-   }g.restore()
-  }
- }
+ placeGalaxy();
  for(let i=0;i<W*H/520;i++){
   // Stars fade out behind the controls so text stays clear.
   const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25,dim=!showing&&y>area.y+area.h-20&&W<900?.25:1;g.globalAlpha=(rnd()*.7+.15)*dim;dot(x,y,r,'#d5eaff',g);if(r>1.34&&dim===1)glow(x,y,7,'#84bbff66',g)
  }
  g.globalAlpha=1;
  for(const {tr,x,y,R} of places){
-  if(wide)glow(x,y,R*1.65,tr.sky+'4a',g);
+  // A tinted glass disc keeps the orbits clear of the galaxy behind them.
+  glow(x,y,R*1.4,tr.sky+'3d',g);
+  const disc=g.createRadialGradient(x,y,R*.1,x,y,R*1.08);disc.addColorStop(0,tr.sky+'59');disc.addColorStop(.75,'#0d0c2459');disc.addColorStop(1,tr.sky+'33');dot(x,y,R*1.08,'#07071a80',g);dot(x,y,R*1.08,disc,g);
   if(wide&&!showing){
-   g.textAlign='center';g.fillStyle=tr.ink;g.font=big?'20px Georgia':'13px Georgia';
-   g.fillText(tr.name,x,y+R*1.08+(big?23:13));
-   if(big&&H>600){g.font='12px system-ui';g.fillStyle='#b5c6dc';g.fillText(tr.role,x,y+R*1.08+43)}
+   g.textAlign='center';g.fillStyle=tr.ink;g.shadowColor='#050816';g.shadowBlur=12*d;g.font='500 '+(big?17:Math.min(14,Math.max(10,W/36)))+'px '+SANS;
+   for(let i=0;i<2;i++)g.fillText([...tr.name.toUpperCase()].join('\u200A'),x,y+R*1.08+(big?26:16));
+   if(big&&H>600){g.font='500 13px '+SANS;g.fillStyle='#b9b8d6';g.fillText(tr.role,x,y+R*1.08+46)}
+   g.shadowBlur=0
   }
   g.save();g.translate(x,y);
   g.strokeStyle='#ffda94b0';g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*1.075);g.stroke();
-  for(let i=0;i<120;i++){g.fillStyle=i%5?'#a8cee548':'#c4dbee99';g.fillRect(-.5,-R*1.076,1,i%5?2:6);g.rotate(tau/120)}
+  for(let i=0;i<120;i++){g.fillStyle=i%5?'#cfc8ff55':'#e6e2ffb3';g.fillRect(-.5,-R*1.076,1,i%5?2:6);g.rotate(tau/120)}
   g.translate(0,-R*1.076);g.rotate(tau/8);g.fillStyle='#ffdc98';g.fillRect(-3,-3,6,6);g.restore();
-  glow(x,y,R*.51,'#ff903b55',g);glow(x,y,R*.25,'#ffb338ba',g);
+  glow(x,y,R*.51,tr.sun[1]+'55',g);glow(x,y,R*.25,tr.sun[1]+'ba',g);
   for(const p of tr.ps)paintSprite(p,R,d);
-  const sun=g.createRadialGradient(x,y,0,x,y,R*.103);sun.addColorStop(0,'#fffdeb');sun.addColorStop(.84,'#ffde93');sun.addColorStop(1,'#ffad51');dot(x,y,R*.103,sun,g)
+  const sun=g.createRadialGradient(x,y,0,x,y,R*.103);sun.addColorStop(0,'#fffdf4');sun.addColorStop(.7,tr.sun[0]);sun.addColorStop(1,tr.sun[1]);dot(x,y,R*.103,sun,g)
  }
 }
 const sizes=[.032,.044,.037,.057,.043,.054],flash=p=>{p.flash=performance.now();draw()};
@@ -523,7 +559,7 @@ function paintSprite(p,R,d){
 }
 function drawPlanet(p,cx,cy,R,t,wall){
  const r=orbit(R,p.j),a=clock.at(p,t)*tau-tau/4,s=p.size,x=p.x=cx+r*Math.cos(a),y=p.y=cy+r*Math.sin(a),{k,left,top,w,h}=p.sprite;
- c.globalAlpha=p.on?1:.29;c.strokeStyle='#bedbf73d';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,0,tau);c.stroke();
+ c.globalAlpha=p.on?1:.29;c.strokeStyle='#d5d0ff3d';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,0,tau);c.stroke();
  c.save();c.translate(cx,cy);c.rotate(a);c.drawImage(k,left,top,w,h);c.restore();
  if(p.j===3||p.j===5){c.strokeStyle=p.color;c.beginPath();c.ellipse(x,y,s*1.65,s*.39,-.45,0,Math.PI);c.stroke()}
  // Arrows above or below a planet show the octave its pattern just played.

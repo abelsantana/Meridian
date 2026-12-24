@@ -58,3 +58,9 @@ test('the beat is found in older songs saved mid-play',()=>{
   const {song}=readSong(s);for(const b of [song.beat,...song.parts.map(t=>t.beat)]){const d=Math.abs((b-moved)%1+1)%1;assert.ok(Math.min(d,1-d)<.04,song.title+' '+moved+' → '+b)}
  }
 });
+test('main page stars keep their order, survive backup and never duplicate songs',()=>{
+ const lib=new Library(new Store());for(const [i,n] of [[0,'A'],[1,'B'],[2,'C']])lib.save(preset(i),n);const before=lib.backup();
+ const raw=n=>lib.raw().find(s=>s.title===n),order=l=>l.raw().filter(s=>s.main).sort((a,b)=>a.main-b.main).map(s=>s.title);
+ lib.feature(raw('C'),true);lib.feature(raw('A'),true);assert.deepEqual(order(lib),['C','A']);lib.feature(raw('C'),false);lib.feature(raw('C'),true);assert.deepEqual(order(lib),['A','C']);
+ assert.deepEqual(lib.restore(before),{added:0,already:3,unreadable:0});const other=new Library(new Store());other.restore(lib.backup());assert.deepEqual(order(other),['A','C'])
+});

@@ -59,6 +59,7 @@ No build step and no runtime dependencies.
 | `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
 | `songs.js` | Presets, generation, the song format, checks and the saved library |
 | `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
+| `art.js` | The painted galaxies behind the orbits |
 | `app.js` | Controls, drawing, touch, storage and phone integration |
 | `sw.js` | The offline copy |
 

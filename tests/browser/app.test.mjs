@@ -99,11 +99,11 @@ test('presets restore documented levels; saved songs keep theirs',async t=>{
  await p.click('#songs');await p.fill('#songName','Quiet');await p.click('#saveSong');await p.click('#songSheet form button');
  const defaults=[[.78,78,false],[.6,60,false],[.54,54,false]];
  await p.click('#next');assert.deepEqual(await levels(),defaults);
- await p.click('#songs');await p.click('#savedSongs button');const mine=await levels();assert.deepEqual(mine[0],[0,0,false]);assert.equal(mine[1][2],true);
+ await p.click('#songs');await p.click('[aria-label="Play Quiet"]');const mine=await levels();assert.deepEqual(mine[0],[0,0,false]);assert.equal(mine[1][2],true);
  await p.click('#next');await p.click('#prev');assert.deepEqual(await levels(),defaults)
 });
 test('real V3 saves open, survive reload, and the working mix returns',async t=>{
- const p=await open(t,{storage:{[KEY]:fixture()}});await p.click('#songs');assert.equal(await p.locator('#savedSongs>div').count(),3);
+ const p=await open(t,{storage:{[KEY]:fixture()}});await p.click('#songs');assert.equal(await p.locator('#savedSongs>div').count(),3+3);
  await p.click('[aria-label="Play V3 edited"]');await wait(p,300);await p.click('#play');
  assert.deepEqual(await p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[0]),meridian.tracks[2].ps[0].chance,meridian.tracks[1].mute]),[79,25,true]);
  await p.evaluate(()=>meridian.engine.edit(()=>{meridian.tracks[0].ps[0].n=80}));await p.reload();await wait(p,300);
@@ -113,7 +113,7 @@ test('real V3 saves open, survive reload, and the working mix returns',async t=>
 test('damaged saves are explained and never block playing or saving',async t=>{
  const songs=JSON.parse(fixture()),future=structuredClone(songs[0]);future.title='Future';future.parts[0].notes[0].voice=40;
  const p=await open(t,{storage:{[KEY]:JSON.stringify([null,{title:'Broken'},future,songs[1]])}});
- await p.click('#songs');assert.equal(await p.locator('#savedSongs>div').count(),4);assert.match(await p.textContent('#notice'),/2 saved songs can’t be opened/);
+ await p.click('#songs');assert.equal(await p.locator('#savedSongs>div').count(),4+3);assert.match(await p.textContent('#notice'),/2 saved songs can’t be opened/);
  await p.fill('#songName','Still works');await p.click('#saveSong');assert.match(await p.textContent('#notice'),/Saved Still works/);
  await p.click('[aria-label="Play Future"]');await wait(p,1500);assert.equal(await p.evaluate(()=>meridian.engine.status),'playing');assert.deepEqual(p.problems,[]);
  const q=await open(t,{storage:{[KEY]:'{bad'}});await q.click('#songs');assert.match(await q.textContent('#notice'),/set aside/);await q.click('#saveSong');assert.match(await q.textContent('#notice'),/Saved/);
@@ -127,8 +127,8 @@ test('songs can be renamed, deleted, backed up and restored',async t=>{
  const p=await open(t,{storage:{[KEY]:fixture()}});let answer='Night two';p.on('dialog',d=>d.accept(answer));
  await p.click('#songs');await p.click('[aria-label="Rename V3 Night Ferry"]');assert.equal(await p.locator('[aria-label="Play Night two"]').count(),1);
  const [file]=await Promise.all([p.waitForEvent('download'),p.click('#backup')]),path=await file.path();
- await p.click('[aria-label="Delete Night two"]');assert.equal(await p.locator('#savedSongs>div').count(),2);
- await p.setInputFiles('#backupFile',path);await wait(p,200);assert.match(await p.textContent('#notice'),/Added 1 song\. 2 already here/);assert.equal(await p.locator('#savedSongs>div').count(),3)
+ await p.click('[aria-label="Delete Night two"]');assert.equal(await p.locator('#savedSongs>div').count(),2+3);
+ await p.setInputFiles('#backupFile',path);await wait(p,200);assert.match(await p.textContent('#notice'),/Added 1 song\. 2 already here/);assert.equal(await p.locator('#savedSongs>div').count(),3+3)
 });
 const sizes=[[402,874],[402,755],[402,670],[320,568],[360,640],[375,553],[390,664],[390,844],[430,932],[844,340],[844,390],[667,375],[768,1024],[1024,600],[1280,800]];
 test('every main control is on screen with a usable touch area at 15 sizes',async t=>{
@@ -235,10 +235,23 @@ test('the starting octave is remembered and patterns are visible',async t=>{
  await p.waitForFunction(()=>meridian.tracks[0].ps[0].heard===1,null,{timeout:9000});assert.equal(await p.textContent('#voices button'),'F♯6▴');
  await p.waitForFunction(()=>meridian.tracks[0].ps[0].heard===0,null,{timeout:9000});assert.equal(await p.textContent('#voices button'),'F♯5');assert.deepEqual(p.problems,[])
 });
+test('starred songs are the ones the arrows and swipes move through',async t=>{
+ const p=await open(t,{w:402,h:812,...phone,storage:{[KEY]:fixture()}}),title=()=>p.textContent('#title');
+ await p.click('#songs');for(const n of ['V3 edited','V3 generated'])await p.click('[aria-label="'+n+' on the main page"]');
+ for(const n of ['Night Ferry','Sun Dogs'])await p.click('[aria-label="'+n+' on the main page"]');await p.click('#songSheet form button');
+ await p.click('#play');const seen=[await title()];for(let i=0;i<3;i++){await p.click('#next');seen.push(await title())}
+ assert.deepEqual(seen,['Slow Bloom','V3 edited','V3 generated','Slow Bloom']);assert.equal(await p.evaluate(()=>meridian.engine.status),'playing');
+ await p.reload();await wait(p,300);await p.click('#prev');assert.equal(await title(),'V3 generated');
+ const b=await p.locator('#title').boundingBox(),swipe=async d=>{await p.mouse.move(b.x+b.width/2,b.y+10);await p.mouse.down();await p.mouse.move(b.x+b.width/2+d,b.y+10,{steps:4});await p.mouse.up();await wait(p,50)};
+ await swipe(60);assert.equal(await title(),'V3 edited');await swipe(-60);assert.equal(await title(),'V3 generated');
+ await p.click('#songs');p.on('dialog',d=>d.accept('Renamed'));await p.click('[aria-label="Rename V3 generated"]');await p.click('#songSheet form button');await p.click('#next');assert.equal(await title(),'Slow Bloom');await p.click('#prev');assert.equal(await title(),'Renamed');
+ await p.click('#songs');await p.click('[aria-label="Slow Bloom on the main page"]');await p.click('[aria-label="Renamed on the main page"]');await p.click('[aria-label="V3 edited on the main page"]');
+ assert.match(await p.textContent('#notice'),/at least one/);assert.equal(await p.locator('#savedSongs [aria-pressed=true]').count(),1);assert.deepEqual(p.problems,[])
+});
 test('visualizer shows only the galaxies and never changes the song',async t=>{
  for(const [w,h] of [[402,874],[320,568],[844,390],[1280,800]]){
   const p=await open(t,{w,h,...(w<900?phone:{})}),small=await p.evaluate(()=>meridian.layout().places[0].R);await p.click('#play');await p.click('#show');await wait(p,300);
-  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
+  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
   const r=await p.evaluate(()=>{const {W,H,places}=meridian.layout();return {R:places[0].R,fits:places.every(q=>q.x-q.R*1.08>=0&&q.x+q.R*1.08<=W&&q.y-q.R*1.08>=0&&q.y+q.R*1.08<=H),apart:places.every((a,i)=>places.slice(i+1).every(b=>Math.hypot(a.x-b.x,a.y-b.y)>a.R*2.1))}});
   assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>small*1.02,small+' → '+r.R);
   const opacity=()=>p.evaluate(()=>+getComputedStyle(showBar).opacity),song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
