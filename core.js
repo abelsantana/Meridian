@@ -105,7 +105,7 @@ export const chancePatterns=[
 ];
 
 // Galaxy tempos that share a beat with the ensemble.
-export const ratios=[[1,4,'quarter'],[1,2,'half'],[1,1,'same'],[2,1,'double'],[4,1,'4 times']];
+export const ratios=[[1,4,'¼×'],[1,3,'⅓×'],[1,2,'½×'],[2,3,'⅔×'],[3,4,'¾×'],[1,1,'1×'],[4,3,'1⅓×'],[3,2,'1½×'],[2,1,'2×'],[3,1,'3×'],[4,1,'4×']];
 export const ratioOf=tr=>ratios.find(([n,d])=>n*tr.den===d*tr.num);
 
 const gcd=(a,b)=>b?gcd(b,a%b):a;
@@ -184,7 +184,7 @@ export class Transport{
  // for tempos that are not already a listed ratio.
  matchAll(){
   for(const tr of this.tracks){
-   const now=Math.log2(tr.num/tr.den),near=ratios.filter(([n,d])=>this.bpm*n/d>=10&&this.bpm*n/d<=320).sort((a,b)=>Math.abs(Math.log2(a[0]/a[1])-now)-Math.abs(Math.log2(b[0]/b[1])-now))[0];
+   const now=Math.log2(tr.num/tr.den),near=[[1,4],[1,2],[1,1],[2,1],[4,1]].filter(([n,d])=>this.bpm*n/d>=10&&this.bpm*n/d<=320).sort((a,b)=>Math.abs(Math.log2(a[0]/a[1])-now)-Math.abs(Math.log2(b[0]/b[1])-now))[0];
    const [n,d]=ratioOf(tr)??near;this.align(tr,n,d)
   }
   this.newLoop()

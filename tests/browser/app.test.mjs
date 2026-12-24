@@ -213,9 +213,9 @@ test('planet volume changes the sound, applies to ringing notes and is saved',as
 });
 test('tempo buttons use musical ratios until set free, and matching lines them up',async t=>{
  const p=await open(t),bpm=()=>p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[2]),meridian.tracks[2].readout.dataset.unit]),up='[aria-label="Increase Whirlpool BPM"]';
- await p.click('#play');await wait(p,900);await p.click(up);assert.deepEqual(await bpm(),[156,'double']);
- await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[157,'BPM']);
- await p.click('#match');assert.equal((await bpm())[1],'double');assert.equal(await p.textContent('#match'),'Beat lock on');assert.deepEqual(p.problems,[])
+ await p.click('#play');await wait(p,900);await p.click(up);await p.click(up);assert.deepEqual(await bpm(),[117,'1½×']);
+ await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[118,'BPM']);
+ await p.click('#match');assert.equal((await bpm())[1],'2×');assert.equal(await p.textContent('#match'),'Beat lock on');assert.deepEqual(p.problems,[])
 });
 test('octave buttons and patterns change what is played, and are saved',async t=>{
  const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks[0].ps.map(q=>q.n));await p.evaluate(()=>meridian.focusTrack(0));
