@@ -9,7 +9,7 @@ const store=list=>new Store({[KEY]:typeof list==='string'?list:JSON.stringify(li
 test('songs saved by the real V3 app load unchanged',()=>{
  for(const raw of v3){
   const {song,replaced}=readSong(raw);assert.equal(replaced,0);assert.equal(song.title,raw.title);assert.deepEqual(song.home,raw.home);
-  raw.parts.forEach((t,i)=>{const {label,...part}=t,{beat,...got}=song.parts[i];part.notes=part.notes.map(n=>({...n,level:1}));assert.deepEqual(got,part)})
+  raw.parts.forEach((t,i)=>{const {label,...part}=t,{beat,octave,...got}=song.parts[i];part.notes=part.notes.map(n=>({...n,level:1}));assert.deepEqual(got,part)})
  }
 });
 test('round trip is exact',()=>{

@@ -98,3 +98,14 @@ test('presets keep their V3 notes, orbits and sounds',()=>{
  assert.equal(flat(1)[1],'69:6:3 64:8:2 57:12:2 52:16:3 57:4:5 45:8:5');
  assert.equal(flat(2)[2],'62:1:9 54:2:7 58:4:8 51:4:8 49:8:10 43:8:10');assert.equal(instruments.length,27)
 });
+test('octave patterns move by whole octaves and stay in range',()=>{
+ const p={n:60,tr:{octave:0}},run=(o,n=60)=>{p.tr.octave=o;p.n=n;return [0,1,2,3,4].map(i=>m.octaveShift(p,i,.5)/12)};
+ assert.deepEqual(run(0),[0,0,0,0,0]);assert.deepEqual(run(1),[0,1,0,1,0]);assert.deepEqual(run(2),[0,1,2,1,0]);assert.deepEqual(run(3),[0,1,0,-1,0]);
+ assert.deepEqual(run(2,80),[0,1,0,1,0],'a jump past C7 is skipped');assert.deepEqual(run(3,26),[0,1,0,0,0]);
+ p.tr.octave=4;p.n=60;const random=seeded(3),seen={};for(let i=0;i<40000;i++){const s=m.octaveShift(p,i,random());seen[s]=(seen[s]??0)+1}
+ assert.ok(Math.abs(seen[0]/40000-.5)<.02&&Math.abs(seen[12]/40000-.25)<.02&&Math.abs(seen[-12]/40000-.25)<.02);
+ // The octave must not depend on whether a low hit chance let the note play.
+ const low={};let n=0;for(let i=0;i<200000;i++){const r=random();if(r<.2){n++;const s=m.octaveShift(p,i,r);low[s]=(low[s]??0)+1}}
+ assert.ok(Math.abs(low[0]/n-.5)<.02&&Math.abs(low[12]/n-.25)<.02);
+ assert.equal(m.octaveShift(p,7,.123),m.octaveShift(p,7,.123))
+});

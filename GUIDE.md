@@ -48,6 +48,15 @@ Open **Notes & sounds**. Planet 1 is closest to the sun and planet 6 is farthest
 
 **All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** direction to hear a short sequence on a pitched hit, or **Off** for single notes. In seven-note scales the arpeggio plays the chord built on that step, so B in C major gives B–D–F. In pentatonic, blues and chromatic scales, or on a note outside the scale, it uses the nearest scale notes at least three and seven semitones above.
 
+**Octave ▾** and **▴** move a whole galaxy down or up an octave. **Planet mixer** has the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
+
+- **Up and back** alternates between the note and the one above it.
+- **Climb** goes up two octaves and comes back down.
+- **Wave** goes above the note, then below it.
+- **Random** plays the original note about half the time, and otherwise jumps up or down one octave.
+
+Each planet follows its own pattern, and a full arpeggio moves together. Octaves never change the key. A jump that would leave C1–C7 is skipped, and drums are not affected.
+
 **Set scale** and **Randomize** stay near the octave the galaxy is already in. Deep bass, Pluck bass and Pulse bass sound an octave lower than the note shown.
 
 ## Read the key indicator

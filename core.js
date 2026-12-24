@@ -61,6 +61,16 @@ export function arpeggio(n,tr){
  return tr.arp==='1'?[0,third,fifth,12]:tr.arp==='2'?[12,fifth,third,0]:[0,third,fifth,third]
 }
 
+// Octave patterns repeat over a planet's own hits. Random rests on the written note half
+// the time and otherwise goes one octave up or down. It reuses the hit's dice, so a
+// replanned hit keeps its octave. Notes that would leave the range stay where they are.
+export const octaves=[['Off',[0]],['Up and back',[0,1]],['Climb',[0,1,2,1]],['Wave',[0,1,0,-1]],['Random',null]];
+export function octaveShift(p,i,dice){
+ const pattern=octaves[p.tr.octave][1],pick=frac(dice*1013.7);
+ const by=12*(pattern?pattern[mod(i,pattern.length)]:pick<.5?0:pick<.75?1:-1);
+ return p.n+by>=LOW&&p.n+by<=HIGH?by:0
+}
+
 // Six notes from two octaves of a scale, in the octave nearest the wanted register.
 export function scaleNotes({root,scale},center,random){
  const steps=scales[scale];let base=36+root;

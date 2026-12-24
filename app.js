@@ -37,7 +37,7 @@ const track=()=>tracks[world],planets=()=>track().ps;
 function capture(name=title){
  const t=engine.now();
  return {v:book.VERSION,title:name,bpm:clock.bpm,home:{...home},drift,beat:core.wrap(clock.total+(t-clock.t0)*clock.bpm/60,48),parts:tracks.map(tr=>({
-  num:tr.num,den:tr.den,root:tr.root,scale:tr.scale,arp:tr.arp,mute:tr.mute,level:tr.level,beat:core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4),
+  num:tr.num,den:tr.den,root:tr.root,scale:tr.scale,arp:tr.arp,octave:tr.octave,mute:tr.mute,level:tr.level,beat:core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4),
   notes:tr.ps.map(p=>({n:p.n,voice:p.voice,period:p.period,phase:core.frac(clock.at(p,t)),on:p.on,chance:p.chance,level:p.level}))
  }))}
 }
@@ -188,7 +188,7 @@ el.volume.oninput=()=>{engine.setVolume(el.volume.value/100);remember()};
 function focusTrack(i){
  wide=i<0;world=Math.max(0,i);drag=null;const tr=track();
  el.app.classList.toggle('over',wide);tracks.forEach(t=>t.box.classList.toggle('chosen',t.i===i));
- el.rootNote.value=tr.root;el.mode.value=tr.scale;el.arp.value=tr.arp;
+ el.rootNote.value=tr.root;el.mode.value=tr.scale;el.arp.value=tr.arp;el.octave.value=tr.octave;
  el.view.textContent=wide?'Edit Milky Way':'↗ All galaxies';
  el.voices.replaceChildren(...tr.ps.map(p=>p.b));harmony();relayout()
 }
@@ -198,6 +198,7 @@ el.view.onclick=()=>focusTrack(wide?0:-1);
 const roots=Array.from({length:12},(_,i)=>{const s=pitchName(i),f=pitchName(i,{root:5,scale:'Major'});return s===f?s:s+' / '+f});
 for(const s of [el.rootNote,el.targetRoot])roots.forEach((n,i)=>s.add(new Option(n,i)));
 for(const s of [el.mode,el.targetMode])for(const n in scales)s.add(new Option(n,n));
+core.octaves.forEach(([name],i)=>el.octave.add(new Option(name,i)));
 const groups=[
  ['Piano & melody',[11,25,12,6,26,1,13,0,14,4]],['Strings, winds & pads',[15,16,17,2,3]],
  ['Bass · sounds an octave lower',lowVoices],['Drums & percussion',[7,8,9,10,20,21,22,23,24]]
@@ -223,9 +224,17 @@ function setScale(random){
  tr.ps.forEach(showPlanet);buildRows();engine.preview(tr.ps[2]);draw()
 }
 el.scaleBtn.onclick=()=>setScale();el.roll.onclick=()=>setScale(Math.random);
-for(const [id,field] of [['rootNote','root'],['mode','scale'],['arp','arp']])el[id].onchange=()=>{
- const v=el[id].value;edit(()=>{track()[field]=field==='root'?+v:v});planets().forEach(showPlanet);buildRows()
+for(const [id,field] of [['rootNote','root'],['mode','scale'],['arp','arp'],['octave','octave']])el[id].onchange=()=>{
+ const v=el[id].value;edit(()=>{track()[field]=field==='root'||field==='octave'?+v:v});planets().forEach(showPlanet);buildRows()
 };
+// Moves notes by whole octaves. All of them move, or none do.
+function moveOctave(ps,by){
+ const notes=ps.filter(p=>!isDrum(p.voice)),stuck=notes.find(p=>p.n+by<core.LOW||p.n+by>core.HIGH);
+ if(!notes.length)return 'Drums have no octave to change.';
+ if(stuck)return 'Planet '+(stuck.j+1)+' is already in the '+(by>0?'highest':'lowest')+' octave.';
+ edit(()=>notes.forEach(p=>{p.n+=by}));notes.forEach(showPlanet);engine.preview(notes[0]);flash(notes[0]);return ''
+}
+for(const [id,by] of [['octDown',-12],['octUp',12]])el[id].onclick=()=>{el.rowTip.textContent=moveOctave(planets(),by);buildRows()};
 function buildRows(){
  const tr=track(),ps=tr.ps,sound=label=>make('select',{ariaLabel:label+' sound'},...groups.map(([label,ids])=>make('optgroup',{label},...ids.map(id=>new Option(instruments[id],id)))));
  const all=sound('All planets'),mixed=new Option('Mixed',-1);mixed.disabled=true;all.add(mixed);
@@ -264,7 +273,10 @@ el.chanceBtn.onclick=()=>{
   const nudge=(way,by)=>make('button',{textContent:way,ariaLabel:who+' ¼ beat '+(by>0?'earlier':'later'),onclick:()=>{
    movePlanet(p,engine.pos(p)+by/p.period);say(who+' moved ¼ beat '+(by>0?'earlier':'later')+'.')
   }});
-  return {lines,row:make('div',{},make('div',{className:'head'},listen,nudge('◂ ¼',.25),nudge('¼ ▸',-.25)),...lines.map(l=>make('div',{className:'line'},...l.parts)))}
+  const note=make('output'),octave=(text,by)=>make('button',{textContent:text,ariaLabel:text+' octave, '+who,onclick:()=>{say(moveOctave([p],by));refresh()}});
+  const pitch=isDrum(p.voice)?[]:[make('div',{className:'line oct'},make('span',{textContent:'Octave'}),octave('▾ Lower',-12),note,octave('Higher ▴',12))];
+  lines.push({show(){note.textContent=noteName(p.n,tr)}});
+  return {lines,row:make('div',{},make('div',{className:'head'},listen,nudge('◂ ¼',.25),nudge('¼ ▸',-.25)),...lines.filter(l=>l.parts).map(l=>make('div',{className:'line'},...l.parts)),...pitch)}
  });
  el.chanceRows.replaceChildren(...rows.map(r=>r.row));
  function refresh(){

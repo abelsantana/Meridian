@@ -1,5 +1,5 @@
 // Synthesis and playback. Every sound starts at an explicit time on the audio clock.
-import {Transport,arpeggio,frequency,shouldPlay} from './core.js';
+import {Transport,arpeggio,frequency,octaveShift,shouldPlay} from './core.js';
 import {isDrum,lowVoices} from './songs.js';
 // Attack in seconds and partials [frequency ratio, peak gain, decay end].
 const recipes={
@@ -133,7 +133,7 @@ export class Engine{
  }
  schedule(now,until){
   for(const h of this.clock.crossings(now,until,this.random))
-   if(shouldPlay(h.p,()=>h.r)&&h.p.tr.level>0&&h.p.level>0){this.ring(h.p,h.t);this.hits.push(h)}
+   if(shouldPlay(h.p,()=>h.r)&&h.p.tr.level>0&&h.p.level>0){this.ring(h.p,h.t,h.t,octaveShift(h.p,h.i,h.r));this.hits.push(h)}
  }
  // Applies a musical change at once: hits not yet due are withdrawn and planned again
  // with the same chance results. Arpeggios already under way finish.
@@ -162,13 +162,13 @@ export class Engine{
  setVolume(v){this.volume=v;if(this.ctx)this.master.gain.setTargetAtTime(v,this.ctx.currentTime,.02)}
  preview(p){this.wake();this.ring(p,this.ctx.currentTime+.01,0);if(!this.wanted)this.rest()}
 
- ring(p,t,hit=t){
+ ring(p,t,hit=t,shift=0){
   const drum=isDrum(p.voice),steps=drum?[0]:arpeggio(p.n,p.tr),gap=15/this.clock.rate(p.tr);
   steps.forEach((step,i)=>{
    const start=t+i*gap,out=this.ctx.createGain(),n={p,hit,start,end:start,out,sources:[]};out.gain.value=p.level;
    out.connect(p.tr.bus);
    if(drum)this.drum(n,p,start);
-   else{if(!lowVoices.includes(p.voice))out.connect(p.tr.delay);this.tone(n,p.voice,frequency(p.n+step),start,steps.length>1?.56:1)}
+   else{if(!lowVoices.includes(p.voice))out.connect(p.tr.delay);this.tone(n,p.voice,frequency(p.n+shift+step),start,steps.length>1?.56:1)}
    this.notes.push(n)
   })
  }

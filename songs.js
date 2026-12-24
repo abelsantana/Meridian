@@ -1,5 +1,5 @@
 // Presets, generated arrangements, the song format and the saved library.
-import {scales,LOW,HIGH} from './core.js';
+import {scales,octaves,LOW,HIGH} from './core.js';
 export const VERSION=1,LEVELS=[.78,.6,.54];
 // Append only: saved arrangements refer to instruments by numeric ID.
 export const instruments=['Meridian','Marimba','Warm organ','Flute','Glass bells','Deep bass','Vibraphone','Kick','Snare','Hi-hat','Low tom','Rhodes-style','Felt piano','Kalimba','Handpan','Harp','Bowed strings','Dusk pad','Pluck bass','Pulse bass','Woodblock','Rim click','Shaker','Clap','Ride','Acoustic piano','Xylophone'];
@@ -14,7 +14,7 @@ const scores=[
 export const PRESETS=scores.length;
 const note=(n,voice,period,start,chance=100)=>({n,voice,period,phase:1-((start%period)||1e-9)/period,on:true,chance,level:1});
 const arrange=(title,home,bpm,parts)=>({v:VERSION,title,bpm,home,drift:0,beat:0,parts:parts.map((notes,i)=>({
- num:1,den:1,...home,arp:'0',mute:false,level:LEVELS[i],beat:0,notes
+ num:1,den:1,...home,arp:'0',octave:0,mute:false,level:LEVELS[i],beat:0,notes
 }))});
 export function preset(i){
  const [title,root,scale,bpm,pitches,periods,starts]=scores[i],bass=36+root;
@@ -67,7 +67,7 @@ export function readSong(s){
   need(whole(t.num,1,320)&&whole(t.den,1,160)&&between(s.bpm*t.num/t.den,10-1e-9,320+1e-9),'galaxy tempo');
   need(['0','1','2','3'].includes(t.arp),'arpeggio');need(between(t.level,0,1),'volume');
   need(Array.isArray(t.notes)&&t.notes.length===6,'planets');
-  return {num:t.num,den:t.den,root:t.root,scale:t.scale,arp:t.arp,mute:t.mute===true,level:t.level,beat:between(t.beat,0,4)?t.beat:null,notes:t.notes.map(p=>{
+  return {num:t.num,den:t.den,root:t.root,scale:t.scale,arp:t.arp,octave:whole(t.octave,0,octaves.length-1)?t.octave:0,mute:t.mute===true,level:t.level,beat:between(t.beat,0,4)?t.beat:null,notes:t.notes.map(p=>{
    need(whole(p?.n,LOW,HIGH),'pitch');need(whole(p.period,1,64),'orbit');need(between(p.phase,0,1),'position');
    need(whole(p.voice,0,9999),'sound');need(p.chance===undefined||whole(p.chance,0,100),'hit chance');need(p.level===undefined||between(p.level,0,1.5),'planet volume');
    const known=p.voice<instruments.length;if(!known)replaced++;

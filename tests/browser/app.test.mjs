@@ -217,6 +217,15 @@ test('tempo buttons use musical ratios until set free, and matching lines them u
  await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[157,'BPM']);
  await p.click('#match');assert.equal((await bpm())[1],'double');assert.equal(await p.textContent('#match'),'Beat lock on');assert.deepEqual(p.problems,[])
 });
+test('octave buttons and patterns change what is played, and are saved',async t=>{
+ const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks[0].ps.map(q=>q.n));await p.evaluate(()=>meridian.focusTrack(0));
+ const a=await notes();await p.click('#mix');await p.click('#octDown');assert.deepEqual(await notes(),a.map(n=>n-12));await p.click('#octUp');assert.deepEqual(await notes(),a);
+ await p.click('#octUp');await p.click('#octUp');assert.match(await p.textContent('#rowTip'),/Planet 1 is already in the highest octave/);assert.deepEqual(await notes(),a.map(n=>n+12));await p.click('#octDown');
+ await p.selectOption('#octave','1');await p.click('#mixer form button');await p.click('#chanceBtn');await p.click('[aria-label="▾ Lower octave, Planet 2 Vibraphone"]');assert.equal((await notes())[1],a[1]-12);await p.click('#chanceDialog form button');
+ await p.evaluate(()=>{const e=meridian.engine,ring=e.ring;window.shifts=[];e.ring=function(q,t,h,s){if(q.tr.i===0&&q.j===0)shifts.push(s);return ring.call(this,q,t,h,s)}});
+ await p.click('#play');await wait(p,8000);const s=await p.evaluate(()=>shifts);assert.ok(s.length>=3);s.slice(1).forEach((x,i)=>assert.notEqual(x,s[i]));
+ await p.reload();await wait(p,300);assert.equal(await p.evaluate(()=>meridian.tracks[0].octave),1);assert.deepEqual(p.problems,[])
+});
 test('the installed app fills an iPhone screen and keeps its header below the status bar',async t=>{
  const context=await browser.newContext({viewport:{width:402,height:812},...phone});t.after(()=>context.close());
  await context.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true}));const p=await context.newPage(),cdp=await context.newCDPSession(p);
