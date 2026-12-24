@@ -231,7 +231,9 @@ test('the galaxy turns with the tempo, stars follow notes, and the sky can be tu
  await p.click('#play');await wait(p,3500);const [deg,beats]=await turn(),hits=await p.evaluate(()=>window.hits);
  assert.ok(hits.length>3&&hits.every(h=>h[0]===1)&&hits.some(h=>h[1]));assert.ok(beats>2&&beats<6,'beats '+beats);assert.ok(Math.abs(deg-beats*360/64)<1,deg+'° after '+beats+' beats');
  await p.click('#play');await wait(p,900);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
- await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#far'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#far'));assert.ok(!await p.isChecked('#moving'));assert.deepEqual(p.problems,[])
+ await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#far'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#far'));assert.ok(!await p.isChecked('#moving'));
+ // Turning it back on starts it at once, with Help still open.
+ await p.click('#play');await p.click('#help');await p.check('#moving');await wait(p,400);const first=(await turn())[0];await wait(p,900);assert.ok((await turn())[0]!==first,'the galaxy turns again');assert.ok(await p.isVisible('#far'));assert.deepEqual(p.problems,[])
 });
 test('dial marks show where each note fell in the bar, and open galaxies light their notes',async t=>{
  const p=await open(t,{w:402,h:812,...phone});await p.click('#play');await wait(p,5200);
@@ -250,6 +252,21 @@ test('inside a galaxy the arrows change the galaxy, and only the main page chang
  for(const name of ['Andromeda','Whirlpool','Milky Way']){await p.click('#next');assert.equal(await text('#title'),name);assert.equal(await text('#song'),'Slow Bloom')}
  await p.click('#prev');assert.equal(await text('#title'),'Whirlpool');await p.click('#view');assert.equal(await text('#title'),'Slow Bloom');await p.click('#next');assert.equal(await text('#title'),'Night Ferry');
  await p.click('#songs');await p.fill('#songName','Mine');await p.click('#saveSong');await p.click('#songSheet form button');assert.equal(await text('#title'),'Mine');assert.match(await p.evaluate(()=>meridian.capture().tale??''),/Night Ferry/);assert.deepEqual(p.problems,[])
+});
+test('Help opens section by section, fits every screen and never touches the music',async t=>{
+ for(const [w,h] of [[402,874],[874,402],[320,568],[820,1180],[1280,800]]){
+  const p=await open(t,{w,h,...(w<900?phone:{})}),size=w+'×'+h;await p.click('#play');await p.click('#help');await wait(p,150);
+  assert.equal(await p.locator('#guide details').count(),13);assert.equal(await p.locator('#guide details[open]').count(),0);assert.ok(await p.isVisible('#moving'));
+  const reach=()=>p.evaluate(()=>{const b=document.querySelector('#guide form button').getBoundingClientRect(),d=guide.getBoundingClientRect();return b.top>=d.top&&b.bottom<=Math.min(d.bottom,innerHeight)&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).textContent==='Got it'&&guide.scrollWidth<=guide.clientWidth});
+  assert.ok(await reach(),size);
+  for(const s of await p.locator('#guide summary').all()){
+   assert.ok((await s.boundingBox()).height>=44,size);await s.scrollIntoViewIfNeeded();const before=await p.evaluate(()=>guide.scrollTop);await s.focus();await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.parentElement.open),true);assert.ok(Math.abs(await p.evaluate(()=>guide.scrollTop)-before)<2,'jumped at '+size)
+  }
+  assert.equal(await p.locator('#guide details[open]').count(),13);assert.ok(await reach(),size+' open');await p.evaluate(()=>{guide.scrollTop=1e6});assert.ok(await reach(),size+' end');
+  const text=await p.textContent('#guide');assert.doesNotMatch(text,/\[|gold line|New ensemble/);
+  assert.deepEqual(await p.evaluate(()=>[meridian.engine.status,meridian.engine.clock.skipped]),['playing',0]);await p.click('#guide form button');assert.ok(await p.isHidden('#guide'));
+  await p.click('#help');assert.equal(await p.locator('#guide details[open]').count(),0);assert.deepEqual(p.problems,[]);await p.context().close()
+ }
 });
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});
@@ -315,15 +332,15 @@ test('visualizer controls work, fade away, and never change the notes',async t=>
   const song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
   const before=await song(),reaches=(id,n)=>p.waitForFunction(([id,n])=>+getComputedStyle(document.getElementById(id)).opacity===n,[id,n],{timeout:15000});await wait(p,1500);await reaches('showBar',0);await reaches('showInfo',0);
   await p.mouse.click(w-4,4);await reaches('showBar',1);await reaches('showInfo',1);assert.equal(await song(),before);
-  const inside=()=>p.evaluate(()=>['showBar','showInfo'].flatMap(id=>[...document.getElementById(id).querySelectorAll('button,input,span,small,#showName')]).filter(e=>e.offsetParent).filter(e=>{const b=e.getBoundingClientRect();return b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight||e.scrollWidth>e.clientWidth+1&&e.tagName!=='INPUT'}).map(e=>e.id));assert.deepEqual(await inside(),[],w+'×'+h);assert.ok(await p.evaluate(()=>showBar.scrollWidth<=showBar.clientWidth),w+'×'+h);
+  const inside=()=>p.evaluate(()=>['showBar','showInfo'].flatMap(id=>[...document.getElementById(id).querySelectorAll('button,input,small,#showName')]).filter(e=>e.offsetParent).filter(e=>{const b=e.getBoundingClientRect();return b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight||e.scrollWidth>e.clientWidth+1&&e.tagName!=='INPUT'}).map(e=>e.id));assert.deepEqual(await inside(),[],w+'×'+h);assert.ok(await p.evaluate(()=>showBar.scrollWidth<=showBar.clientWidth),w+'×'+h);
   const now=async()=>[await text('#showName'),await text('#showSong'),await p.locator('#views [aria-pressed=true]').getAttribute('aria-label')],lands=async name=>{
    await p.waitForFunction(name=>showName.textContent===name&&!document.getElementById('sky').getAnimations().length,name,{timeout:15000});assert.deepEqual(await inside(),[],w+'×'+h);
    assert.ok(await p.evaluate(()=>{const s=document.getElementById('sky'),b=s.getBoundingClientRect(),{area}=meridian.layout();return !s.style.translate&&Math.abs(b.left-area.x)<1&&Math.abs(b.top-area.y)<1&&Math.abs(b.width-area.w)<1}),'picture in place')};
   const swipe=async d=>{await p.mouse.move(w/2,h*.4);await p.mouse.down();await p.mouse.move(w/2+d,h*.4,{steps:5});await p.mouse.up()};
   assert.deepEqual(await now(),['Slow Bloom','','View All galaxies']);
   // Tap each galaxy to open it, and swipe on through the others and back to all three.
-  const at=await p.evaluate(()=>meridian.layout().places[1]);await p.mouse.click(at.x,at.y-at.R*.6);await lands('Andromeda');assert.deepEqual(await now(),['Andromeda','Slow Bloom','View Andromeda']);
-  await swipe(-90);await lands('Whirlpool');await swipe(-90);await lands('Slow Bloom');await swipe(-90);await lands('Milky Way');await swipe(90);await lands('Slow Bloom');await swipe(20);await wait(p,300);await lands('Slow Bloom');
+  const at=await p.evaluate(()=>meridian.layout().places[1]);await p.mouse.click(at.x,at.y-at.R*.6);await lands('Andromeda');assert.deepEqual(await now(),['Andromeda','Slow Bloom','View Andromeda']);assert.equal(await text('#showPart'),'Bass & harmony');
+  await swipe(-90);await lands('Whirlpool');assert.equal(await text('#showPart'),'Rhythm & percussion');await swipe(-90);await lands('Slow Bloom');assert.equal(await text('#showPart'),'');await swipe(-90);await lands('Milky Way');assert.equal(await text('#showPart'),'Melody');await swipe(90);await lands('Slow Bloom');await swipe(20);await wait(p,300);await lands('Slow Bloom');
   await swipe(-90);await swipe(-90);await swipe(-90);await lands('Whirlpool');await swipe(-90);await lands('Slow Bloom');
   await p.click('#views button:nth-child(4)');await lands('Whirlpool');await p.click('#songNext');assert.deepEqual(await now(),['Whirlpool','Night Ferry','View Whirlpool']);await p.click('#songPrev');await p.keyboard.press('ArrowRight');await lands('Slow Bloom');
   await p.fill('#showVolume','25');assert.equal(await p.inputValue('#volume'),'25');

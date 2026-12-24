@@ -1,6 +1,6 @@
 # Playing Meridian V3.1
 
-Press **Play** and watch the gold line above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. Andromeda's fifth planet is its fastest, and in *Night Ferry* the Milky Way's second planet outruns the first. All three galaxies play together, even when you zoom in on one.
+Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. Andromeda's fifth planet is its fastest, and in *Night Ferry* the Milky Way's second planet outruns the first. All three galaxies play together, even when you zoom in on one.
 
 ## Credit for commercial use
 
@@ -28,7 +28,7 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 
 Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
 
-- **Change timing.** Drag a planet around its orbit. Release it just before the gold line to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celestials**.
+- **Change timing.** Drag a planet around its orbit. Release it just before the golden meridian to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celestials**.
 - **Shape each planet.** Open a galaxy and choose **Celestials** to set its sound, volume, octave, timing and hit chance. Volume goes from 0% to 150%, and 100% is the original level.
 - **Listen or mute.** Tap a planet to audition it. Tap its colored label under **Voices** to mute or restore it. The speaker and slider for each galaxy control that whole part.
 - **Change speed.** The **−** and **+** at the bottom set the speed of the whole song. The ones beside a galaxy change only that part. **Beat Lock** starts on, so a galaxy steps through musical speeds from ¼× to 4× the song and lines up on the beat. 1× is the song's own speed, ½× is half and 2× is double. In-between speeds such as 1⅓× and 1½× give a rolling, cross-rhythm feel. With **Beat Lock off**, each tap is 1 BPM and the parts drift against each other. Turning it back on lines everything up again. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the song.
@@ -50,7 +50,7 @@ Planets can't be moved here, so a stray touch won't change your song. The screen
 | --- | --- | --- |
 | Celestials → Hit chance | Whether each crossing sounds | Notes, sounds and orbit speeds |
 | Harmonies → Randomize | Six new pitch assignments from the selected scale | Instruments and timing |
-| Songs → New ensemble | A fresh arrangement with new orbits, instruments and musical parts | Previously saved songs |
+| Songs → New sky | A fresh arrangement with new orbits, instruments and musical parts | Previously saved songs |
 
 **Steady** sets all six chances in the selected galaxy to 100%. **Loose** and **Sparse** apply different mixes for each galaxy. Adjust any slider afterward. At 0% a planet skips all automatic hits. For an arpeggio, one decision covers the whole run of notes.
 
@@ -101,7 +101,7 @@ To move the whole song higher or lower, tap the key. **Lower** and **Higher** mo
 
 ## Make a new song and come back to it
 
-Open **Songs → New ensemble**. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Open **Songs → New sky**. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces songs you already have.
 

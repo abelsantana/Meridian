@@ -282,9 +282,14 @@ async function hurry(){while(turning){for(const e of slides())for(const x of e.g
 const dots=['All galaxies',...tracks.map(tr=>tr.name)].map((name,i)=>{
  const b=make('button',{ariaLabel:'View '+name,onclick:()=>{hurry().then(()=>{const step=Math.sign(i-viewNow());step?turnView(i,{step}):revealBar()})}});b.style.setProperty('--ink',i?tracks[i-1].ink:'#e6e1fa');return b
 });
+// What a galaxy is playing now, which can differ from the part it started with.
+function partOf(tr){
+ const tuned=tr.ps.filter(p=>!isDrum(p.voice));if(!tuned.length)return 'Rhythm & percussion';
+ return tr.i<2?tr.role:tuned.reduce((n,p)=>n+p.n,0)/tuned.length<56?'Bass & harmony':'Melody'
+}
 // The names in the visualizer's corner, as large as fits there.
 function nameView(){
- el.showSong.textContent=wide?'':title;el.showName.textContent=wide?title:track().name;el.showInfo.style.setProperty('--ink',wide?'#ffdc9e':track().ink);
+ el.showSong.textContent=wide?'':title;el.showName.textContent=wide?title:track().name;el.showPart.textContent=wide?'':partOf(track());el.showInfo.style.setProperty('--ink',wide?'#ffdc9e':track().ink);
  dots.forEach((b,i)=>b.setAttribute('aria-pressed',i===viewNow()));
  if(!showing)return;
  let size=38;do el.showName.style.fontSize=size+'px';while(el.showName.scrollWidth>el.showName.clientWidth+1&&--size>14)
@@ -711,7 +716,7 @@ function draw(){
 }
 // ---- Moving sky ---------------------------------------------------------
 const SKY='meridian.v3.sky',KICK=instruments.indexOf('Kick'),drifting=makeSky(el.far,el.near,tracks.flatMap(tr=>tr.ps));
-function moveSky(on){el.moving.checked=on;el.far.hidden=el.near.hidden=!on;if(on)relayout();else drifting.still()}
+function moveSky(on){el.moving.checked=on;el.far.hidden=el.near.hidden=!on;if(on){drifting.galaxy(el.galaxy.firstChild);relayout()}else drifting.still()}
 el.moving.onchange=()=>{memory.set(SKY,el.moving.checked?'on':'off');moveSky(el.moving.checked)};
 // Everything stays above the sliders, except in the visualizer.
 function fitSky(){
@@ -779,7 +784,7 @@ const release=e=>{
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
 
 // ---- Playback report and startup ---------------------------------------
-el.help.onclick=()=>{el.reportBox.open=false;el.guide.showModal();el.guide.scrollTop=0};
+el.help.onclick=()=>{for(const d of el.guide.querySelectorAll('details'))d.open=false;el.guide.showModal();el.guide.scrollTop=0};
 el.reportBox.ontoggle=()=>{
  const time=ms=>new Date(ms).toTimeString().slice(0,8),x=engine.ctx;
  el.route.checked=engine.element;
@@ -794,7 +799,7 @@ el.route.onchange=()=>{
 };
 el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).then(()=>{el.copyReport.textContent='Copied'},()=>getSelection().selectAllChildren(el.report));
 
-el.prev.innerHTML=icon('M15 6l-6 6 6 6')+'<span></span>';el.next.innerHTML=icon('M9 6l6 6-6 6')+'<span></span>';el.songSheet.addEventListener('close',showTitle);el.songPrev.innerHTML=icon('M19 5v14L9 12zM6 5v14');el.songNext.innerHTML=icon('M5 5v14l10-7zM18 5v14');el.showExit.innerHTML=icon('M6 6l12 12M18 6L6 18');pinNames(memory.get(PIN)==='on');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
+el.prev.innerHTML=icon('M15 6l-6 6 6 6')+'<span></span>';el.next.innerHTML=icon('M9 6l6 6-6 6')+'<span></span>';el.songSheet.addEventListener('close',showTitle);el.songPrev.innerHTML=icon('M19 5v14L9 12zM6 5v14');el.songNext.innerHTML=icon('M5 5v14l10-7zM18 5v14');pinNames(memory.get(PIN)==='on');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
 if(!recall())load(book.preset(0),0);
 fill(el.volume);sameVolume();showState();moveSky(memory.get(SKY)!=='off');
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
