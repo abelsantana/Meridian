@@ -65,7 +65,7 @@ const spy = page =>
       ring = e.ring;
     window.rung = [];
     e.ring = function (p, t, hit) {
-      rung.push({ p: p.tr.i + ':' + p.j, t, now: this.ctx.currentTime });
+      rung.push({ p: p.track.index + ':' + p.index, t, now: this.ctx.currentTime });
       return ring.call(this, p, t, hit);
     };
   });
@@ -129,7 +129,7 @@ test('interruption freezes the music and resumes without a burst', async t => {
     live: meridian.engine.live,
     label: play.ariaLabel,
     text: document.getElementById('status').textContent,
-    pos: meridian.engine.pos(meridian.tracks[0].ps[0]),
+    pos: meridian.engine.pos(meridian.tracks[0].planets[0]),
   }));
   assert.equal(at.live, false);
   assert.equal(at.label, 'Resume');
@@ -143,7 +143,7 @@ test('interruption freezes the music and resumes without a burst', async t => {
       fresh: rung.slice(n),
       live: meridian.engine.live,
       label: play.ariaLabel,
-      pos: meridian.engine.pos(meridian.tracks[0].ps[0]),
+      pos: meridian.engine.pos(meridian.tracks[0].planets[0]),
     }),
     at.n,
   );
@@ -247,8 +247,8 @@ test('output never exceeds full scale, even with every hit aligned', async t => 
       out = {};
     const render = async (name, song, volume = 0.6, seconds = 20) => {
       const tracks = song.parts.map((x, i) => {
-          const tr = { ...x, i };
-          tr.ps = x.notes.map((n, j) => ({ ...n, tr, j }));
+          const tr = { ...x, index: i };
+          tr.planets = x.notes.map((n, j) => ({ ...n, track: tr, index: j }));
           return tr;
         }),
         ctx = new OfflineAudioContext(2, seconds * 48000, 48000);
@@ -295,9 +295,9 @@ test('output never exceeds full scale, even with every hit aligned', async t => 
 test('presets restore documented levels; saved songs keep theirs', async t => {
   const p = await open(t);
   const levels = () =>
-    p.evaluate(() => meridian.tracks.map(x => [x.level, +x.slider.value, x.mute]));
+    p.evaluate(() => meridian.tracks.map(x => [x.level, +meridian.look(x).slider.value, x.mute]));
   await p.evaluate(() => {
-    const s = meridian.tracks[0].slider;
+    const s = meridian.look(meridian.tracks[0]).slider;
     s.value = 0;
     s.oninput();
   });
@@ -332,14 +332,14 @@ test('real V3 saves open, survive reload, and the working mix returns', async t 
   assert.deepEqual(
     await p.evaluate(() => [
       meridian.engine.clock.rate(meridian.tracks[0]),
-      meridian.tracks[2].ps[0].chance,
+      meridian.tracks[2].planets[0].chance,
       meridian.tracks[1].mute,
     ]),
     [79, 25, true],
   );
   await p.evaluate(() =>
     meridian.engine.edit(() => {
-      meridian.tracks[0].ps[0].n = 80;
+      meridian.tracks[0].planets[0].n = 80;
     }),
   );
   await p.reload();
@@ -347,8 +347,8 @@ test('real V3 saves open, survive reload, and the working mix returns', async t 
   assert.deepEqual(
     await p.evaluate(() => [
       document.getElementById('title').textContent,
-      meridian.tracks[0].ps[0].n,
-      meridian.tracks[2].ps[0].chance,
+      meridian.tracks[0].planets[0].n,
+      meridian.tracks[2].planets[0].chance,
       meridian.engine.status,
     ]),
     ['V3 edited', 80, 25, 'paused'],
@@ -392,7 +392,7 @@ test('an edited mix can be brought back after browsing presets', async t => {
   for (let i = 0; i < 4; i++) await p.click('#next');
   await p.click('#songs');
   await p.click('#undoSong');
-  assert.equal(await p.evaluate(() => meridian.tracks[0].ps[0].n), 81);
+  assert.equal(await p.evaluate(() => meridian.tracks[0].planets[0].n), 81);
 });
 test('songs can be renamed, deleted, backed up and restored', async t => {
   const p = await open(t, { storage: { [KEY]: fixture() } });
@@ -485,8 +485,13 @@ test('tap auditions without moving; drag keeps the finger offset', chromiumOnly,
   const look = () =>
     p.evaluate(() => {
       const b = backdrop.getBoundingClientRect(),
-        q = meridian.tracks[0].ps[4];
-      return { x: q.x + b.left, y: q.y + b.top, pos: q.pos, beats: meridian.engine.clock.beats };
+        q = meridian.tracks[0].planets[4];
+      return {
+        x: meridian.look(q).x + b.left,
+        y: meridian.look(q).y + b.top,
+        pos: q.pos,
+        beats: meridian.engine.clock.beats,
+      };
     });
   const a = await look();
   await touch('touchStart', [a.x + 10, a.y + 8]);
@@ -525,7 +530,7 @@ test('timing can be nudged from the keyboard', async t => {
   const p = await open(t);
   await p.evaluate(() => meridian.focusTrack(0));
   await p.click('#chanceBtn');
-  const at = () => p.evaluate(() => meridian.tracks[0].ps[0].pos),
+  const at = () => p.evaluate(() => meridian.tracks[0].planets[0].pos),
     a = await at();
   await p.focus('[aria-label="◂ Earlier, Planet 1 Marimba, by ¼ beat"]');
   await p.keyboard.press('Enter');
@@ -537,8 +542,8 @@ test('backdrop, orbits and touch share one layout', async t => {
   await wait(p, 200);
   const off = await p.evaluate(() => {
     const { x, y, R } = meridian.layout().places[0];
-    return meridian.tracks[1].ps.map((q, j) =>
-      Math.abs(Math.hypot(q.x - x, q.y - y) - R * (0.25 + 0.15 * j)),
+    return meridian.tracks[1].planets.map((q, j) =>
+      Math.abs(Math.hypot(meridian.look(q).x - x, meridian.look(q).y - y) - R * (0.25 + 0.15 * j)),
     );
   });
   assert.ok(Math.max(...off) < 1e-6);
@@ -615,7 +620,7 @@ test('planets move evenly when the audio clock advances in coarse steps', async 
           get: () => Math.floor(g.call(ctx) / 0.046) * 0.046,
         });
         setTimeout(() => {
-          const q = meridian.tracks[2].ps[0],
+          const q = meridian.look(meridian.tracks[2].planets[0]),
             out = [];
           let x = q.x,
             y = q.y;
@@ -694,7 +699,7 @@ test('planet volume changes the sound, applies to ringing notes and is saved', a
   });
   await wait(p, 200);
   const r = await p.evaluate(() => {
-    const q = meridian.tracks[0].ps[0];
+    const q = meridian.tracks[0].planets[0];
     return {
       level: q.level,
       gains: meridian.engine.notes.filter(n => n.p === q).map(n => n.out.gain.value),
@@ -707,14 +712,14 @@ test('planet volume changes the sound, applies to ringing notes and is saved', a
   await p.click('#chanceDialog form button');
   await p.evaluate(() => meridian.focusTrack(-1));
   await p.click('#next');
-  assert.equal(await p.evaluate(() => meridian.tracks[0].ps[0].level), 1);
+  assert.equal(await p.evaluate(() => meridian.tracks[0].planets[0].level), 1);
 });
 test('tempo buttons use musical ratios until set free, and matching lines them up', async t => {
   const p = await open(t),
     bpm = () =>
       p.evaluate(() => [
         meridian.engine.clock.rate(meridian.tracks[2]),
-        meridian.tracks[2].readout.dataset.unit,
+        meridian.look(meridian.tracks[2]).readout.dataset.unit,
       ]),
     up = '[aria-label="Increase Whirlpool BPM"]';
   await p.click('#play');
@@ -792,7 +797,7 @@ test('the galaxy turns with the tempo, stars follow notes, and the sky can be tu
     window.hits = [];
     s.hit = (q, kick) => {
       hit(q, kick);
-      hits.push([s.stars.find(x => x.p === q).lit, kick]);
+      hits.push([s.stars.find(x => x.planet === q).lit, kick]);
     };
   });
   await p.click('#play');
@@ -864,10 +869,13 @@ test('dial marks show where each note fell in the bar, and open galaxies light t
   await wait(p, 5200);
   const r = await p.evaluate(() => {
     const tr = meridian.tracks[2],
-      kick = tr.ps.find(q => q.voice === 7);
+      kick = tr.planets.find(q => q.voice === 7);
     return {
-      kicks: tr.marks.filter(m => m.color === kick.color).map(m => m.at),
-      all: meridian.tracks.flatMap(x => x.marks.map(m => (m.at * 8) % 1)),
+      kicks: meridian
+        .look(tr)
+        .marks.filter(m => m.color === meridian.look(kick).color)
+        .map(m => m.at),
+      all: meridian.tracks.flatMap(x => meridian.look(x).marks.map(m => (m.at * 8) % 1)),
     };
   });
   assert.ok(r.kicks.length >= 2);
@@ -882,7 +890,12 @@ test('dial marks show where each note fell in the bar, and open galaxies light t
     () => {
       const x = meridian.tracks[0];
       return (
-        x.rung.length && x.rung.every(k => x.ps.some(q => q.n % 12 === k.n && q.color === k.color))
+        meridian.look(x).lit.length &&
+        meridian
+          .look(x)
+          .lit.every(k =>
+            x.planets.some(q => q.n % 12 === k.n && meridian.look(q).color === k.color),
+          )
       );
     },
     null,
@@ -897,7 +910,7 @@ test('dial marks show where each note fell in the bar, and open galaxies light t
   await p.evaluate(() => meridian.focusTrack(-1));
   await p.click('#show');
   await wait(p, 2500);
-  assert.ok(await p.evaluate(() => meridian.tracks.some(x => x.marks.length)));
+  assert.ok(await p.evaluate(() => meridian.tracks.some(x => meridian.look(x).marks.length)));
   assert.deepEqual(p.problems, []);
 });
 test('inside a galaxy the arrows change the galaxy, and only the main page changes the song', async t => {
@@ -920,14 +933,16 @@ test('inside a galaxy the arrows change the galaxy, and only the main page chang
       }),
     ),
   );
-  const wide = await p.evaluate(() => meridian.tracks[0].slider.offsetWidth);
+  const wide = await p.evaluate(() => meridian.look(meridian.tracks[0]).slider.offsetWidth);
   await p.evaluate(() => meridian.focusTrack(0));
   assert.deepEqual(
     [await text('#song'), await text('#title'), ...(await sides())],
     ['Slow Bloom', 'Milky Way', 'Whirlpool', 'Andromeda'],
   );
   assert.ok(await p.isHidden('.chosen>button:first-child'));
-  assert.ok((await p.evaluate(() => meridian.tracks[0].slider.offsetWidth)) > wide * 1.3);
+  assert.ok(
+    (await p.evaluate(() => meridian.look(meridian.tracks[0]).slider.offsetWidth)) > wide * 1.3,
+  );
   for (const name of ['Andromeda', 'Whirlpool', 'Milky Way']) {
     await p.click('#next');
     assert.equal(await text('#title'), name);
@@ -1185,7 +1200,7 @@ test('a pause is silent at once, and the orbits glide to rest over three seconds
     p.evaluate(() => {
       const e = meridian.engine,
         t = e.now(),
-        q = meridian.tracks[2].ps[0];
+        q = meridian.tracks[2].planets[0];
       return {
         t,
         wall: performance.now(),
@@ -1225,7 +1240,8 @@ test('a pause is silent at once, and the orbits glide to rest over three seconds
     e.sync = function () {
       const was = this.live;
       s.call(this);
-      if (!was && this.live) window.at = this.clock.at(meridian.tracks[2].ps[0], this.clock.t0);
+      if (!was && this.live)
+        window.at = this.clock.at(meridian.tracks[2].planets[0], this.clock.t0);
     };
   });
   await p.click('#play');
@@ -1354,7 +1370,7 @@ test('descriptions live in the song info only', async t => {
 });
 test('the key follows the galaxies and the whole song can move and return', async t => {
   const p = await open(t),
-    notes = () => p.evaluate(() => meridian.tracks.flatMap(tr => tr.ps.map(q => q.n)).join()),
+    notes = () => p.evaluate(() => meridian.tracks.flatMap(tr => tr.planets.map(q => q.n)).join()),
     key = () => p.textContent('#keyInfo'),
     first = await notes();
   assert.equal(await key(), 'D major');
@@ -1389,7 +1405,7 @@ test('the key follows the galaxies and the whole song can move and return', asyn
 });
 test('octave buttons and patterns change what is played, and are saved', async t => {
   const p = await open(t),
-    notes = () => p.evaluate(() => meridian.tracks[0].ps.map(q => q.n));
+    notes = () => p.evaluate(() => meridian.tracks[0].planets.map(q => q.n));
   await p.evaluate(() => meridian.focusTrack(0));
   const a = await notes();
   await p.click('#mix');
@@ -1419,7 +1435,7 @@ test('octave buttons and patterns change what is played, and are saved', async t
       ring = e.ring;
     window.shifts = [];
     e.ring = function (q, t, h, s) {
-      if (q.tr.i === 0 && q.j === 0) shifts.push(s);
+      if (q.track.index === 0 && q.index === 0) shifts.push(s);
       return ring.call(this, q, t, h, s);
     };
   });
@@ -1435,7 +1451,7 @@ test('octave buttons and patterns change what is played, and are saved', async t
 });
 test('the starting octave is remembered and patterns are visible', async t => {
   const p = await open(t),
-    notes = () => p.evaluate(() => meridian.tracks[0].ps.map(q => q.n)),
+    notes = () => p.evaluate(() => meridian.tracks[0].planets.map(q => q.n)),
     a = await notes();
   await p.evaluate(() => meridian.focusTrack(0));
   await p.click('#mix');
@@ -1458,9 +1474,13 @@ test('the starting octave is remembered and patterns are visible', async t => {
   await p.selectOption('#octave', '1');
   await p.click('#mixer form button');
   await p.click('#play');
-  await p.waitForFunction(() => meridian.tracks[0].ps[0].heard === 1, null, { timeout: 9000 });
+  await p.waitForFunction(() => meridian.look(meridian.tracks[0].planets[0]).heard === 1, null, {
+    timeout: 9000,
+  });
   assert.equal(await p.textContent('#voices button'), 'F♯6▴');
-  await p.waitForFunction(() => meridian.tracks[0].ps[0].heard === 0, null, { timeout: 9000 });
+  await p.waitForFunction(() => meridian.look(meridian.tracks[0].planets[0]).heard === 0, null, {
+    timeout: 9000,
+  });
   assert.equal(await p.textContent('#voices button'), 'F♯5');
   assert.deepEqual(p.problems, []);
 });
@@ -1723,10 +1743,15 @@ test('an open galaxy does not collect note names for the others', async t => {
     meridian.focusTrack(0);
     window.most = 0;
     setInterval(() => {
-      most = Math.max(most, meridian.tracks[1].rung.length + meridian.tracks[2].rung.length);
+      most = Math.max(
+        most,
+        meridian.look(meridian.tracks[1]).lit.length + meridian.look(meridian.tracks[2]).lit.length,
+      );
     }, 50);
   });
-  await p.waitForFunction(() => meridian.tracks[0].rung.length, null, { timeout: 9000 });
+  await p.waitForFunction(() => meridian.look(meridian.tracks[0]).lit.length, null, {
+    timeout: 9000,
+  });
   await wait(p, 5000);
   assert.equal(await p.evaluate(() => most), 0);
   assert.deepEqual(p.problems, []);
@@ -1884,7 +1909,8 @@ test('a real update installs, and one cut short leaves the old version working',
   const context = await browser.newContext();
   t.after(() => context.close());
   const p = await context.newPage(),
-    caches = () => p.evaluate(() => window.caches.keys());
+    caches = () => p.evaluate(() => window.caches.keys()),
+    started = () => p.waitForFunction(() => window.meridian);
   await p.goto(url);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('#songs');
@@ -1902,21 +1928,19 @@ test('a real update installs, and one cut short leaves the old version working',
   await wait(p, 1500);
   await context.setOffline(true);
   await p.reload();
-  await wait(p, 300);
+  await started();
   assert.equal(await p.evaluate(() => window.updated), undefined);
   assert.equal(await p.textContent('#title'), 'Kept');
   assert.ok((await caches()).includes(first));
   await context.setOffline(false);
   version = 2;
   await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-  await p.waitForFunction(
-    () => window.caches.keys().then(k => k.length === 1 && k[0] === 'meridian-next-2'),
-    null,
-    { timeout: 10000 },
-  );
+  // The old copies go only once the new version is complete.
+  for (let i = 0; i < 100 && (await caches()).join() !== 'meridian-next-2'; i++) await wait(p, 100);
+  assert.deepEqual(await caches(), ['meridian-next-2']);
   await context.setOffline(true);
   await p.reload();
-  await wait(p, 300);
+  await started();
   assert.equal(await p.evaluate(() => window.updated), true);
   assert.equal(await p.evaluate(() => meridian.library.list()[0].song.title), 'Kept');
   await p.click('#play');

@@ -1,5 +1,6 @@
 // A few words for every song. Each title Meridian can invent has its own scene, and each
 // galaxy's line starts from the sounds it is really playing.
+import { heardPlanets } from './core.js';
 import { instruments, isDrum, preset, PRESETS } from './songs.js';
 const nouns = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'];
 export const scenes = {
@@ -601,7 +602,6 @@ const turns = {
 const hash = text =>
     [...text].reduce((n, c) => Math.imul(n ^ c.codePointAt(0), 16777619), 2166136261) >>> 0,
   pick = (list, n) => list[n % list.length];
-const heard = tr => (tr.mute || !tr.level ? [] : tr.ps.filter(p => p.on && p.chance && p.level));
 const voices = notes => notes.map(p => p.voice).join(),
   own = Object.fromEntries(
     Array.from({ length: PRESETS }, (_, i) => {
@@ -636,23 +636,24 @@ export function scene(tale, home) {
     Math.floor(n / 7),
   );
 }
-export function piece(tale, i, tr, home) {
-  const ps = heard(tr);
-  if (!ps.length)
-    return tr.mute || !tr.level
+export function piece(tale, i, track, home) {
+  const heard = heardPlanets(track);
+  if (!heard.length)
+    return track.mute || !track.level
       ? 'Muted. It’s biding its time.'
       : 'Silent. Even planets take a day off.';
   // Galaxies step through each list together, so a song never repeats a line.
   const born = home ? tale + home.root + home.scale : tale,
     at = (list, use) => pick(list, (hash(use + born) % 9973) + i),
     weight = {};
-  for (const p of ps) weight[p.voice] = (weight[p.voice] ?? 0) + p.chance / p.period;
+  for (const p of heard) weight[p.voice] = (weight[p.voice] ?? 0) + p.chance / p.period;
   const order = Object.keys(weight)
       .map(Number)
       .sort((a, b) => weight[b] - weight[a]),
     tuned = order.filter(v => !isDrum(v)),
     said = [];
-  if (own[tale]?.[i] === voices(tr.ps) && ps.length === 6) said.push(written[tale][i + 1]);
+  if (own[tale]?.[i] === voices(track.planets) && heard.length === 6)
+    said.push(written[tale][i + 1]);
   else if (tuned.length) {
     said.push(at(leads[tuned[0]], 'lead'));
     const next = order.find(v => v !== tuned[0]);
@@ -665,11 +666,11 @@ export function piece(tale, i, tr, home) {
       ),
     );
   const extra =
-    tr.arp !== '0'
+    track.arp !== '0'
       ? turns.arp
-      : tr.octave
+      : track.octave
         ? turns.octave
-        : tuned.length && ps.some(p => p.chance < 100)
+        : tuned.length && heard.some(p => p.chance < 100)
           ? turns.chance
           : null;
   if (extra) said.push(at(extra, 'turn'));

@@ -5,7 +5,7 @@ import { shouldPlay, chancePatterns } from '../core.js';
 for (const [i, name] of ['Milky Way', 'Andromeda', 'Whirlpool'].entries()) {
   test(name + ' respects hit chance without moving the orbit', () => {
     for (const chance of [0, 1, 35, 50, 99, 100]) {
-      const p = { on: true, tr: { i, mute: false }, chance, phase: 0.25, period: 4 };
+      const p = { on: true, track: { i, mute: false }, chance, phase: 0.25, period: 4 };
       let hits = 0;
       for (let k = 0; k < 100; k++) if (shouldPlay(p, () => (k + 0.5) / 100)) hits++;
       assert.equal(hits, chance);
@@ -17,7 +17,7 @@ for (const [i, name] of ['Milky Way', 'Andromeda', 'Whirlpool'].entries()) {
         false,
       );
       p.on = true;
-      p.tr.mute = true;
+      p.track.mute = true;
       assert.equal(
         shouldPlay(p, () => 0),
         false,

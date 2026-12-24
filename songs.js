@@ -44,6 +44,7 @@ export const drumLabels = {
   24: 'Ride',
 };
 export const isDrum = id => Object.hasOwn(drumLabels, id);
+export const isPitched = p => !isDrum(p.voice);
 export const lowVoices = [5, 18, 19];
 const scores = [
   [

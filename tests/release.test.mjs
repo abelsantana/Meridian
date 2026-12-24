@@ -16,13 +16,22 @@ test('the offline copy is complete and its build id is current', () => {
   assert.equal(current, id, 'run `npm run stamp`');
   const links = [...read('index.html').matchAll(/(?:src|href)=([\w./]+\.\w+)/g)].map(m => m[1]);
   for (const file of [...links, ...scripts.flatMap(imports)]) assert.ok(files.includes(file), file);
-  const present = readdirSync('.').filter(f => f.endsWith('.js') && f !== 'sw.js');
+  const modules = ['.', 'ui'].flatMap(dir => readdirSync(dir).map(f => posix.join(dir, f)));
+  const present = modules.filter(f => f.endsWith('.js') && f !== 'sw.js');
   for (const file of present) assert.ok(files.includes(file), file + ' is not in the offline copy');
 });
 test('no runtime dependencies or outside requests', () => {
   assert.equal(JSON.parse(read('package.json')).dependencies, undefined);
   for (const file of [...code, 'sw.js'])
     assert.doesNotMatch(read(file).replaceAll('http://www.w3.org', ''), /https?:\/\//, file);
+});
+test('every module is fetched at once', () => {
+  const page = read('index.html');
+  for (const file of scripts)
+    assert.ok(
+      file === 'app.js' || page.includes('<link rel=modulepreload href=' + file + '>'),
+      file,
+    );
 });
 test('modules never import in a circle', () => {
   const visit = (file, path) => {

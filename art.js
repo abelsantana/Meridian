@@ -1,5 +1,7 @@
 // The painted galaxies behind the music. The graphics chip paints each one once, pixel by
 // pixel, and the picture is then reused, so showing it costs almost nothing.
+import { seeded } from './core.js';
+
 const tau = 2 * Math.PI,
   SIZE = 1000,
   FINE = devicePixelRatio > 1.5 ? 1800 : 1200;
@@ -36,8 +38,7 @@ function paintSimple(kind) {
     g = k.getContext('2d'),
     mid = SIZE / 2;
   k.width = k.height = SIZE;
-  let seed = kind === 'all' ? 71 : 97 + kind * 31;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+  const rnd = seeded(kind === 'all' ? 71 : 97 + kind * 31),
     bell = () => rnd() + rnd() + rnd() - 1.5;
   const puff = (x, y, r, color, alpha) => {
     const f = g.createRadialGradient(x, y, 0, x, y, r);
@@ -235,8 +236,7 @@ export function paintPlanet(j, color, r = 34) {
     g = k.getContext('2d'),
     m = (BODY * r) / 2;
   k.width = k.height = BODY * r;
-  let seed = 11 + j * 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rnd = seeded(11 + j * 7);
   const spot = (x, y, w, h, fill, turn = 0) => {
     g.fillStyle = fill;
     g.beginPath();

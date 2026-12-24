@@ -59,23 +59,37 @@ Background playback depends on the browser. In a first test on a real iPhone, mu
 
 No build step and no runtime dependencies.
 
-| File | Holds |
+| Files | Hold |
 | --- | --- |
 | `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
 | `songs.js` | Presets, generation, the song format, checks and the saved library |
-| `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
-| `sky.js` | The turning galaxy, stars and comets, and how they follow the music |
 | `words.js` | Descriptions of songs and galaxies |
-| `art.js` | The painted galaxies and planets |
-| `app.js` | Controls, drawing, touch, storage and phone integration |
+| `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
+| `art.js`, `sky.js` | The painted galaxies and planets, and the moving galaxy, stars and comets |
+| `app.js` | Starts everything in `ui/` |
+| `index.html`, `style.css` | The page and its styles |
 | `sw.js` | The offline copy |
+
+The interface is one module for each job. Imports run one way, from the last row to the first, and a test keeps it so.
+
+| In `ui/` | Hold |
+| --- | --- |
+| `dom.js`, `storage.js`, `status.js`, `pens.js` | Small helpers |
+| `session.js` | The open song and the engine, with nothing about how they look |
+| `looks.js` | Colors, buttons and drawings for each galaxy and planet, found with `look()` |
+| `layout.js`, `background.js`, `backdrop.js`, `orbits.js`, `stage.js` | Drawing. `stage.js` runs the frames |
+| `readouts.js`, `names.js`, `songlist.js`, `key.js`, `working.js` | What is shown and kept about the open song |
+| `editing.js`, `focus.js`, `rack.js`, `arrangement.js`, `browse.js` | Changing notes, galaxies and songs |
+| `harmonies.js`, `octaves.js`, `celestials.js`, `songinfo.js`, `songsheet.js`, `help.js` | One module for each page |
+| `visualizer.js`, `player.js`, `touch.js` | The visualizer, playback and gestures |
 
 Keep instrument IDs stable for existing saves. Notes are scheduled 0.3 seconds ahead on the audio clock, or 6 seconds when the page is hidden. Drawing never decides when a note sounds.
 
 ```sh
 npm test              # Node 22 or newer, nothing to install
 npm install && npx playwright install chromium
-npm run test:browser
+npm run test:browser  # BROWSER=webkit uses Safari's engine
+npm run format        # keeps the code in one style
 npm run stamp         # after changing any app file, before committing
 ```
 

@@ -23,7 +23,7 @@ test('loop length matches exact fractions for independent tempos', () => {
     }
     // Independent check: the loop is the smallest time in which every orbit count is whole.
     const beats = loopBeats(tracks),
-      turns = tracks.flatMap(tr => tr.ps.map(p => (beats * tr.num) / (tr.den * p.period)));
+      turns = tracks.flatMap(tr => tr.planets.map(p => (beats * tr.num) / (tr.den * p.period)));
     for (const x of turns) assert.ok(Math.abs(x - Math.round(x)) < 1e-6 * Math.max(1, x));
     assert.equal(turns.map(x => BigInt(Math.round(x))).reduce(gcd), 1n);
   }
@@ -83,7 +83,8 @@ test('irregular wake-ups inside the look-ahead change nothing', () => {
       out = [];
     for (let now = 0, k = 0; now < 60; now += gaps[k++ % gaps.length])
       for (const h of t.crossings(now, now + 0.3, () => 0.5))
-        if (h.t < 59) out.push(h.p.tr.i + ':' + h.p.j + ':' + h.i + ':' + h.t.toFixed(6));
+        if (h.t < 59)
+          out.push(h.p.track.index + ':' + h.p.index + ':' + h.i + ':' + h.t.toFixed(6));
     return out.sort();
   };
   assert.deepEqual(run([0.05]), run([0.016, 0.29, 0.002, 0.21, 0.1]));
@@ -102,7 +103,7 @@ test('each crossing is decided once, even when edits replan it', () => {
     dice = new Map();
   for (let now = 0; now < 40; now += 0.05) {
     for (const h of t.crossings(now, now + 0.3, random)) {
-      const key = h.p.tr.i + ':' + h.p.j + ':' + h.i;
+      const key = h.p.track.index + ':' + h.p.index + ':' + h.i;
       if (dice.has(key)) assert.equal(dice.get(key), h.r);
       dice.set(key, h.r);
     }
@@ -134,7 +135,7 @@ test('edits never repeat or lose a hit', () => {
 });
 test('positions are continuous through tempo changes, pause and resume', () => {
   const { t, tracks } = start(),
-    p = tracks[0].ps[2];
+    p = tracks[0].planets[2];
   t.crossings(0, 0.3);
   const before = t.at(p, 10);
   t.resync(10);
@@ -185,7 +186,7 @@ test('at double speed every second hit lands with the ensemble', () => {
   t.crossings(0, 0.3);
   t.resync(7.123);
   while (tracks[2].num / tracks[2].den < 2) t.match(tracks[2], 1);
-  const kick = tracks[2].ps[1],
+  const kick = tracks[2].planets[1],
     hits = t
       .crossings(7.123, 40)
       .filter(h => h.p === kick)

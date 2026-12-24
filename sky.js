@@ -32,7 +32,7 @@ const style = (e, k, v) => {
   if (was[k] !== v) e.style[k] = was[k] = v;
 };
 
-// `calm()` is true when the device asks for less motion: the galaxy holds still and no comets fly.
+// Each of `planets` pairs a planet with the color of its star. `calm()` is true when the device asks for less motion: the galaxy holds still and no comets fly.
 export function makeSky(far, near, planets, calm = () => false) {
   const size = { W: 1, H: 1, top: 0, bottom: 1 };
   let last = null,
@@ -48,20 +48,20 @@ export function makeSky(far, near, planets, calm = () => false) {
     layer.append(e);
     return e;
   };
-  const stars = planets.map(p => ({
-    p,
+  const stars = planets.map(({ planet, color }) => ({
+    planet,
     lit: 0,
     x: 0,
     y: 0,
     e: put(
       far,
       paint(34, 34, g => {
-        halo(g, 0, 0, 9, 9, [0, '#fff'], [0.18, p.color + 'cc'], [1, p.color + '00']);
+        halo(g, 0, 0, 9, 9, [0, '#fff'], [0.18, color + 'cc'], [1, color + '00']);
         for (const [a, b] of [
           [15, 0.8],
           [0.8, 15],
         ])
-          halo(g, 0, 0, a, b, [0, '#fff'], [1, p.color + '00']);
+          halo(g, 0, 0, a, b, [0, '#fff'], [1, color + '00']);
       }),
     ),
   }));
@@ -151,7 +151,7 @@ export function makeSky(far, near, planets, calm = () => false) {
     },
     // A planet played.
     hit(p, kick) {
-      stars.find(s => s.p === p).lit = 1;
+      stars.find(s => s.planet === p).lit = 1;
       if (kick) glow = 1;
     },
     // `beat` counts beats of the song, and `ms` is the time since the last frame.

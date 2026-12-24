@@ -68,8 +68,8 @@ test('other scales and outside roots use the nearest scale tones above', () => {
   );
 });
 test('arpeggio order and octave closure', () => {
-  const tr = { root: 0, scale: 'Major' },
-    run = arp => m.arpeggio(60, { ...tr, arp });
+  const track = { root: 0, scale: 'Major' },
+    run = arp => m.arpeggio(60, { ...track, arp });
   assert.deepEqual(run('0'), [0]);
   assert.deepEqual(run('1'), [0, 4, 7, 12]);
   assert.deepEqual(run('2'), [12, 7, 4, 0]);
@@ -162,9 +162,9 @@ test('presets keep their V3 notes, orbits and sounds', () => {
   assert.equal(instruments.length, 27);
 });
 test('octave patterns move by whole octaves and stay in range', () => {
-  const p = { n: 60, tr: { octave: 0 } },
+  const p = { n: 60, track: { octave: 0 } },
     run = (o, n = 60) => {
-      p.tr.octave = o;
+      p.track.octave = o;
       p.n = n;
       return [0, 1, 2, 3, 4].map(i => m.octaveShift(p, i, 0.5) / 12);
     };
@@ -174,7 +174,7 @@ test('octave patterns move by whole octaves and stay in range', () => {
   assert.deepEqual(run(3), [0, 1, 0, -1, 0]);
   assert.deepEqual(run(2, 80), [0, 1, 0, 1, 0], 'a jump past C7 is skipped');
   assert.deepEqual(run(3, 26), [0, 1, 0, 0, 0]);
-  p.tr.octave = 4;
+  p.track.octave = 4;
   p.n = 60;
   const random = seeded(3),
     seen = {};
@@ -208,7 +208,7 @@ test('octave arrows fade from 6 to 11 on the clock face', () => {
   for (const h of [11, 11.5, 11.99]) assert.ok(at(h) < 1e-9);
 });
 test('every song has its own words, and they match what is playing', () => {
-  const build = s => s.parts.map(t => ({ ...t, ps: t.notes })),
+  const build = s => s.parts.map(t => ({ ...t, planets: t.notes })),
     all = Object.values(scenes).flat();
   assert.equal(all.length, 100);
   assert.equal(new Set(all).size, 100);
@@ -218,8 +218,14 @@ test('every song has its own words, and they match what is playing', () => {
   assert.match(scene('Slow Bloom', s.home), /garden/);
   assert.match(say(melody), /Marimba and vibraphone trade petals/);
   assert.match(say(drums, 2), /kick drum/);
-  assert.doesNotMatch(say({ ...melody, ps: melody.ps.map(p => ({ ...p, voice: 15 })) }), /arimba/);
-  assert.match(say({ ...melody, ps: melody.ps.map(p => ({ ...p, voice: 15 })) }), /harp/i);
+  assert.doesNotMatch(
+    say({ ...melody, planets: melody.planets.map(p => ({ ...p, voice: 15 })) }),
+    /arimba/,
+  );
+  assert.match(
+    say({ ...melody, planets: melody.planets.map(p => ({ ...p, voice: 15 })) }),
+    /harp/i,
+  );
   assert.match(say({ ...melody, mute: true }), /^Muted/);
   assert.notEqual(say({ ...melody, arp: '1' }), say(melody));
   const called =
@@ -243,7 +249,7 @@ test('every song has its own words, and they match what is playing', () => {
       ])
         if (text.toLowerCase().includes(word))
           assert.ok(
-            tr.ps.some(p => p.voice === v),
+            tr.planets.some(p => p.voice === v),
             text,
           );
     });

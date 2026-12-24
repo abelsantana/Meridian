@@ -3,9 +3,9 @@ export function seeded(seed = 1) {
 }
 export function toTracks(song) {
   return song.parts.map((part, i) => {
-    const tr = { ...part, i };
-    tr.ps = part.notes.map((n, j) => ({ ...n, tr, j }));
-    return tr;
+    const track = { ...part, index: i };
+    track.planets = part.notes.map((n, j) => ({ ...n, track, index: j }));
+    return track;
   });
 }
 export class Store {

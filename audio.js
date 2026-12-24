@@ -236,6 +236,8 @@ function ticker(fn) {
 
 // How long the audio clock is watched before its speed is judged, in ms.
 const MEASURE = 5000;
+// The echo behind every pitched note: seconds, share fed back, and Hz.
+const ECHO = { delay: 0.39, feedback: 0.29, cutoff: 1450 };
 // Seconds the orbits take to come to rest after a pause.
 export const COAST = 3;
 export class Engine {
@@ -253,6 +255,8 @@ export class Engine {
       live: false,
       broken: false,
       coast: null,
+      // Each galaxy's volume and echo, while audio is open.
+      channels: new Map(),
       notes: [],
       hits: [],
       log: [],
@@ -299,19 +303,20 @@ export class Engine {
       this.player = new Audio();
       this.player.srcObject = sink.stream;
     } else out.connect(ctx.destination);
-    for (const tr of this.tracks) {
-      tr.bus = ctx.createGain();
-      tr.bus.gain.value = tr.mute ? 0 : tr.level;
-      tr.bus.connect(this.master);
-      const echo = (tr.delay = ctx.createDelay()),
+    for (const track of this.tracks) {
+      const bus = ctx.createGain(),
+        echo = ctx.createDelay(),
         back = ctx.createGain(),
         filter = ctx.createBiquadFilter();
-      echo.delayTime.value = 0.39;
-      back.gain.value = 0.29;
-      filter.frequency.value = 1450;
+      bus.gain.value = track.mute ? 0 : track.level;
+      bus.connect(this.master);
+      echo.delayTime.value = ECHO.delay;
+      back.gain.value = ECHO.feedback;
+      filter.frequency.value = ECHO.cutoff;
       echo.connect(filter).connect(back);
       back.connect(echo);
-      back.connect(tr.bus);
+      back.connect(bus);
+      this.channels.set(track, { bus, echo });
     }
     this.noise = ctx.createBuffer(1, 2 * ctx.sampleRate, ctx.sampleRate);
     const data = this.noise.getChannelData(0);
@@ -468,7 +473,7 @@ export class Engine {
   }
   schedule(now, until) {
     for (const h of this.clock.crossings(now, until, this.random))
-      if (shouldPlay(h.p, () => h.r) && h.p.tr.level > 0 && h.p.level > 0) {
+      if (shouldPlay(h.p, () => h.r) && h.p.track.level > 0 && h.p.level > 0) {
         h.shift = octaveShift(h.p, h.i, h.r);
         this.ring(h.p, h.t, h.t, h.shift);
         this.hits.push(h);
@@ -511,8 +516,11 @@ export class Engine {
       return false;
     });
   }
-  setLevel(tr) {
-    if (this.ctx) tr.bus.gain.setTargetAtTime(tr.mute ? 0 : tr.level, this.ctx.currentTime, 0.01);
+  setLevel(track) {
+    if (this.ctx)
+      this.channels
+        .get(track)
+        .bus.gain.setTargetAtTime(track.mute ? 0 : track.level, this.ctx.currentTime, 0.01);
   }
   // Changes a planet's volume, including notes already sounding.
   setPlanet(p, v) {
@@ -533,17 +541,18 @@ export class Engine {
 
   ring(p, t, hit = t, shift = 0) {
     const drum = isDrum(p.voice),
-      steps = drum ? [0] : arpeggio(p.n, p.tr),
-      gap = 15 / this.clock.rate(p.tr);
+      steps = drum ? [0] : arpeggio(p.n, p.track),
+      gap = 15 / this.clock.rate(p.track),
+      { bus, echo } = this.channels.get(p.track);
     steps.forEach((step, i) => {
       const start = t + i * gap,
         out = this.ctx.createGain(),
         n = { p, hit, start, end: start, out, sources: [] };
       out.gain.value = p.level;
-      out.connect(p.tr.bus);
+      out.connect(bus);
       if (drum) this.drum(n, p, start);
       else {
-        if (!lowVoices.includes(p.voice)) out.connect(p.tr.delay);
+        if (!lowVoices.includes(p.voice)) out.connect(echo);
         this.tone(n, p.voice, frequency(p.n + shift + step), start, steps.length > 1 ? 0.56 : 1);
       }
       this.notes.push(n);

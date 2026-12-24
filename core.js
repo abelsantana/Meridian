@@ -13,6 +13,8 @@ export const scales = {
   Chromatic: Array.from({ length: 12 }, (_, i) => i),
 };
 const mod = (n, m) => ((n % m) + m) % m;
+// Random numbers from 0 to 1 that repeat for the same seed.
+export const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const frac = x => mod(x, 1),
   wrap = mod;
 export const frequency = n => 440 * 2 ** ((n - 69) / 12);
@@ -86,12 +88,12 @@ export function triad(n, { root, scale }) {
     return j;
   });
 }
-export function arpeggio(n, tr) {
-  if (tr.arp === '0') return [0];
-  const [third, fifth] = triad(n, tr);
-  return tr.arp === '1'
+export function arpeggio(n, track) {
+  if (track.arp === '0') return [0];
+  const [third, fifth] = triad(n, track);
+  return track.arp === '1'
     ? [0, third, fifth, 12]
-    : tr.arp === '2'
+    : track.arp === '2'
       ? [12, fifth, third, 0]
       : [0, third, fifth, third];
 }
@@ -109,7 +111,7 @@ export const octaves = [
   ['Random', null],
 ];
 export function octaveShift(p, i, dice) {
-  const pattern = octaves[p.tr.octave][1],
+  const pattern = octaves[p.track.octave][1],
     pick = frac(dice * 1013.7);
   const by =
     12 * (pattern ? pattern[mod(i, pattern.length)] : pick < 0.5 ? 0 : pick < 0.75 ? 1 : -1);
@@ -141,8 +143,12 @@ export function compareNotes(notes, home) {
   return { outside, count: unique.length, shared: unique.length - outside.length };
 }
 
+// The planets of a galaxy that can sound.
+export const heardPlanets = track =>
+  track.mute || !track.level ? [] : track.planets.filter(p => p.on && p.chance && p.level);
+
 export function shouldPlay(p, random = Math.random) {
-  if (!p.on || p.tr.mute) return false;
+  if (!p.on || p.track.mute) return false;
   if (p.chance === 100) return true;
   return p.chance > 0 && random() * 100 < p.chance;
 }
@@ -175,17 +181,17 @@ export const ratios = [
   [3, 1, '3×'],
   [4, 1, '4×'],
 ];
-export const ratioOf = tr => ratios.find(([n, d]) => n * tr.den === d * tr.num);
+export const ratioOf = track => ratios.find(([n, d]) => n * track.den === d * track.num);
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 // Ensemble beats until every orbit repeats: lcm of numerators over gcd of denominators.
 export function loopBeats(tracks) {
   let top = 1n,
     bottom = 0n;
-  for (const tr of tracks)
-    for (const p of tr.ps) {
-      const n = BigInt(p.period * tr.den),
-        d = BigInt(tr.num),
+  for (const track of tracks)
+    for (const p of track.planets) {
+      const n = BigInt(p.period * track.den),
+        d = BigInt(track.num),
         g = gcd(n, d);
       top = (top / gcd(top, n / g)) * (n / g);
       bottom = gcd(bottom, d / g);
@@ -209,13 +215,13 @@ export class Transport {
     });
   }
   get planets() {
-    return this.tracks.flatMap(tr => tr.ps);
+    return this.tracks.flatMap(track => track.planets);
   }
-  rate(tr) {
-    return (this.bpm * tr.num) / tr.den;
+  rate(track) {
+    return (this.bpm * track.num) / track.den;
   }
   speed(p) {
-    return this.rate(p.tr) / (60 * p.period);
+    return this.rate(p.track) / (60 * p.period);
   }
   at(p, t) {
     return p.held ? p.pos : p.pos + Math.max(0, t - this.t0) * this.speed(p);
@@ -251,7 +257,7 @@ export class Transport {
   resync(t) {
     const dt = Math.max(0, t - this.t0) / 60;
     this.total += dt * this.bpm;
-    for (const tr of this.tracks) tr.beat += dt * this.rate(tr);
+    for (const track of this.tracks) track.beat += dt * this.rate(track);
     this.beats = (this.beats + (Math.max(0, t - this.t0) * this.bpm) / 60) % this.cycle;
     for (const p of this.planets) {
       p.pos = this.at(p, t);
@@ -302,14 +308,14 @@ export class Transport {
     return found;
   }
   // Sets a galaxy to a ratio of the ensemble and moves it, as a whole, to the matching
-  // place in a four-beat bar. `total` and `tr.beat` count beats since the song began.
-  align(tr, num, den) {
-    tr.num = num;
-    tr.den = den;
-    const shift = mod((this.total * num) / den - tr.beat + 2, 4) - 2;
-    tr.beat += shift;
+  // place in a four-beat bar. `total` and `track.beat` count beats since the song began.
+  align(track, num, den) {
+    track.num = num;
+    track.den = den;
+    const shift = mod((this.total * num) / den - track.beat + 2, 4) - 2;
+    track.beat += shift;
     if (Math.abs(shift) > 1e-9)
-      for (const p of tr.ps) {
+      for (const p of track.planets) {
         p.pos += shift / p.period;
         p.done = Math.max(p.done, Math.floor(p.pos + 1e-9));
         p.next = p.done + 1;
@@ -318,21 +324,21 @@ export class Transport {
       }
   }
   // The next ratio up or down. Same return values as step().
-  match(tr, delta) {
-    const now = tr.num / tr.den,
+  match(track, delta) {
+    const now = track.num / track.den,
       list = delta > 0 ? ratios : [...ratios].reverse();
     const next = list.find(([n, d]) => (n / d - now) * delta > 1e-9);
     if (!next || (this.bpm * next[0]) / next[1] < 10 || (this.bpm * next[0]) / next[1] > 320)
-      return [tr];
-    this.align(tr, next[0], next[1]);
+      return [track];
+    this.align(track, next[0], next[1]);
     this.newLoop();
     return null;
   }
   // Brings every galaxy to a shared beat, using the nearest plain halving or doubling
   // for tempos that are not already a listed ratio.
   matchAll() {
-    for (const tr of this.tracks) {
-      const now = Math.log2(tr.num / tr.den),
+    for (const track of this.tracks) {
+      const now = Math.log2(track.num / track.den),
         near = [
           [1, 4],
           [1, 2],
@@ -345,20 +351,20 @@ export class Transport {
             (a, b) =>
               Math.abs(Math.log2(a[0] / a[1]) - now) - Math.abs(Math.log2(b[0] / b[1]) - now),
           )[0];
-      const [n, d] = ratioOf(tr) ?? near;
-      this.align(tr, n, d);
+      const [n, d] = ratioOf(track) ?? near;
+      this.align(track, n, d);
     }
     this.newLoop();
   }
   // One BPM up or down for a galaxy, or the whole ensemble in proportion.
   // Returns the galaxies that prevent the change, or null when it was made.
-  step(tr, delta) {
-    if (tr) {
-      const shown = Math.round(this.rate(tr) * 10) / 10,
+  step(track, delta) {
+    if (track) {
+      const shown = Math.round(this.rate(track) * 10) / 10,
         next = delta > 0 ? Math.floor(shown) + 1 : Math.ceil(shown) - 1;
-      if (next < 10 || next > 320) return [tr];
-      tr.num = next;
-      tr.den = this.bpm;
+      if (next < 10 || next > 320) return [track];
+      track.num = next;
+      track.den = this.bpm;
       this.newLoop();
       return null;
     }
