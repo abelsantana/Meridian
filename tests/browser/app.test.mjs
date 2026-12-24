@@ -97,7 +97,7 @@ test('presets restore documented levels; saved songs keep theirs',async t=>{
  const p=await open(t);const levels=()=>p.evaluate(()=>meridian.tracks.map(x=>[x.level,+x.slider.value,x.mute]));
  await p.evaluate(()=>{const s=meridian.tracks[0].slider;s.value=0;s.oninput()});await p.click('[aria-label="Mute Andromeda"]');
  await p.click('#songs');await p.fill('#songName','Quiet');await p.click('#saveSong');await p.click('#songSheet form button');
- const defaults=[[.78,78,false],[.6,60,false],[.54,54,false]];
+ const defaults=[[.36,36,false],[.72,72,false],[.95,95,false]];
  await p.click('#next');assert.deepEqual(await levels(),defaults);
  await p.click('#songs');await p.click('[aria-label="Play Quiet"]');const mine=await levels();assert.deepEqual(mine[0],[0,0,false]);assert.equal(mine[1][2],true);
  await p.click('#next');await p.click('#prev');assert.deepEqual(await levels(),defaults)
@@ -326,6 +326,18 @@ test('a pause is silent at once, and the orbits glide to rest over three seconds
  // Playing again, editing or changing songs part way through is fine too.
  await p.click('#play');await wait(p,500);const mid=(await look()).pos;await p.evaluate(()=>meridian.focusTrack(2));await p.click('#voices button');await wait(p,100);assert.ok((await look()).pos>=mid);
  await p.click('#play');await wait(p,400);assert.equal((await look()).status,'playing');await p.click('#play');await wait(p,200);await p.evaluate(()=>meridian.change(meridian.book.preset(1),1));const fresh=(await look()).pos;await wait(p,500);assert.equal((await look()).pos,fresh);assert.deepEqual(p.problems,[])
+});
+test('held sideways, the visualizer puts the wordmark diagonally opposite the song name',async t=>{
+ for(const [w,h] of [[874,402],[568,320],[1280,800]]){
+  const p=await open(t,{w,h,...(w<900?phone:{})}),look=()=>p.evaluate(()=>{const b=showBrand.getBoundingClientRect(),n=showName.getBoundingClientRect(),c=showBar.getBoundingClientRect();return {right:innerWidth-b.right,bottom:innerHeight-b.bottom,name:[n.left,n.top],shown:+getComputedStyle(showBrand).opacity,meets:b.left<c.right&&b.top<c.bottom,bar:+getComputedStyle(showBar).opacity,over:meridian.layout().places.some(q=>Math.hypot(q.x-Math.max(b.left,Math.min(q.x,b.right)),q.y-b.top)<q.R)}});
+  for(const world of [-1,1]){
+   await p.evaluate(i=>meridian.focusTrack(i),world);if(world<0){await p.click('#show');await p.check('#pin')}
+   await wait(p,1200);const up=await look();assert.ok(up.bar<.05||!up.meets||up.shown<.05,'controls stay clear '+JSON.stringify(up));
+   await p.evaluate(()=>app.classList.remove('bar'));await wait(p,1100);const r=await look();
+   assert.ok(r.right>=0&&r.right<70&&r.bottom>=14&&r.bottom<40&&r.name[0]<70&&r.name[1]<40&&r.shown===1&&!r.over,w+' '+world+' '+JSON.stringify(r))
+  }
+  await p.close()
+ }
 });
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});

@@ -1,6 +1,6 @@
 // Presets, generated arrangements, the song format and the saved library.
 import {scales,octaves,LOW,HIGH} from './core.js';
-export const VERSION=1,LEVELS=[.78,.6,.54];
+export const VERSION=1,LEVELS=[.36,.72,.95];
 // Append only: saved arrangements refer to instruments by numeric ID.
 export const instruments=['Meridian','Marimba','Warm organ','Flute','Glass bells','Deep bass','Vibraphone','Kick','Snare','Hi-hat','Low tom','Rhodes-style','Felt piano','Kalimba','Handpan','Harp','Bowed strings','Dusk pad','Pluck bass','Pulse bass','Woodblock','Rim click','Shaker','Clap','Ride','Acoustic piano','Xylophone'];
 export const drumLabels={7:'Kick',8:'Snare',9:'Hat',10:'Tom',20:'Wood',21:'Rim',22:'Shake',23:'Clap',24:'Ride'};

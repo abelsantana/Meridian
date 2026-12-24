@@ -108,10 +108,13 @@ test('every song has its own words, and they match what is playing',()=>{
  assert.match(scene('Slow Bloom',s.home),/garden/);assert.match(say(melody),/Marimba and vibraphone trade petals/);assert.match(say(drums,2),/kick drum/);
  assert.doesNotMatch(say({...melody,ps:melody.ps.map(p=>({...p,voice:15}))}),/arimba/);assert.match(say({...melody,ps:melody.ps.map(p=>({...p,voice:15}))}),/harp/i);
  assert.match(say({...melody,mute:true}),/^Muted/);assert.notEqual(say({...melody,arp:'1'}),say(melody));
+ const called=/^(A Meridian chime|A string section|The (warm organ|flute|deep bass|vibraphone|electric piano|felt piano|kalimba|handpan|harp|dusk pad|pluck bass|pulse bass|acoustic piano|xylophone|marimba|glass bells|kick|snare|hi-hat|low tom|woodblock|rim click|shaker|clap|ride)) /;
  const random=seeded(3),heard=new Set();for(let k=0;k<2000;k++){
   const s=composeSong(random),t=scene(s.title,s.home);assert.ok(Object.values(scenes).flat().includes(t));heard.add(t);
-  build(s).forEach((tr,i)=>{const text=piece(s.title,i,tr);assert.ok(/[.!]$/.test(text)&&!/undefined|\{|NaN/.test(text)&&text.length<150,text);
-   for(const [word,v] of [['kick',7],['hi-hat',9],['woodblock',20],['marimba',1],['flute',3]])if(text.toLowerCase().includes(word))assert.ok(tr.ps.some(p=>p.voice===v),text)})
+  build(s).forEach((tr,i)=>{const text=piece(s.title,i,tr,s.home);assert.ok(/[.!]$/.test(text)&&!/undefined|\{|NaN/.test(text)&&text.length<150,text);
+   for(const [word,v] of [['kick',7],['hi-hat',9],['woodblock',20],['marimba',1],['flute',3]])if(text.toLowerCase().includes(word))assert.ok(tr.ps.some(p=>p.voice===v),text)});
+  const lines=build(s).flatMap((tr,i)=>piece(s.title,i,tr,s.home).split(/(?<=[.!?]) /)).map(x=>x.replace(called,''));
+  assert.equal(new Set(lines).size,lines.length,'no line twice in a song: '+lines)
  }
  assert.equal(heard.size,100);
  for(const version of ['Still Sea2','Still Sea 3','Still Sea (2)'])assert.equal(scene(version,s.home),scenes.Still[9]);

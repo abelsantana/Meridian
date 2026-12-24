@@ -468,7 +468,7 @@ function tell(){
 el.title.onclick=el.keyInfo.onclick=()=>{
  if(titleBar.swiped)return;
  harmony();el.aboutTitle.textContent=title;el.aboutMood.textContent=scene(tale,home);
- el.pieces.replaceChildren(...tracks.map(tr=>{const b=make('b',{textContent:tr.name+' · '+tr.role});b.style.color=tr.ink;return make('p',{},b,piece(tale,tr.i,tr))}));
+ el.pieces.replaceChildren(...tracks.map(tr=>{const b=make('b',{textContent:tr.name+' · '+tr.role});b.style.color=tr.ink;return make('p',{},b,piece(tale,tr.i,tr,home))}));
  el.keyGuide.showModal();el.keyGuide.scrollTop=0
 };
 
