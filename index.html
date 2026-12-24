@@ -33,7 +33,7 @@ header{display:flex;align-items:center;justify-content:space-between;width:100%;
 .title{display:flex;align-items:center;justify-content:space-between;width:min(100%,320px);text-align:center}
 .title>div{pointer-events:auto!important;touch-action:pan-y;min-width:0;flex:1;display:grid;justify-items:center}
 .title>button{padding:0;background:none;border-color:transparent}.title>button svg{width:28px;height:28px}
-.title>button{position:relative;overflow:visible}.title>button span{position:absolute;top:calc(100% - 7px);left:9px;width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:10px;font-weight:500;letter-spacing:.02em;color:#a9abc9a6}.title>#next span{left:auto;right:9px;text-align:right}
+.title>button{position:relative;overflow:visible}.title>button span{position:absolute;top:calc(100% - 7px);left:50%;transform:translateX(-50%);width:min(88px,20vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:10px;font-style:italic;font-weight:400;letter-spacing:.02em;color:#a9abc96b}
 #song{letter-spacing:.06em;text-transform:none;font-size:13px;color:#b9b2dc;margin-bottom:-3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#song:empty{display:none}main:not(.over) h1{background:none;color:var(--ink);filter:none}
 #keyInfo{color:#b9b2dcb8;background:none;border-color:transparent;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;min-height:28px;padding:0 11px;line-height:1.15}
 #scaleFit[data-extra=true]{color:var(--gold)}

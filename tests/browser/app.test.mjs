@@ -244,7 +244,7 @@ test('dial marks show where each note fell in the bar, and open galaxies light t
 });
 test('inside a galaxy the arrows change the galaxy, and only the main page changes the song',async t=>{
  const p=await open(t,{w:320,h:568,...phone}),text=id=>p.textContent(id),sides=async()=>[await text('#prev'),await text('#next')];
- assert.deepEqual(await sides(),['Sun Dogs','Night Ferry']);assert.equal(await text('#song'),'');const wide=await p.evaluate(()=>meridian.tracks[0].slider.offsetWidth);
+ assert.deepEqual(await sides(),['Sun Dogs','Night Ferry']);assert.equal(await text('#song'),'');assert.ok(await p.evaluate(()=>['prev','next'].every(id=>{const b=document.getElementById(id),[i,n]=[b.firstChild,b.lastChild].map(e=>e.getBoundingClientRect());return Math.abs(i.x+i.width/2-n.x-n.width/2)<.6&&n.left>=0&&n.right<=innerWidth&&b.lastChild.scrollWidth<=b.lastChild.clientWidth})));const wide=await p.evaluate(()=>meridian.tracks[0].slider.offsetWidth);
  await p.evaluate(()=>meridian.focusTrack(0));assert.deepEqual([await text('#song'),await text('#title'),...await sides()],['Slow Bloom','Milky Way','Whirlpool','Andromeda']);
  assert.ok(await p.isHidden('.chosen>button:first-child'));assert.ok(await p.evaluate(()=>meridian.tracks[0].slider.offsetWidth)>wide*1.3);
  for(const name of ['Andromeda','Whirlpool','Milky Way']){await p.click('#next');assert.equal(await text('#title'),name);assert.equal(await text('#song'),'Slow Bloom')}

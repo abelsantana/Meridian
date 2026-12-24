@@ -114,5 +114,6 @@ test('every song has its own words, and they match what is playing',()=>{
    for(const [word,v] of [['kick',7],['hi-hat',9],['woodblock',20],['marimba',1],['flute',3]])if(text.toLowerCase().includes(word))assert.ok(tr.ps.some(p=>p.voice===v),text)})
  }
  assert.equal(heard.size,100);
+ for(const version of ['Still Sea2','Still Sea 3','Still Sea (2)'])assert.equal(scene(version,s.home),scenes.Still[9]);
  const {song}=readSong({...composeSong(random),title:'For Mum',tale:'Gold Rain'});assert.equal(scene(song.tale,song.home),'Sun shower. Nobody runs.')
 });

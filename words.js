@@ -62,7 +62,8 @@ const called=v=>v===0?'A Meridian chime':'The '+(v===11?'electric piano':instrum
 // `tale` is the title the song was born with, so renaming a song keeps its story.
 export function scene(tale,home){
  if(Object.hasOwn(written,tale))return written[tale][0];
- const [first,second]=tale.split(' '),at=nouns.indexOf(second);
+ // "Still Sea2" and "Still Sea (2)" are versions of "Still Sea".
+ const [first,second]=tale.replace(/[\s\d()]+$/,'').split(' '),at=nouns.indexOf(second);
  if(Object.hasOwn(scenes,first)&&at>=0)return scenes[first][at];
  const n=hash(tale);return pick(scenes[pick(home.scale.startsWith('Major')?['Gold','Soft','Slow','Still']:['Blue','Low','Cold','Deep','Red','Pale'],n)],Math.floor(n/7))
 }
