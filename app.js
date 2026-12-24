@@ -568,7 +568,7 @@ function paintBackdrop(){
   g.save();g.translate(x,y);
   g.strokeStyle='#ffda94b0';g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*1.075);g.stroke();
   // The rim is one bar: four beats, each in four steps.
-  for(let i=0;i<16;i++){const beat=i%4===0;g.fillStyle=beat?'#efeaffd9':'#cfc8ff66';g.fillRect(-.6,-R*1.076,1.2,beat?Math.max(5,R*.05):Math.max(2.5,R*.022));g.rotate(tau/16)}
+  for(let i=0;i<16;i++){const beat=i%4===0;g.fillStyle=beat?'#efeaff73':'#cfc8ff33';g.fillRect(-.6,-R*1.076,1.2,beat?Math.max(5,R*.05):Math.max(2.5,R*.022));g.rotate(tau/16)}
   g.translate(0,-R*1.076);g.rotate(tau/8);g.fillStyle='#ffdc98';g.fillRect(-3,-3,6,6);g.restore();
   glow(x,y,R*.51,tr.sun[1]+'55',g);glow(x,y,R*.25,tr.sun[1]+'ba',g);
   for(const p of tr.ps)paintSprite(p,R,d);
@@ -607,7 +607,7 @@ function drawPlanet(p,cx,cy,R,t,wall){
  c.globalAlpha=1;return f>0
 }
 // The dial. A light goes around once a bar at the galaxy's own tempo, and every note leaves a
-// mark where it fell. An open galaxy also names its notes in the circle
+// dash where it fell. An open galaxy also names its notes in the circle
 // of fifths, home at the top.
 const barAt=(tr,t)=>core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4)/4;
 function mark(p,t,shift,wall){
@@ -616,27 +616,28 @@ function mark(p,t,shift,wall){
  if(!isDrum(p.voice))for(const [i,s] of arpeggio(p.n,tr).entries())tr.rung.push({n:core.wrap(p.n+shift+s,12),color:p.color,wall:wall+i*15000/clock.rate(tr)})
 }
 function drawDial({tr,x,y,R,tuned},t,wall){
- const rim=R*1.045,big=Math.max(2.1,Math.min(4.4,R*.022)),now=tr.beat+(t-clock.t0)*clock.rate(tr)/60,head=barAt(tr,t)*tau-tau/4;
+ const rim=R*1.045,thin=Math.max(1.3,R*.011),now=tr.beat+(t-clock.t0)*clock.rate(tr)/60,head=barAt(tr,t)*tau-tau/4;
+ const arc=(from,to)=>{c.beginPath();c.arc(x,y,rim,from,to);c.stroke()};
  if(engine.live){
-  c.strokeStyle=tr.ink;c.lineWidth=Math.max(1.4,R*.012);
-  for(let i=0;i<10;i++){c.globalAlpha=.6*(1-i/10)**1.5;c.beginPath();c.arc(x,y,rim,head-(i+1)*.075,head-i*.075+.004);c.stroke()}
+  // A soft trail with no hard edge at either end.
+  c.strokeStyle=tr.ink;c.lineWidth=thin;
+  for(let i=0;i<28;i++){c.globalAlpha=.34*Math.min(1,(i+1)/4)*(1-i/28)**1.6;arc(head-(i+1)*.045,head-i*.045)}
  }
- // Marks fade over a bar and a half, so the rhythm's shape stays in view.
+ // Each note leaves a thin dash that fades over a bar and a half, so the rhythm's shape stays.
  tr.marks=tr.marks.filter(m=>now-m.beat<6&&now-m.beat>-1);
  for(const m of tr.marks){
-  const age=Math.max(0,now-m.beat),f=(1-age/6)**1.4,a=m.at*tau-tau/4,u=x+rim*Math.cos(a),v=y+rim*Math.sin(a),r=big*(1+1.1*Math.exp(-age*4));
-  c.globalAlpha=f*.3;dot(u,v,r*2.3,m.color);c.globalAlpha=f;dot(u,v,r,m.color)
+  const age=Math.max(0,now-m.beat),fresh=Math.exp(-age*3),a=m.at*tau-tau/4,half=.022+.02*fresh;
+  c.strokeStyle=m.color;c.globalAlpha=(1-age/6)**1.4*(.34+.3*fresh);c.lineWidth=thin*(1.5+fresh);arc(a-half,a+half)
  }
- if(engine.live){c.globalAlpha=1;dot(x+rim*Math.cos(head),y+rim*Math.sin(head),big*.95,'#fff')}
  let lit=false;tr.rung=tr.rung.filter(n=>wall-n.wall<750);
  if(tuned){
   const set=pitchSet(tr),size=Math.max(11,Math.min(19,R*.085));c.textAlign='center';c.textBaseline='middle';
   for(let i=0;i<12;i++){
    const n=(tr.root+i*7)%12,a=i/12*tau-tau/4,far=R*1.14+(R<130?3:0),u=x+far*Math.cos(a),v=y+far*Math.sin(a),on=tr.rung.findLast(k=>k.n===n&&k.wall<=wall),f=on?1-(wall-on.wall)/750:0;
-   if(f){c.globalAlpha=f*.8;glow(u,v,size*1.5,on.color)}
-   c.globalAlpha=f?.85+.15*f:.85;
-   if(set.includes(n)||f){c.font=(i?'600 ':'700 ')+(size*(1+.25*f)).toFixed(1)+'px '+SANS;c.fillStyle=f>.15?'#fff':i?'#e4e0fa':'#ffd27e';c.fillText(pitchName(n,tr),u,v)}
-   else{c.globalAlpha=.4;dot(u,v,1.5,'#b9b2dc')}
+   // Outside the scale, in the scale, or playing now.
+   const rest=!i?.5:set.includes(n)?.42:.15;
+   if(f){c.globalAlpha=f*.6;glow(u,v,size*1.4,on.color)}
+   c.globalAlpha=rest+(.95-rest)*f;c.font='600 '+(size*(1+.15*f)).toFixed(1)+'px '+SANS;c.fillStyle=f>.15?'#fff':i?'#d9d4f5':'#ffd27e';c.fillText(pitchName(n,tr),u,v)
   }
   c.textBaseline='alphabetic'
  }

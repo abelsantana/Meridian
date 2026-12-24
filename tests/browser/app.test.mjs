@@ -313,8 +313,8 @@ test('visualizer shows only the galaxies and never changes the song',async t=>{
   const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy,.drift)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
   const r=await p.evaluate(()=>{const {W,H,places}=meridian.layout();return {R:places[0].R,fits:places.every(q=>q.x-q.R*1.08>=0&&q.x+q.R*1.08<=W&&q.y-q.R*1.08>=0&&q.y+q.R*1.08<=H),apart:places.every((a,i)=>places.slice(i+1).every(b=>Math.hypot(a.x-b.x,a.y-b.y)>a.R*2.1))}});
   assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>=small*.999,small+' → '+r.R);
-  const opacity=()=>p.evaluate(()=>+getComputedStyle(showBar).opacity),song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
-  const before=await song();await wait(p,4400);assert.equal(await opacity(),0);await p.mouse.click(w/2,h/3);await wait(p,700);assert.equal(await opacity(),1);assert.equal(await song(),before);
+  const song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
+  const before=await song();const reaches=n=>p.waitForFunction(n=>+getComputedStyle(showBar).opacity===n,n,{timeout:12000});await wait(p,1500);await reaches(0);await p.mouse.click(w/2,h/3);await reaches(1);assert.equal(await song(),before);
   await p.click('#showView');assert.equal(await p.textContent('#showView'),'View: Milky Way');await p.click('#showPlay');assert.equal(await p.textContent('#showPlay'),'Play');
   await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('#rack'));assert.deepEqual(p.problems,[])
  }

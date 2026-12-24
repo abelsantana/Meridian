@@ -41,7 +41,7 @@ Each galaxy has six independent percentages. At 0% a planet skips every automati
 - **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Songs can be renamed, deleted, backed up to a file and restored. Meridian also remembers the mix you have open. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
 
 - **Arrows** change the song on the main page and the galaxy inside one. The name of what comes next is under each arrow.
-- **Dials:** each rim is one four-beat bar. A light goes around at the galaxy's tempo and every note leaves a fading mark where it fell. An open melody or bass galaxy also shows its scale as a circle of fifths around the edge, and each note lights as it plays.
+- **Dials:** each rim is one four-beat bar. A soft trail goes around at the galaxy's tempo and every note leaves a fading dash where it fell. An open melody or bass galaxy also shows the circle of fifths around the edge, with its scale slightly brighter, and each note glows as it plays.
 - **Moving sky:** the galaxy turns once every 64 beats and pulses with the kick. Each planet has its own star, which twinkles when it plays, and a comet passes now and then. The sky rests when the music is paused, and a switch under Help turns it off.
 - **About this song:** tap the title for the song's mood and a line about each galaxy's part. Every title Meridian can invent has its own hand-written scene, and each galaxy's line is chosen by the sounds it is playing.
 - **Celestials** set each planet's sound (27 synthesized instruments), volume, octave and hit chance, and nudges its orbit by a quarter beat, including from the keyboard.
