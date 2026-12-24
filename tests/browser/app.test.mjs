@@ -163,7 +163,7 @@ test('swiping empty sky scrolls when the page is taller than the screen',async t
 });
 test('timing can be nudged from the keyboard',async t=>{
  const p=await open(t);await p.evaluate(()=>meridian.focusTrack(0));await p.click('#chanceBtn');
- const at=()=>p.evaluate(()=>meridian.tracks[0].ps[0].pos),a=await at();await p.focus('[aria-label="Planet 1 Marimba ¼ beat earlier"]');await p.keyboard.press('Enter');assert.ok(Math.abs(await at()-a-.25/3)<1e-9)
+ const at=()=>p.evaluate(()=>meridian.tracks[0].ps[0].pos),a=await at();await p.focus('[aria-label="◂ Earlier, Planet 1 Marimba, by ¼ beat"]');await p.keyboard.press('Enter');assert.ok(Math.abs(await at()-a-.25/3)<1e-9)
 });
 test('backdrop, orbits and touch share one layout',async t=>{
  const p=await open(t);await p.evaluate(()=>meridian.focusTrack(1));await wait(p,200);

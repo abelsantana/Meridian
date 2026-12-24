@@ -2,7 +2,7 @@
 import * as core from './core.js';
 import * as book from './songs.js';
 import {Engine} from './audio.js';
-import {paintGalaxy} from './art.js';
+import {paintGalaxy,paintPlanet,paintShade,planetSizes,BODY} from './art.js';
 const {scales,noteName,pitchName,keyName,compareNotes,pitchSet,arpeggio,chancePatterns}=core,{instruments,drumLabels,isDrum,lowVoices}=book;
 const el=new Proxy({},{get:(_,id)=>document.getElementById(id)}),tau=2*Math.PI;
 const make=(tag,props={},...kids)=>{
@@ -10,6 +10,7 @@ const make=(tag,props={},...kids)=>{
  for(const k in props)if(k.startsWith('aria'))e.setAttribute(k.replace(/([A-Z])/,'-$1').toLowerCase(),props[k]);
  e.append(...kids);return e
 };
+const portrait=p=>make('img',{src:p.icon,alt:'',className:'planet'});
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
 const fill=e=>e.style.setProperty('--at',(e.value-e.min)/(e.max-e.min)*100+'%');
 document.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target)});
@@ -18,13 +19,13 @@ const installed=navigator.standalone||matchMedia('(display-mode:standalone)').ma
 const WORKING='meridian.v3.working',MAIN='meridian.v3.main',ROUTE='meridian.v3.route';
 
 const galaxies=[
- {name:'Milky Way',role:'Melody',ink:'#ffd27e',sky:'#c98a4a',sun:['#ffcf7a','#ff9d2e'],palette:['#ffd58a','#ff917a','#78dfd3','#98bfff','#d4a6ff','#ffc08d']},
- {name:'Andromeda',role:'Bass & harmony',ink:'#f58bff',sky:'#a44fd0',sun:['#ff9df8','#d94df0'],palette:['#f5aeff','#a9b2ff','#ffa9c4','#ffbd83','#89d4ff','#e896ff']},
- {name:'Whirlpool',role:'Percussion',ink:'#6ff2ea',sky:'#2aa5b8',sun:['#9dfaf6','#28c3e0'],palette:['#beffbc','#99ecff','#ffe898','#6ff2ea','#c6c1ff','#9ee2e5']}
+ {name:'Milky Way',role:'Melody',ink:'#ffd27e',sky:'#c98a4a',sun:['#ffcf7a','#ff9d2e'],palette:['#e6b48c','#74d2c6','#ff8c6c','#ffd98c','#b99cf2','#8dbbf7']},
+ {name:'Andromeda',role:'Bass & harmony',ink:'#f58bff',sky:'#a44fd0',sun:['#ff9df8','#d94df0'],palette:['#e8a9c6','#82b9f7','#ff86b0','#f8c8a4','#c98cff','#9db0ff']},
+ {name:'Whirlpool',role:'Percussion',ink:'#6ff2ea',sky:'#2aa5b8',sun:['#9dfaf6','#28c3e0'],palette:['#c8d8a6','#6cefdc','#ff9c90','#f4e4a0','#a9a6ff','#7dcfff']}
 ];
 const tracks=galaxies.map((g,i)=>{
  const tr={...g,i,mute:false,level:book.LEVELS[i]};
- tr.ps=g.palette.map((color,j)=>({tr,j,color,flash:-1e9}));return tr
+ tr.ps=g.palette.map((color,j)=>{const body=paintPlanet(j,color);return {tr,j,color,body,icon:body.toDataURL(),flash:-1e9}});return tr
 });
 const engine=new Engine(tracks,{onstate:showState}),clock=engine.clock,library=new book.Library({
  getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)
@@ -205,8 +206,7 @@ for(const tr of tracks){
  tr.speaker=make('button',{onclick:()=>{edit(()=>{tr.mute=!tr.mute});showMute(tr)}});
  tr.box.append(tr.tab,stepper(tr),tr.slider,tr.speaker);el.rack.append(tr.box);
  for(const p of tr.ps){
-  const dot=make('i');dot.style.color=p.color;
-  p.b=make('button',{onclick:()=>{edit(()=>{p.on=!p.on});showPlanet(p)}},dot,'–')
+  p.b=make('button',{onclick:()=>{edit(()=>{p.on=!p.on});showPlanet(p)}},portrait(p),'–')
  }
 }
 el.ensemble.append(stepper(null));
@@ -260,14 +260,15 @@ const groups=[
  ['Bass · sounds an octave lower',lowVoices],['Drums & percussion',[7,8,9,10,20,21,22,23,24]]
 ];
 const sets=[[26,6,13,1,11,25],[9,7,8,20,22,10]],setButtons=[...el.sets.children];
+const soundMenu=label=>make('select',{ariaLabel:label+' sound'},...groups.map(([label,ids])=>make('optgroup',{label},...ids.map(id=>new Option(instruments[id],id)))));
 function setVoices(ids,sample){
  const tr=track(),inScale=p=>pitchSet(tr).includes(p.n%12);let stray=false;
  edit(()=>tr.ps.forEach((p,j)=>{
   const id=ids[j]??p.voice;if(isDrum(p.voice)&&!isDrum(id)&&!inScale(p))stray=true;
   p.voice=id
  }));
- tr.ps.forEach(showPlanet);buildRows();
- el.rowTip.textContent=stray?'A drum changed to a pitched sound kept its old note, which is outside this scale. You may want to retune it.':'';
+ tr.ps.forEach(showPlanet);buildPlanets();
+ el.planetTip.textContent=stray?'A drum changed to a pitched sound kept its old note, which is outside this scale. You may want to retune it.':'';
  engine.preview(sample);draw()
 }
 setButtons.forEach((b,i)=>b.onclick=()=>setVoices(sets[i],planets()[0]));
@@ -305,31 +306,31 @@ function showOctave(){
 }
 function buildRows(){
  showOctave();
- const tr=track(),ps=tr.ps,sound=label=>make('select',{ariaLabel:label+' sound'},...groups.map(([label,ids])=>make('optgroup',{label},...ids.map(id=>new Option(instruments[id],id)))));
- const all=sound('All planets'),mixed=new Option('Mixed',-1);mixed.disabled=true;all.add(mixed);
- all.value=ps.every(p=>p.voice===ps[0].voice)?ps[0].voice:-1;
- all.onchange=()=>setVoices(Array(6).fill(+all.value),ps[2]);
- el.rows.replaceChildren(make('div',{},make('span',{textContent:'All planets'}),all),...ps.map((p,i)=>{
-  const label='Planet '+(i+1),listen=make('button',{textContent:(i+1)+' ▸',ariaLabel:'Preview '+label,onclick:()=>{engine.preview(p);flash(p)}});
-  listen.style.color=p.color;
+ const tr=track();
+ el.rows.replaceChildren(...tr.ps.map((p,i)=>{
+  const label='Planet '+(i+1),listen=make('button',{ariaLabel:'Preview '+label,onclick:()=>{engine.preview(p);flash(p)}},portrait(p)),drum=isDrum(p.voice);
   const pitch=make('select',{ariaLabel:label+' note'});
-  for(let n=core.LOW;n<=core.HIGH;n++)pitch.add(new Option(noteName(n,tr),n));
-  pitch.value=p.n;pitch.onchange=()=>{edit(()=>{p.n=+pitch.value;p.moved=0});showPlanet(p);engine.preview(p)};
-  const voice=sound(label);voice.value=p.voice;
-  voice.onchange=()=>{const ids=[];ids[i]=+voice.value;setVoices(ids,p);el.rows.children[i+1].lastChild.focus()};
-  return make('div',{},listen,pitch,voice)
- }));
- setButtons.forEach((b,i)=>b.setAttribute('aria-pressed',ps.every((p,j)=>p.voice===sets[i][j])))
+  for(let n=core.LOW;n<=core.HIGH;n++)pitch.add(new Option(noteName(n,tr)+(drum?' · '+drumLabels[p.voice]:''),n));
+  pitch.value=p.n;pitch.onchange=()=>{edit(()=>{p.n=+pitch.value;p.moved=0});showPlanet(p);showOctave();engine.preview(p)};
+  return make('div',{},listen,pitch)
+ }))
 }
-el.mix.onclick=()=>{el.rowTip.textContent='';buildRows();harmony();el.mixer.showModal()};
+el.mix.onclick=()=>{el.mixTitle.textContent=track().name+' · '+track().role;el.rowTip.textContent='';buildRows();harmony();el.mixer.showModal()};
 
-// ---- Planet mixer --------------------------------------------------------
-el.chanceBtn.onclick=()=>{
- const tr=track(),ps=tr.ps,presets=[Array(6).fill(100),...chancePatterns[world]],buttons=[...el.chanceDialog.querySelectorAll('nav button')];
+// ---- Planets page --------------------------------------------------------
+const chanceButtons=[...el.chanceDialog.querySelectorAll('nav button')];
+function buildPlanets(){
+ const tr=track(),ps=tr.ps,presets=[Array(6).fill(100),...chancePatterns[world]];
  el.chanceTitle.textContent=tr.name+' · '+tr.role;
+ const all=soundMenu('All planets'),mixed=new Option('Mixed',-1);mixed.disabled=true;all.add(mixed);
+ all.value=ps.every(p=>p.voice===ps[0].voice)?ps[0].voice:-1;all.onchange=()=>setVoices(Array(6).fill(+all.value),ps[2]);
+ el.allSounds.replaceChildren(make('span',{textContent:'All planets'}),all);
+ setButtons.forEach((b,i)=>b.setAttribute('aria-pressed',ps.every((p,j)=>p.voice===sets[i][j])));
  const rows=ps.map((p,i)=>{
   const name=instruments[p.voice],who='Planet '+(i+1)+' '+name;
-  const listen=make('button',{textContent:(i+1)+' ▸ '+name,ariaLabel:'Preview '+who,onclick:()=>{engine.preview(p);flash(p)}});listen.style.color=p.color;
+  const listen=make('button',{ariaLabel:'Preview '+who,onclick:()=>{engine.preview(p);flash(p)}},portrait(p));
+  const voice=soundMenu('Planet '+(i+1));voice.value=p.voice;voice.style.color=p.color;
+  voice.onchange=()=>{const ids=[];ids[i]=+voice.value;setVoices(ids,p);el.chanceRows.children[i].querySelector('select').focus()};
   const line=(label,max,get,set)=>{
    const slider=make('input',{type:'range',min:0,max,ariaLabel:who+' '+label.toLowerCase(),oninput:()=>{set(+slider.value);refresh()}}),value=make('output');
    slider.style.setProperty('--ink',p.color);
@@ -339,24 +340,28 @@ el.chanceBtn.onclick=()=>{
    line('Volume',150,()=>Math.round(p.level*100),v=>{if(!v!==!p.level)edit(()=>engine.setPlanet(p,v/100));else{engine.setPlanet(p,v/100);changed()}}),
    line('Hit chance',100,()=>p.chance,v=>edit(()=>{p.chance=v}))
   ];
-  const nudge=(way,by)=>make('button',{textContent:way,ariaLabel:who+' ¼ beat '+(by>0?'earlier':'later'),onclick:()=>{
+  const pair=(label,middle,...buttons)=>make('div',{className:'line oct'},make('span',{textContent:label}),buttons[0],middle,buttons[1]);
+  const nudge=(way,by)=>make('button',{textContent:way,ariaLabel:way+', '+who+', by ¼ beat',onclick:()=>{
    movePlanet(p,engine.pos(p)+by/p.period);say(who+' moved ¼ beat '+(by>0?'earlier':'later')+'.')
   }});
-  const note=make('output'),octave=(text,by)=>make('button',{textContent:text,ariaLabel:text+' octave, '+who,onclick:()=>{say(moveOctave([p],by));refresh()}});
-  const pitch=isDrum(p.voice)?[]:[make('div',{className:'line oct'},make('span',{textContent:'Octave'}),octave('▾ Lower',-12),note,octave('Higher ▴',12))];
+  const note=make('output'),octave=(text,by)=>make('button',{textContent:text,ariaLabel:text+' octave, '+who,onclick:()=>{el.planetTip.textContent=moveOctave([p],by);refresh()}});
   const began=make('button',{className:'began',onclick:()=>{restoreOctave([p]);refresh()}});
-  if(pitch.length)pitch.push(began);
-  lines.push({show(){note.textContent=noteName(p.n,tr);began.hidden=!p.moved;began.textContent='Now '+fromStart(p.moved)+' · back to '+noteName(p.n-12*p.moved,tr)}});
-  return {lines,row:make('div',{},make('div',{className:'head'},listen,nudge('◂ ¼',.25),nudge('¼ ▸',-.25)),...lines.filter(l=>l.parts).map(l=>make('div',{className:'line'},...l.parts)),...pitch)}
+  const extra=[pair('Timing',make('output',{textContent:'¼ beat'}),nudge('◂ Earlier',.25),nudge('Later ▸',-.25))];
+  if(!isDrum(p.voice))extra.push(pair('Octave',note,octave('▾ Lower',-12),octave('Higher ▴',12)),began);
+  return {show(){
+   for(const l of lines)l.show();
+   note.textContent=noteName(p.n,tr);began.hidden=!p.moved;began.textContent='Now '+fromStart(p.moved)+' · back to '+noteName(p.n-12*p.moved,tr)
+  },row:make('div',{},make('div',{className:'head'},listen,voice),...lines.map(l=>make('div',{className:'line'},...l.parts)),...extra)}
  });
  el.chanceRows.replaceChildren(...rows.map(r=>r.row));
  function refresh(){
-  for(const r of rows)for(const l of r.lines)l.show();
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',ps.every((p,i)=>p.chance===presets[j][i])))
+  for(const r of rows)r.show();
+  chanceButtons.forEach((b,j)=>b.setAttribute('aria-pressed',ps.every((p,i)=>p.chance===presets[j][i])))
  }
- buttons.forEach((b,j)=>b.onclick=()=>{edit(()=>ps.forEach((p,i)=>{p.chance=presets[j][i]}));refresh()});
- refresh();el.chanceDialog.showModal();el.chanceDialog.scrollTop=0
-};
+ chanceButtons.forEach((b,j)=>b.onclick=()=>{edit(()=>ps.forEach((p,i)=>{p.chance=presets[j][i]}));refresh()});
+ refresh()
+}
+el.chanceBtn.onclick=()=>{el.planetTip.textContent='';buildPlanets();el.chanceDialog.showModal();el.chanceDialog.scrollTop=0};
 function movePlanet(p,phase){edit(()=>{p.held=false;clock.place(p,phase);clock.newLoop()})}
 
 // ---- Harmony ------------------------------------------------------------
@@ -544,24 +549,24 @@ function paintBackdrop(){
   const sun=g.createRadialGradient(x,y,0,x,y,R*.103);sun.addColorStop(0,'#fffdf4');sun.addColorStop(.7,tr.sun[0]);sun.addColorStop(1,tr.sun[1]);dot(x,y,R*.103,sun,g)
  }
 }
-const sizes=[.032,.044,.037,.057,.043,.054],flash=p=>{p.flash=performance.now();draw()};
+const shade=paintShade(),flash=p=>{p.flash=performance.now();draw()};
 const SWEEP=1.224;
 // A planet with its glow and trail, painted once at angle zero and then only turned.
 function paintSprite(p,R,d){
- const r=orbit(R,p.j),s=p.size=Math.max(wide?2.8:5,R*sizes[p.j]),pad=s*3+2,left=r*Math.cos(SWEEP)-pad,top=-r*Math.sin(SWEEP)-pad,k=document.createElement('canvas');
+ const r=orbit(R,p.j),s=p.size=Math.max(wide?2.8:5,R*planetSizes[p.j]),pad=s*3+2,left=r*Math.cos(SWEEP)-pad,top=-r*Math.sin(SWEEP)-pad,k=document.createElement('canvas');
  k.width=Math.ceil((r+pad-left)*d);k.height=Math.ceil((pad-top)*d);
  const g=k.getContext('2d');g.setTransform(d,0,0,d,-left*d,-top*d);
  g.lineWidth=2;g.strokeStyle=p.color;
  for(let i=0,span=SWEEP/48;i<48;i++){g.globalAlpha=(1-i/48)*.78;g.beginPath();g.arc(0,0,r,-(i+1)*span,-i*span+.002);g.stroke()}
  g.globalAlpha=1;glow(r,0,s*3,p.color+'56',g);
- const ball=g.createRadialGradient(r-s*.48,0,0,r,0,s);ball.addColorStop(0,'#fff8ec');ball.addColorStop(.43,p.color);ball.addColorStop(1,'#192337');dot(r,0,s,ball,g);
  p.sprite={k,left,top,w:k.width/d,h:k.height/d}
 }
 function drawPlanet(p,cx,cy,R,t,wall){
  const r=orbit(R,p.j),a=clock.at(p,t)*tau-tau/4,s=p.size,x=p.x=cx+r*Math.cos(a),y=p.y=cy+r*Math.sin(a),{k,left,top,w,h}=p.sprite;
  c.globalAlpha=p.on?1:.29;c.strokeStyle='#d5d0ff3d';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r,0,tau);c.stroke();
  c.save();c.translate(cx,cy);c.rotate(a);c.drawImage(k,left,top,w,h);c.restore();
- if(p.j===3||p.j===5){c.strokeStyle=p.color;c.beginPath();c.ellipse(x,y,s*1.65,s*.39,-.45,0,Math.PI);c.stroke()}
+ c.drawImage(p.body,x-s*BODY/2,y-s*BODY/2,s*BODY,s*BODY);
+ c.save();c.translate(x,y);c.rotate(a);c.drawImage(shade,-s,-s,2*s,2*s);c.restore();
  // Arrows above or below a planet show the octave its pattern just played.
  const fade=core.arrowFade(clock.at(p,t));
  if(p.heard&&fade&&!isDrum(p.voice)){

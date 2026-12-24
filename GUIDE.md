@@ -9,9 +9,9 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 ## Your first minute · Give the drums some breathing room
 
 1. Start with **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
-2. Open **Planet mixer**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
+2. Open **Celesta**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
 3. Move planet 1, the hi-hat, from 55% down to 25%. Leave planet 2, the kick, at 100%. On average the hat now plays once in four passes. You might hear two in a row or a longer silence.
-4. Tap **Done**, then **All galaxies**. Select **Milky Way** and try **Notes & sounds → Piano & melody**. Tap a planet number to hear its new instrument.
+4. Tap **Done**, then **All galaxies**. Select **Milky Way** and try **Celesta → Piano & melody**. Tap a planet number to hear its new instrument.
 5. Tap **Done → Songs**. Name your arrangement and tap **Save on this device**. Look for the saved confirmation.
 
 **Your main page songs.** The arrows beside the title move through a list that you choose. Open **Songs** and tap ☆ beside a saved or built-in song to add it. Tap ★ to take it off, which doesn't delete it. Swiping the title works like the arrows. Music keeps playing as you move between songs.
@@ -28,8 +28,8 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 
 Tap a galaxy or its name to edit it. Use **All galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
 
-- **Change timing.** Drag a planet around its orbit. Release it just before the gold line to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Planet mixer**.
-- **Balance the planets.** Open a galaxy and choose **Planet mixer**. Volume goes from 0% to 150%, and 100% is the original level.
+- **Change timing.** Drag a planet around its orbit. Release it just before the gold line to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celesta**.
+- **Shape each planet.** Open a galaxy and choose **Celesta** to set its sound, volume, octave, timing and hit chance. Volume goes from 0% to 150%, and 100% is the original level.
 - **Listen or mute.** Tap a planet to audition it. Tap its colored label under **Voices** to mute or restore it. The speaker and slider for each galaxy control that whole part.
 - **Change speed.** The **−** and **+** at the bottom set the speed of the whole song. The ones beside a galaxy change only that part. **Beat lock** starts on, so a galaxy steps through musical speeds from ¼× to 4× the song and lines up on the beat. 1× is the song's own speed, ½× is half and 2× is double. In-between speeds such as 1⅓× and 1½× give a rolling, cross-rhythm feel. With **Beat lock off**, each tap is 1 BPM and the parts drift against each other. Turning it back on lines everything up again. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the song.
 - **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but with Beat lock off, moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
@@ -48,19 +48,19 @@ Planets can't be moved here, so a stray touch won't change your song. The screen
 
 | Control | What changes | What stays put |
 | --- | --- | --- |
-| Planet mixer → Hit chance | Whether each crossing sounds | Notes, sounds and orbit speeds |
-| Notes & sounds → Randomize | Six new pitch assignments from the selected scale | Instruments and timing |
+| Celesta → Hit chance | Whether each crossing sounds | Notes, sounds and orbit speeds |
+| Resonance → Randomize | Six new pitch assignments from the selected scale | Instruments and timing |
 | Songs → New ensemble | A fresh arrangement with new orbits, instruments and musical parts | Previously saved songs |
 
 **Steady** sets all six chances in the selected galaxy to 100%. **Loose** and **Sparse** apply different mixes for each galaxy. Adjust any slider afterward. At 0% a planet skips all automatic hits. For an arpeggio, one decision covers the whole run of notes.
 
 ## Choose notes and instruments
 
-Open **Notes & sounds**. Planet 1 is closest to the sun and planet 6 is farthest away. Pick a pitch and sound on each row. In C3 and C4 the number tells you the octave. C4 sounds one octave higher.
+Open **Resonance**. Planet 1 is closest to the sun and planet 6 is farthest away. Pick a pitch for each one. Sounds are on the **Celesta** page. In C3 and C4 the number tells you the octave. C4 sounds one octave higher.
 
 **All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** direction to hear a short sequence on a pitched hit, or **Off** for single notes. In seven-note scales the arpeggio plays the chord built on that step, so B in C major gives B–D–F. In pentatonic, blues and chromatic scales, or on a note outside the scale, it uses the nearest scale notes at least three and seven semitones above.
 
-**Octave ▾** and **▴** move a whole galaxy down or up an octave. **Planet mixer** has the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
+**Octave shift** moves a whole galaxy down or up an octave. **Celesta** has the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
 
 - **Up and back** alternates between the note and the one above it.
 - **Climb** goes up two octaves and comes back down.
@@ -77,7 +77,7 @@ Each planet follows its own pattern, and a full arpeggio moves together. Octaves
 
 ## Read the key indicator
 
-Tap the key under the composition title to choose the ensemble’s home note and mode. In **Notes & sounds**, the scale picker belongs to just the selected galaxy.
+Tap the key under the composition title to choose the ensemble’s home note and mode. In **Resonance**, the scale picker belongs to just the selected galaxy.
 
 For example, C major shares five notes with D major. C and F fall outside D major, which uses C♯ and F♯. The scale preview therefore says **5/7**. If your active parts use C but never F, the ensemble can show **Outside key · C** alone. That tension can be intentional. The guide also checks arpeggios and skips drums.
 
