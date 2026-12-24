@@ -303,6 +303,14 @@ test('nothing sits under the iPhone island or its blur',async t=>{
   assert.ok(await p.evaluate(()=>meridian.layout().places.every(q=>q.y-q.R*(q.tuned?1.19:1.08)>=99)),'galaxies in view '+world);await clear('#showBrand');await clear('#showInfo');await clear('#showBar')
  }
 });
+test('the golden line runs through the wordmark at every size',async t=>{
+ for(const [w,h] of [[402,874],[874,402],[667,375],[320,568],[1280,800]]){
+  const p=await open(t,{w,h,...(w<900?{...phone,deviceScaleFactor:3}:{})}),shot=(await p.locator('header .signature').screenshot()).toString('base64');
+  const r=await p.evaluate(async src=>{const i=new Image();i.src='data:image/png;base64,'+src;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);
+   const x=Math.round(i.width*.07),{data}=g.getImageData(x,0,1,i.height);let best=0;for(let k=0;k<data.length;k+=4)best=Math.max(best,data[k]);return {best,line:document.querySelector('#wordmark rect').getBBox().height}},shot);
+  assert.ok(r.best>110&&r.line>2,w+'×'+h+' '+JSON.stringify(r));await p.context().close()
+ }
+});
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});
  for(const [opener,world] of [['#keyInfo',-1],['#title',-1],['#songs',-1],['#help',-1],['#mix',0],['#chanceBtn',0],['#mix',2],['#chanceBtn',2]]){
