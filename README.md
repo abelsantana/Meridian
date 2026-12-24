@@ -4,7 +4,7 @@ An intergalactic generative music sequencer. Three galaxies, 18 planets, and 27 
 
 A music box you play by moving planets. Each pass through the golden meridian gives a planet a chance to sound. Drag it to change when it plays, change its orbit's tempo with the galaxy controls, or let a few passes go by in silence.
 
-**Abel Santana** directs Meridian. **ChatGPT (Dot)** developed V1 to V3 with him, and **Claude** developed V3.1 with him. [The project history](HISTORY.md) records the musical ideas, design choices, and implementation.
+**Abel Santana** directs Meridian. **ChatGPT** developed V1 to V3 with him, and **Claude** developed V3.1 with him. [The project history](HISTORY.md) records the musical ideas, design choices, and implementation.
 
 ## Credit for commercial use
 

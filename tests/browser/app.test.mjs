@@ -268,6 +268,16 @@ test('Help opens section by section, fits every screen and never touches the mus
   await p.click('#help');assert.equal(await p.locator('#guide details[open]').count(),0);assert.deepEqual(p.problems,[]);await p.context().close()
  }
 });
+test('in landscape the controls spread evenly over the full height',async t=>{
+ for(const [w,h] of [[667,375],[844,390],[874,402],[932,430],[956,440]]){
+  const p=await open(t,{w,h,...phone});
+  for(const world of [-1,0,2]){
+   const r=await p.evaluate(i=>{meridian.focusTrack(i);const b=[...document.querySelectorAll('.title,aside,.track,.count,footer')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return {gaps:b.slice(1).map((x,i)=>x.top-b[i].bottom),top:b[0].top,end:innerHeight-b.at(-1).bottom}},world),says=w+'×'+h+' '+world+' '+JSON.stringify(r);
+   assert.ok(Math.max(...r.gaps)-Math.min(...r.gaps)<1.5,says);assert.ok(Math.min(...r.gaps)>=3&&r.top<20&&r.end>=0&&r.end<24,says)
+  }
+  await p.context().close()
+ }
+});
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});
  for(const [opener,world] of [['#keyInfo',-1],['#title',-1],['#songs',-1],['#help',-1],['#mix',0],['#chanceBtn',0],['#mix',2],['#chanceBtn',2]]){
@@ -345,7 +355,7 @@ test('visualizer controls work, fade away, and never change the notes',async t=>
   await p.click('#views button:nth-child(4)');await lands('Whirlpool');await p.click('#songNext');assert.deepEqual(await now(),['Whirlpool','Night Ferry','View Whirlpool']);await p.click('#songPrev');await p.keyboard.press('ArrowRight');await lands('Slow Bloom');
   await p.fill('#showVolume','25');assert.equal(await p.inputValue('#volume'),'25');
   await p.check('#pin');await reaches('showBar',0);assert.equal(await p.evaluate(()=>getComputedStyle(showInfo).opacity),'1');await p.mouse.click(w-4,4);await reaches('showBar',1);
-  await p.click('#showPlay');assert.equal(await p.getAttribute('#showPlay','aria-label'),'Play');await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('#rack'));assert.deepEqual(p.problems,[])
+  await p.click('#showPlay');assert.equal(await p.getAttribute('#showPlay','aria-label'),'Play');await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('.track'));assert.deepEqual(p.problems,[])
  }
 });
 test('the installed app fills an iPhone screen and keeps its header below the status bar',async t=>{
