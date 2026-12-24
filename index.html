@@ -165,8 +165,12 @@ dialog>.signature{width:60%;margin:0 auto 12px}
 #guide h2.helpBrand{background:none;filter:none;margin-top:0}
 #showBrand{display:none}
 main.show.pinned #showBrand{display:block;position:absolute;top:max(14px,var(--roof));right:max(16px,env(safe-area-inset-right));width:min(40vw,235px);z-index:3;pointer-events:none}
+/* Quieter than the music, except in the menus. */
+.brand .signature,#showBrand .signature{opacity:.68}
 main:has(dialog[open] .signature) .brand{visibility:hidden}
-@media(max-aspect-ratio:4/5){main.show.pinned #showBrand{width:min(39vw,225px);right:max(8px,env(safe-area-inset-right))}}
+/* On a tall screen it sits opposite the names. With all three galaxies, that is the open space
+   beside Andromeda, where its line meets the rim. */
+@media(max-aspect-ratio:4/5){main.show.pinned #showBrand{width:min(39vw,225px);right:auto;left:8px;transition:top .45s,width .45s}main.show.over.pinned #showBrand{top:var(--beside);left:2vw;width:26.2vw;transform:translateY(-50%)}.over #showBrand .signature{opacity:.85}}
 @media(max-height:700px){.brand .signature{width:195px}}
 @media(max-height:520px) and (min-aspect-ratio:1/1){
  header .bar{display:contents}header button{flex:1;font-size:11px;padding:0 3px}header .long,header #view{display:none}header .short{display:inline}main:not(.over) header #view{display:block}header{gap:0}

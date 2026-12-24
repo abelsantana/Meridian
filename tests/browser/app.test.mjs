@@ -300,7 +300,10 @@ test('nothing sits under the iPhone island or its blur',async t=>{
  await p.evaluate(()=>meridian.focusTrack(-1));await p.click('#show');await p.check('#pin');await wait(p,300);
  for(const world of [-1,0,2]){
   await p.evaluate(i=>meridian.focusTrack(i),world);await wait(p,150);
-  assert.ok(await p.evaluate(()=>meridian.layout().places.every(q=>q.y-q.R*(q.tuned?1.19:1.08)>=99)),'galaxies in view '+world);await clear('#showBrand');await clear('#showInfo');await clear('#showBar')
+  assert.ok(await p.evaluate(()=>meridian.layout().places.every(q=>q.y-q.R*(q.tuned?1.19:1.08)>=99)),'galaxies in view '+world);await wait(p,500);await clear('#showBrand');await clear('#showInfo');await clear('#showBar');
+  // The wordmark and the names stay on opposite sides, clear of the orbits.
+  const r=await p.evaluate(()=>{const b=showBrand.getBoundingClientRect(),n=showName.getBoundingClientRect(),m=b.top+b.height/2;return {left:b.left,right:b.right,name:n.right,above:b.bottom<n.top,over:meridian.layout().places.some(q=>Math.abs(q.y-m)<q.R&&b.right>q.x-q.R*1.09&&b.left<q.x)}});
+  assert.ok(r.left>=0&&r.right<220&&r.name>380&&r.above&&!r.over,world+' '+JSON.stringify(r))
  }
 });
 test('the golden line runs through the wordmark at every size',async t=>{
@@ -308,7 +311,7 @@ test('the golden line runs through the wordmark at every size',async t=>{
   const p=await open(t,{w,h,...(w<900?{...phone,deviceScaleFactor:3}:{})}),shot=(await p.locator('header .signature').screenshot()).toString('base64');
   const r=await p.evaluate(async src=>{const i=new Image();i.src='data:image/png;base64,'+src;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);
    const x=Math.round(i.width*.07),{data}=g.getImageData(x,0,1,i.height);let best=0;for(let k=0;k<data.length;k+=4)best=Math.max(best,data[k]);return {best,line:document.querySelector('#wordmark rect').getBBox().height}},shot);
-  assert.ok(r.best>110&&r.line>2,w+'×'+h+' '+JSON.stringify(r));await p.context().close()
+  assert.ok(r.best>90&&r.line>2,w+'×'+h+' '+JSON.stringify(r));await p.context().close()
  }
 });
 test('no menu opens a picker or the keyboard by itself',async t=>{

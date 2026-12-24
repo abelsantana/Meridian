@@ -701,7 +701,7 @@ function drawDial({tr,x,y,R,tuned},t,wall){
 function draw(){
  if(frame||document.hidden)return;
  frame=requestAnimationFrame(wall=>{
-  frame=0;if(stale){stale=false;if(showing)nameView();view=layout();paintBackdrop();if(starry())fitSky()}
+  frame=0;if(stale){stale=false;if(showing)nameView();view=layout();if(showing&&wide)el.showBrand.style.setProperty('--beside',view.places[1].y+'px');paintBackdrop();if(starry())fitSky()}
   const t=glide(wall),since=Math.min(100,wall-(drew||wall));let lit=false;drew=wall;
   while(engine.hits[0]?.t<=t){
    const {p,shift,t:when}=engine.hits.shift(),heard=shift/12;p.flash=wall;mark(p,when,shift,wall);if(!wide&&!showing&&p.tr===track())shine(p);if(starry()||spiral())drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
