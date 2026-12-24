@@ -5,9 +5,11 @@ One early test on a real iPhone passed: music kept playing for 2 minutes with th
 | Date | iPhone and iOS | Section | Result |
 | --- | --- | --- | --- |
 | December 2026 | Not recorded | 1, step 4 | Passed |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 7 | Lock-screen pause and play passed. Next and previous did not change the song |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Failed before stored notes: audio fell to 10% of real time at 320 BPM |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Passed with stored notes: 100% of real time for 8 minutes, 62 notes in 50 MB, no hits skipped |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 2 | Passed, turned sideways and back |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 3 | Passed, tapping and dragging planets |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, steps 4 to 6 | Passed, locked and in another app, up to 4 minutes at a time. A normal song and the heavy arrangement both played throughout, with no burst of notes on return |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 2 | Bluetooth disconnecting paused the music, and a timer paused and resumed it, both as expected. After Siri it stayed silent until Play was pressed. Siri to be repeated |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 2, step 1 and all of 3 | Passed. Opened, played and opened a saved song in Airplane Mode, and resumed by itself 3 seconds after a timer, in the background |
