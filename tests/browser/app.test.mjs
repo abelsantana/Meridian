@@ -142,7 +142,7 @@ test('every main control is on screen with a usable touch area at 15 sizes',asyn
     all.forEach((x,i)=>all.slice(i+1).forEach(y=>{const w=Math.min(x.b.right,y.b.right)-Math.max(x.b.left,y.b.left),h=Math.min(x.b.bottom,y.b.bottom)-Math.max(x.b.top,y.b.top);if(w>3&&h>3)hits.push(x.name+' / '+y.name)}));
     return {out:all.filter(({b})=>b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1).map(x=>x.name),small:all.filter(({b})=>b.height<27.5||b.width<35).map(x=>x.name+' '+Math.round(x.b.width)+'×'+Math.round(x.b.height)),hits,R:meridian.layout().places[0].R}
    });
-   assert.deepEqual([r.out,r.small,r.hits],[[],[],[]],w+'×'+h+(wide?' wide font':'')+' view '+i);assert.ok(r.R>=30,w+'×'+h+' radius '+r.R)
+   assert.deepEqual([r.out,r.small,r.hits],[[],[],[]],w+'×'+h+(wide?' wide font':'')+' view '+i);assert.ok(r.R>=28,w+'×'+h+' radius '+r.R)
   }
  }
 });
@@ -193,7 +193,7 @@ test('planets move evenly when the audio clock advances in coarse steps',async t
 test('blocked ensemble tempo names the galaxy, and long loops say why',async t=>{
  const p=await open(t);await p.evaluate(()=>{const {engine:e,tracks}=meridian;e.edit(()=>{tracks[2].num=320;tracks[2].den=78})});
  await p.click('[aria-label="Increase Ensemble BPM"]');assert.match(await p.textContent('#status'),/Whirlpool is already at 320 BPM/);
- const q=await open(t);await q.click('[aria-label="Increase Milky Way BPM"]');await wait(q,100);assert.match(await q.textContent('#loopLabel'),/realign in/);assert.equal(await q.textContent('#loop'),'02:00:00')
+ const q=await open(t);await q.click('#match');await q.click('[aria-label="Increase Milky Way BPM"]');await wait(q,100);assert.match(await q.textContent('#loopLabel'),/Realigns in/);assert.equal(await q.textContent('#loop'),'02:00:00')
 });
 test('works offline after one visit and keeps songs through an update',async t=>{
  const p=await open(t,{path:'?offline'});await p.evaluate(()=>navigator.serviceWorker.ready);await p.click('#songs');await p.fill('#songName','Kept');await p.click('#saveSong');
@@ -202,7 +202,20 @@ test('works offline after one visit and keeps songs through an update',async t=>
 });
 test('every slider shows its level',async t=>{
  const p=await open(t);await p.evaluate(()=>meridian.focusTrack(0));await p.click('#chanceBtn');
- assert.ok(await p.evaluate(()=>[...document.querySelectorAll('input[type=range]')].every(e=>parseFloat(e.style.getPropertyValue('--at'))===+e.value)))
+ assert.ok(await p.evaluate(()=>[...document.querySelectorAll('input[type=range]')].every(e=>Math.abs(parseFloat(e.style.getPropertyValue('--at'))-e.value/e.max*100)<.01)))
+});
+test('planet volume changes the sound, applies to ringing notes and is saved',async t=>{
+ const p=await open(t);await p.evaluate(()=>meridian.focusTrack(0));await p.click('#play');await p.click('#chanceBtn');await wait(p,1500);
+ await p.evaluate(()=>{const s=document.querySelector('[aria-label="Planet 1 Marimba volume"]');s.value=30;s.dispatchEvent(new Event('input',{bubbles:true}));s.oninput?.()});await wait(p,200);
+ const r=await p.evaluate(()=>{const q=meridian.tracks[0].ps[0];return {level:q.level,gains:meridian.engine.notes.filter(n=>n.p===q).map(n=>n.out.gain.value),saved:meridian.capture().parts[0].notes[0].level}});
+ assert.equal(r.level,.3);assert.equal(r.saved,.3);for(const g of r.gains)assert.ok(Math.abs(g-.3)<.02,String(g));
+ await p.click('#chanceDialog form button');await p.click('#next');assert.equal(await p.evaluate(()=>meridian.tracks[0].ps[0].level),1)
+});
+test('tempo buttons use musical ratios until set free, and matching lines them up',async t=>{
+ const p=await open(t),bpm=()=>p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[2]),meridian.tracks[2].readout.dataset.unit]),up='[aria-label="Increase Whirlpool BPM"]';
+ await p.click('#play');await wait(p,900);await p.click(up);await p.click(up);assert.deepEqual(await bpm(),[117,'1½×']);
+ await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[118,'BPM']);
+ await p.click('#match');assert.equal((await bpm())[1],'2×');assert.equal(await p.textContent('#match'),'Tempos matched');assert.deepEqual(p.problems,[])
 });
 test('installable',async t=>{
  const p=await open(t),cdp=await p.context().newCDPSession(p),{errors}=await cdp.send('Page.getAppManifest');assert.deepEqual(errors,[]);

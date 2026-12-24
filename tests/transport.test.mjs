@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Transport,loopBeats,frac} from '../core.js';
+import {Transport,loopBeats,frac,ratios,ratioOf} from '../core.js';
 import {preset,composeSong} from '../songs.js';
 import {seeded,toTracks} from './helpers.mjs';
 function start(song=preset(0)){const tracks=toTracks(song),t=new Transport(tracks);t.bpm=song.bpm;t.reset();return {t,tracks}}
@@ -76,4 +76,32 @@ test('positions are continuous through tempo changes, pause and resume',()=>{
 test('all 18 planets return when the loop timer reaches zero',()=>{
  const {t,tracks}=start(preset(2));t.step(tracks[1],1);const at=t.planets.map(p=>frac(t.at(p,0))),end=t.remaining(0);
  t.planets.forEach((p,i)=>{const d=Math.abs(frac(t.at(p,end))-at[i]);assert.ok(Math.min(d,1-d)<1e-6)})
+});
+// Beats of the ensemble at which a galaxy's own beat falls, over the next bars.
+const offBeat=(t,tr)=>{const d=t.total*tr.num/tr.den-tr.beat;return Math.abs(d-4*Math.round(d/4))};
+test('matched tempos stay on the shared beat however and whenever they change',()=>{
+ const random=seeded(12);
+ for(let i=0;i<3;i++){
+  const {t,tracks}=start(preset(i));let now=0;
+  for(let k=0;k<300;k++){
+   t.crossings(now,now+.3,random);now+=random()*2;t.resync(now);
+   if(random()<.7)t.match(tracks[Math.floor(random()*3)],random()<.5?1:-1);else t.step(null,random()<.5?1:-1);
+   for(const tr of tracks){assert.ok(offBeat(t,tr)<1e-6);assert.ok(ratioOf(tr));assert.ok(t.rate(tr)>=10-1e-9&&t.rate(tr)<=320+1e-9)}
+  }
+ }
+});
+test('at double speed every second hit lands with the ensemble',()=>{
+ const {t,tracks}=start(preset(0));t.crossings(0,.3);t.resync(7.123);while(tracks[2].num/tracks[2].den<2)t.match(tracks[2],1);
+ const kick=tracks[2].ps[1],hits=t.crossings(7.123,40).filter(h=>h.p===kick).map(h=>h.t*t.bpm/60);
+ assert.ok(hits.length>30);for(const b of hits)assert.ok(Math.abs(b-Math.round(b))<1e-4,'kick at beat '+b)
+});
+test('matching brings free tempos back to simple ratios on the beat',()=>{
+ const {t,tracks}=start(preset(1));t.resync(5.3);for(let i=0;i<15;i++)t.step(tracks[2],1);t.step(tracks[0],-1);t.crossings(5.3,5.6);t.resync(11.7);
+ assert.ok(offBeat(t,tracks[2])>.01);t.matchAll();
+ for(const tr of tracks){assert.equal(tr.num/tr.den,1);assert.ok(offBeat(t,tr)<1e-6)}
+ assert.equal(Math.ceil(t.remaining(11.7)),1626)
+});
+test('ratios are ordered and stop at the tempo limits',()=>{
+ const v=ratios.map(([n,d])=>n/d);assert.deepEqual(v,[...v].sort((a,b)=>a-b));
+ const {t,tracks}=start(preset(2));let n=0;while(!t.match(tracks[0],1))n++;assert.equal(n,3);assert.deepEqual(t.match(tracks[0],1),[tracks[0]])
 });

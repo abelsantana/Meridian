@@ -12,9 +12,9 @@ const scores=[
  ['Sun Dogs',7,'Major',114,[81,79,74,71,64,43],[2,3,4,5,6,8],[1,2.5,3,1.5,4,0]]
 ];
 export const PRESETS=scores.length;
-const note=(n,voice,period,start,chance=100)=>({n,voice,period,phase:1-((start%period)||.015)/period,on:true,chance});
-const arrange=(title,home,bpm,parts)=>({v:VERSION,title,bpm,home,drift:0,parts:parts.map((notes,i)=>({
- num:1,den:1,...home,arp:'0',mute:false,level:LEVELS[i],notes
+const note=(n,voice,period,start,chance=100)=>({n,voice,period,phase:1-((start%period)||1e-9)/period,on:true,chance,level:1});
+const arrange=(title,home,bpm,parts)=>({v:VERSION,title,bpm,home,drift:0,beat:0,parts:parts.map((notes,i)=>({
+ num:1,den:1,...home,arp:'0',mute:false,level:LEVELS[i],beat:0,notes
 }))});
 export function preset(i){
  const [title,root,scale,bpm,pitches,periods,starts]=scores[i],bass=36+root;
@@ -46,6 +46,12 @@ export function composeSong(random=Math.random){
 const whole=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
 const between=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
 const keyed=k=>whole(k?.root,0,11)&&typeof k.scale==='string'&&Object.hasOwn(scales,k.scale);
+// Older songs do not say where the beat is. Find the place most planets agree on.
+function findBeat(notes){
+ const ahead=notes.map(p=>(1-p.phase)*p.period),off=(a,b)=>Math.abs(((a-b)%1+1.5)%1-.5);
+ const score=c=>ahead.reduce((n,h)=>n+(off(h,c)<.03?2:off(h,c)>.47?1:0),0);
+ return (4-ahead.reduce((a,b)=>score(b)>score(a)?b:a)%1)%1
+}
 // Returns a complete, safe copy of a song, or throws a readable reason. V3 songs have no
 // version number. Unknown instruments play as Meridian; `replaced` counts them.
 export function readSong(s){
@@ -61,14 +67,17 @@ export function readSong(s){
   need(whole(t.num,1,320)&&whole(t.den,1,160)&&between(s.bpm*t.num/t.den,10-1e-9,320+1e-9),'galaxy tempo');
   need(['0','1','2','3'].includes(t.arp),'arpeggio');need(between(t.level,0,1),'volume');
   need(Array.isArray(t.notes)&&t.notes.length===6,'planets');
-  return {num:t.num,den:t.den,root:t.root,scale:t.scale,arp:t.arp,mute:t.mute===true,level:t.level,notes:t.notes.map(p=>{
+  return {num:t.num,den:t.den,root:t.root,scale:t.scale,arp:t.arp,mute:t.mute===true,level:t.level,beat:between(t.beat,0,4)?t.beat:null,notes:t.notes.map(p=>{
    need(whole(p?.n,LOW,HIGH),'pitch');need(whole(p.period,1,64),'orbit');need(between(p.phase,0,1),'position');
-   need(whole(p.voice,0,9999),'sound');need(p.chance===undefined||whole(p.chance,0,100),'hit chance');
+   need(whole(p.voice,0,9999),'sound');need(p.chance===undefined||whole(p.chance,0,100),'hit chance');need(p.level===undefined||between(p.level,0,1.5),'planet volume');
    const known=p.voice<instruments.length;if(!known)replaced++;
-   return {n:p.n,voice:known?p.voice:0,period:p.period,phase:p.phase%1,on:p.on!==false,chance:p.chance??100}
+   return {n:p.n,voice:known?p.voice:0,period:p.period,phase:p.phase%1,on:p.on!==false,chance:p.chance??100,level:p.level??1}
   })}
  });
- return {song:{v:VERSION,title:s.title.slice(0,60),bpm:s.bpm,home:{root:s.home.root,scale:s.home.scale},drift:whole(s.drift,-11,11)?s.drift:0,parts},replaced}
+ const known=between(s.beat,0,48);
+ for(const t of parts)t.beat=known?t.beat??0:findBeat(parts.filter(u=>u.num*t.den===t.num*u.den).flatMap(u=>u.notes));
+ const beat=known?s.beat:(parts.find(t=>t.num===t.den)??parts[0]).beat;
+ return {song:{v:VERSION,title:s.title.slice(0,60),bpm:s.bpm,home:{root:s.home.root,scale:s.home.scale},drift:whole(s.drift,-11,11)?s.drift:0,beat,parts},replaced}
 }
 const attempt=raw=>{try{return {raw,...readSong(raw)}}catch(e){return {raw,why:e.message}}};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

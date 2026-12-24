@@ -11,7 +11,7 @@ export const scales={
  'Chromatic':Array.from({length:12},(_,i)=>i)
 };
 const mod=(n,m)=>(n%m+m)%m;
-export const frac=x=>mod(x,1);
+export const frac=x=>mod(x,1),wrap=mod;
 export const frequency=n=>440*2**((n-69)/12);
 
 // Spelling. Each scale borrows one letter per step from a seven-note parent.
@@ -94,6 +94,10 @@ export const chancePatterns=[
  [[55,100,90,70,40,30],[30,100,75,45,20,15]]
 ];
 
+// Galaxy tempos that share a beat with the ensemble.
+export const ratios=[[1,4,'¼×'],[1,3,'⅓×'],[1,2,'½×'],[2,3,'⅔×'],[3,4,'¾×'],[1,1,'1×'],[4,3,'1⅓×'],[3,2,'1½×'],[2,1,'2×'],[3,1,'3×'],[4,1,'4×']];
+export const ratioOf=tr=>ratios.find(([n,d])=>n*tr.den===d*tr.num);
+
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 // Ensemble beats until every orbit repeats: lcm of numerators over gcd of denominators.
 export function loopBeats(tracks){
@@ -108,7 +112,7 @@ export function loopBeats(tracks){
 // The only musical clock. A planet's `pos` counts orbits at time t0; it sounds each time
 // `pos` reaches a whole number, so crossing times are calculated rather than observed.
 export class Transport{
- constructor(tracks){Object.assign(this,{tracks,bpm:78,t0:0,beats:0,cycle:1,last:-1,skipped:0})}
+ constructor(tracks){Object.assign(this,{tracks,bpm:78,t0:0,beats:0,total:0,cycle:1,last:-1,skipped:0})}
  get planets(){return this.tracks.flatMap(tr=>tr.ps)}
  rate(tr){return this.bpm*tr.num/tr.den}
  speed(p){return this.rate(p.tr)/(60*p.period)}
@@ -123,6 +127,7 @@ export class Transport{
  remaining(t){return (this.cycle-(this.beats+Math.max(0,t-this.t0)*this.bpm/60)%this.cycle)*60/this.bpm}
  // Moves the reference to t. Hits after t may be scheduled again with the same dice.
  resync(t){
+  const dt=Math.max(0,t-this.t0)/60;this.total+=dt*this.bpm;for(const tr of this.tracks)tr.beat+=dt*this.rate(tr);
   this.beats=(this.beats+Math.max(0,t-this.t0)*this.bpm/60)%this.cycle;
   for(const p of this.planets){
    p.pos=this.at(p,t);
@@ -150,6 +155,29 @@ export class Transport{
   found.sort((a,b)=>a.t-b.t);
   for(const h of found){if(Math.abs(h.t-this.last)<SNAP)h.t=this.last;this.last=h.t}
   return found
+ }
+ // Sets a galaxy to a ratio of the ensemble and moves it, as a whole, to the matching
+ // place in a four-beat bar. `total` and `tr.beat` count beats since the song began.
+ align(tr,num,den){
+  tr.num=num;tr.den=den;
+  const shift=mod(this.total*num/den-tr.beat+2,4)-2;tr.beat+=shift;
+  if(Math.abs(shift)>1e-9)for(const p of tr.ps){p.pos+=shift/p.period;p.done=Math.max(p.done,Math.floor(p.pos+1e-9));p.next=p.done+1;p.queue=[];p.dice={}}
+ }
+ // The next ratio up or down. Same return values as step().
+ match(tr,delta){
+  const now=tr.num/tr.den,list=delta>0?ratios:[...ratios].reverse();
+  const next=list.find(([n,d])=>(n/d-now)*delta>1e-9);
+  if(!next||this.bpm*next[0]/next[1]<10||this.bpm*next[0]/next[1]>320)return [tr];
+  this.align(tr,next[0],next[1]);this.newLoop();return null
+ }
+ // Brings every galaxy to a shared beat, using the nearest plain halving or doubling
+ // for tempos that are not already a listed ratio.
+ matchAll(){
+  for(const tr of this.tracks){
+   const now=Math.log2(tr.num/tr.den),near=[[1,4],[1,2],[1,1],[2,1],[4,1]].filter(([n,d])=>this.bpm*n/d>=10&&this.bpm*n/d<=320).sort((a,b)=>Math.abs(Math.log2(a[0]/a[1])-now)-Math.abs(Math.log2(b[0]/b[1])-now))[0];
+   const [n,d]=ratioOf(tr)??near;this.align(tr,n,d)
+  }
+  this.newLoop()
  }
  // One BPM up or down for a galaxy, or the whole ensemble in proportion.
  // Returns the galaxies that prevent the change, or null when it was made.

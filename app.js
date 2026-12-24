@@ -29,28 +29,29 @@ const engine=new Engine(tracks,{onstate:showState}),clock=engine.clock,library=n
 });
 engine.element=memory.get(ROUTE)==='element';
 let title='',home={root:2,scale:'Major'},drift=0,start=0,previous=null,edited=false;
-let wide=true,world=0,drag=null;
+let wide=true,world=0,drag=null,matched=true;
 const track=()=>tracks[world],planets=()=>track().ps;
 
 // ---- Arrangements -------------------------------------------------------
 function capture(name=title){
  const t=engine.now();
- return {v:book.VERSION,title:name,bpm:clock.bpm,home:{...home},drift,parts:tracks.map(tr=>({
-  num:tr.num,den:tr.den,root:tr.root,scale:tr.scale,arp:tr.arp,mute:tr.mute,level:tr.level,
-  notes:tr.ps.map(p=>({n:p.n,voice:p.voice,period:p.period,phase:core.frac(clock.at(p,t)),on:p.on,chance:p.chance}))
+ return {v:book.VERSION,title:name,bpm:clock.bpm,home:{...home},drift,beat:core.wrap(clock.total+(t-clock.t0)*clock.bpm/60,48),parts:tracks.map(tr=>({
+  num:tr.num,den:tr.den,root:tr.root,scale:tr.scale,arp:tr.arp,mute:tr.mute,level:tr.level,beat:core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4),
+  notes:tr.ps.map(p=>({n:p.n,voice:p.voice,period:p.period,phase:core.frac(clock.at(p,t)),on:p.on,chance:p.chance,level:p.level}))
  }))}
 }
 // Presets, saved songs, generated songs and the working mix all load here.
 function load(song,origin){
  drag=null;start=origin;edited=false;
  engine.replace(()=>{
-  title=song.title;home={...song.home};drift=song.drift;clock.bpm=song.bpm;
+  title=song.title;home={...song.home};drift=song.drift;clock.bpm=song.bpm;clock.total=song.beat;
   tracks.forEach((tr,i)=>{
    const {notes,...settings}=song.parts[i];Object.assign(tr,settings,{register:null});
    tr.ps.forEach((p,j)=>Object.assign(p,notes[j]))
   })
  });
  for(const tr of tracks){tr.slider.value=tr.level*100;fill(tr.slider);showMute(tr);tr.ps.forEach(showPlanet)}
+ matched=tracks.every(core.ratioOf);
  el.title.textContent=title;describe();showRates();focusTrack(wide?-1:world);remember()
 }
 // Keeps one step back. Browsing untouched presets does not push out an edited mix.
@@ -118,8 +119,8 @@ function say(text,keep=false){clearTimeout(quiet);sticky=keep;el.status.textCont
 function stepper(tr){
  const name=tr?.name??'Ensemble',readout=make('output',{ariaLabel:name+' BPM'});
  const turn=delta=>{
-  const stuck=edit(()=>clock.step(tr,delta));showRates();
-  if(!stuck)return true;
+  const locked=tr&&matched,stuck=edit(()=>locked?clock.match(tr,delta):clock.step(tr,delta));showRates();
+  if(!stuck)return !locked;
   const limit=delta>0?'fastest':'slowest';
   say(tr?name+' is at its '+limit+' tempo.':stuck.length?stuck.map(x=>x.name+' is already at '+(delta>0?320:10)+' BPM').join(', ')+', so the ensemble can’t go '+(delta>0?'faster.':'slower.'):'The ensemble is at its '+limit+' tempo.')
  };
@@ -138,15 +139,21 @@ function stepper(tr){
  const div=make('div',{className:'steps',ariaLabel:name+' tempo'},button(-1),readout,button(1));div.setAttribute('role','group');return div
 }
 function showRates(){
+ showMatch();
  clock.readout.textContent=clock.bpm;
- for(const tr of tracks){tr.readout.textContent=Math.round(clock.rate(tr)*10)/10;tr.readout.title=clock.rate(tr).toFixed(3)+' BPM'}
+ for(const tr of tracks){tr.readout.textContent=Math.round(clock.rate(tr)*10)/10;tr.readout.dataset.unit=matched&&core.ratioOf(tr)?.[2]||'BPM';tr.readout.title=clock.rate(tr).toFixed(3)+' BPM'}
 }
+const showMatch=()=>{el.match.setAttribute('aria-pressed',matched);el.match.textContent=matched?'Tempos matched':'Tempos free'};
+el.match.onclick=()=>{
+ matched=!matched;if(matched)edit(()=>clock.matchAll());
+ showRates();say(matched?'Galaxies lined up on the beat.':'Each galaxy now moves 1 BPM at a time.')
+};
 let counted;
 function countdown(t){
  const s=Math.ceil(clock.remaining(t));if(s===counted)return;counted=s;
  const pad=v=>String(v).padStart(2,'0');
  el.loop.textContent=(s>=86400?Math.floor(s/86400)+'d ':'')+(s>=3600?pad(Math.floor(s/3600)%24)+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60);
- const label=clock.cycle*60/clock.bpm>=3600?'Tempos realign in':'Loop in';
+ const label=clock.cycle*60/clock.bpm>=3600?'Realigns in':'Loop in';
  if(el.loopLabel.textContent!==label)el.loopLabel.textContent=label
 }
 
@@ -237,22 +244,30 @@ function buildRows(){
 }
 el.mix.onclick=()=>{el.rowTip.textContent='';buildRows();harmony();el.mixer.showModal()};
 
-// ---- Chance and timing --------------------------------------------------
+// ---- Planet mixer --------------------------------------------------------
 el.chanceBtn.onclick=()=>{
  const tr=track(),ps=tr.ps,presets=[Array(6).fill(100),...chancePatterns[world]],buttons=[...el.chanceDialog.querySelectorAll('nav button')];
  el.chanceTitle.textContent=tr.name+' · '+tr.role;
  const rows=ps.map((p,i)=>{
   const name=instruments[p.voice],who='Planet '+(i+1)+' '+name;
   const listen=make('button',{textContent:(i+1)+' ▸ '+name,ariaLabel:'Preview '+who,onclick:()=>{engine.preview(p);flash(p)}});listen.style.color=p.color;
-  const slider=make('input',{type:'range',min:0,max:100,ariaLabel:who+' hit chance',oninput:()=>{edit(()=>{p.chance=+slider.value});refresh()}}),value=make('output');
+  const line=(label,max,get,set)=>{
+   const slider=make('input',{type:'range',min:0,max,ariaLabel:who+' '+label.toLowerCase(),oninput:()=>{set(+slider.value);refresh()}}),value=make('output');
+   slider.style.setProperty('--ink',p.color);
+   return {show(){slider.value=get();fill(slider);value.textContent=get()+'%';slider.setAttribute('aria-valuetext',value.textContent)},parts:[make('span',{textContent:label}),slider,value]}
+  };
+  const lines=[
+   line('Volume',150,()=>Math.round(p.level*100),v=>{if(!v!==!p.level)edit(()=>engine.setPlanet(p,v/100));else{engine.setPlanet(p,v/100);changed()}}),
+   line('Hit chance',100,()=>p.chance,v=>edit(()=>{p.chance=v}))
+  ];
   const nudge=(way,by)=>make('button',{textContent:way,ariaLabel:who+' ¼ beat '+(by>0?'earlier':'later'),onclick:()=>{
    movePlanet(p,engine.pos(p)+by/p.period);say(who+' moved ¼ beat '+(by>0?'earlier':'later')+'.')
   }});
-  return {slider,value,row:make('div',{},listen,slider,value,make('div',{className:'nudge'},nudge('◂ ¼ beat earlier',.25),nudge('¼ beat later ▸',-.25)))}
+  return {lines,row:make('div',{},make('div',{className:'head'},listen,nudge('◂ ¼',.25),nudge('¼ ▸',-.25)),...lines.map(l=>make('div',{className:'line'},...l.parts)))}
  });
  el.chanceRows.replaceChildren(...rows.map(r=>r.row));
  function refresh(){
-  rows.forEach(({slider,value},i)=>{slider.value=ps[i].chance;fill(slider);value.textContent=ps[i].chance+'%';slider.setAttribute('aria-valuetext',value.textContent)});
+  for(const r of rows)for(const l of r.lines)l.show();
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',ps.every((p,i)=>p.chance===presets[j][i])))
  }
  buttons.forEach((b,j)=>b.onclick=()=>{edit(()=>ps.forEach((p,i)=>{p.chance=presets[j][i]}));refresh()});
@@ -261,7 +276,7 @@ el.chanceBtn.onclick=()=>{
 function movePlanet(p,phase){edit(()=>{p.held=false;clock.place(p,phase);clock.newLoop()})}
 
 // ---- Harmony ------------------------------------------------------------
-const heard=tr=>tr.mute||!tr.level?[]:tr.ps.filter(p=>p.on&&p.chance);
+const heard=tr=>tr.mute||!tr.level?[]:tr.ps.filter(p=>p.on&&p.chance&&p.level);
 const active=tr=>heard(tr).filter(p=>!isDrum(p.voice)).flatMap(p=>arpeggio(p.n,tr).map(s=>p.n+s));
 const listed=ns=>ns.map(n=>pitchName(n,home)).join(' · ');
 const summary=r=>!r.count?'No pitched notes':r.outside.length?'Outside key: '+listed(r.outside):'All in key';

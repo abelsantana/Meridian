@@ -133,7 +133,7 @@ export class Engine{
  }
  schedule(now,until){
   for(const h of this.clock.crossings(now,until,this.random))
-   if(shouldPlay(h.p,()=>h.r)&&h.p.tr.level>0){this.ring(h.p,h.t);this.hits.push(h)}
+   if(shouldPlay(h.p,()=>h.r)&&h.p.tr.level>0&&h.p.level>0){this.ring(h.p,h.t);this.hits.push(h)}
  }
  // Applies a musical change at once: hits not yet due are withdrawn and planned again
  // with the same chance results. Arpeggios already under way finish.
@@ -157,13 +157,15 @@ export class Engine{
   })
  }
  setLevel(tr){if(this.ctx)tr.bus.gain.setTargetAtTime(tr.mute?0:tr.level,this.ctx.currentTime,.01)}
+ // Changes a planet's volume, including notes already sounding.
+ setPlanet(p,v){p.level=v;if(this.ctx)for(const n of this.notes)if(n.p===p)n.out.gain.setTargetAtTime(v,this.ctx.currentTime,.01)}
  setVolume(v){this.volume=v;if(this.ctx)this.master.gain.setTargetAtTime(v,this.ctx.currentTime,.02)}
  preview(p){this.wake();this.ring(p,this.ctx.currentTime+.01,0);if(!this.wanted)this.rest()}
 
  ring(p,t,hit=t){
   const drum=isDrum(p.voice),steps=drum?[0]:arpeggio(p.n,p.tr),gap=15/this.clock.rate(p.tr);
   steps.forEach((step,i)=>{
-   const start=t+i*gap,out=this.ctx.createGain(),n={hit,start,end:start,out,sources:[]};
+   const start=t+i*gap,out=this.ctx.createGain(),n={p,hit,start,end:start,out,sources:[]};out.gain.value=p.level;
    out.connect(p.tr.bus);
    if(drum)this.drum(n,p,start);
    else{if(!lowVoices.includes(p.voice))out.connect(p.tr.delay);this.tone(n,p.voice,frequency(p.n+step),start,steps.length>1?.56:1)}

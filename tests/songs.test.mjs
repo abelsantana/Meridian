@@ -9,7 +9,7 @@ const store=list=>new Store({[KEY]:typeof list==='string'?list:JSON.stringify(li
 test('songs saved by the real V3 app load unchanged',()=>{
  for(const raw of v3){
   const {song,replaced}=readSong(raw);assert.equal(replaced,0);assert.equal(song.title,raw.title);assert.deepEqual(song.home,raw.home);
-  raw.parts.forEach((t,i)=>{const {label,...part}=t;assert.deepEqual(song.parts[i],part)})
+  raw.parts.forEach((t,i)=>{const {label,...part}=t,{beat,...got}=song.parts[i];part.notes=part.notes.map(n=>({...n,level:1}));assert.deepEqual(got,part)})
  }
 });
 test('round trip is exact',()=>{
@@ -17,7 +17,7 @@ test('round trip is exact',()=>{
 });
 test('malformed values are rejected whole',()=>{
  const bad=[s=>delete s.parts,s=>s.parts.pop(),s=>s.bpm=0,s=>s.bpm='78',s=>s.home.scale='__proto__',s=>s.home=null,s=>s.parts[0].den=0,s=>s.parts[1].num=1.5,s=>s.parts[2].num=320,
-  s=>s.parts[0].level=2,s=>s.parts[0].arp='9',s=>s.parts[0].notes[2].n=200,s=>s.parts[0].notes[2].period=0,s=>s.parts[0].notes[2].phase=null,s=>s.parts[0].notes[2].voice=-1,s=>s.parts[0].notes[2].chance=101,s=>s.parts[0].notes=null,s=>s.v=99,s=>s.title=''];
+  s=>s.parts[0].level=2,s=>s.parts[0].arp='9',s=>s.parts[0].notes[2].n=200,s=>s.parts[0].notes[2].period=0,s=>s.parts[0].notes[2].phase=null,s=>s.parts[0].notes[2].voice=-1,s=>s.parts[0].notes[2].chance=101,s=>s.parts[0].notes=null,s=>s.parts[0].notes[2].level=2,s=>s.v=99,s=>s.title=''];
  for(const f of bad){const s=copy(preset(0));s.parts[2].den=40;f(s);assert.throws(()=>readSong(s),Error,String(f))}
  for(const x of [null,7,'x',[],{}])assert.throws(()=>readSong(x))
 });
@@ -51,4 +51,10 @@ test('backup and restore round trip, merge and refuse foreign files',()=>{
  const mixed=JSON.parse(text);mixed.songs.push({title:'bad'});mixed.songs[0].bpm=90;assert.deepEqual(to.restore(JSON.stringify(mixed)),{added:1,already:1,unreadable:1});
  assert.equal(to.list()[0].song.title,'Two (2)');
  for(const bad of ['nope','{}','{"app":"Other","songs":[]}','{"app":"Meridian","format":2,"songs":[]}'])assert.throws(()=>to.restore(bad));assert.equal(to.raw().length,3)
+});
+test('the beat is found in older songs saved mid-play',()=>{
+ for(let i=0;i<3;i++)for(const moved of [0,.3,1.77,40.6]){
+  const s=copy(preset(i));delete s.beat;for(const t of s.parts){delete t.beat;for(const p of t.notes)p.phase=(p.phase+moved/p.period)%1}
+  const {song}=readSong(s);for(const b of [song.beat,...song.parts.map(t=>t.beat)]){const d=Math.abs((b-moved)%1+1)%1;assert.ok(Math.min(d,1-d)<.04,song.title+' '+moved+' → '+b)}
+ }
 });

@@ -47,10 +47,11 @@ i{display:block;background:currentColor;box-shadow:0 0 10px currentColor;border-
 .track.chosen>button:first-child{border-color:var(--ink)}.track [aria-pressed=true]{opacity:.5}
 .steps{--ink:inherit;gap:1px}footer .steps{--ink:var(--gold)}
 .steps output{display:grid;place-items:center;width:47px;letter-spacing:0;font:15px monospace;color:var(--ink)}
-.steps output:after{content:"BPM";font:9px monospace;letter-spacing:1px;color:var(--dim)}
+.steps output:after{content:attr(data-unit);font:9px monospace;letter-spacing:1px;color:var(--dim)}
 .steps button{width:44px;padding:0;background:#182538;color:var(--ink);font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.count{min-height:22px;gap:10px;justify-content:center;font-size:13px;text-align:center}
+.count{min-height:34px;gap:10px;justify-content:center;font-size:13px;text-align:center}
 time{font:18px monospace;color:var(--gold)}
+#match{min-height:32px;padding:0 11px;font-size:12px;white-space:nowrap}#match[aria-pressed=true]{color:var(--mint);border-color:#77ffda66}
 #status{color:var(--gold)}#status:not(:empty)~*{display:none}
 footer{gap:16px;border:var(--thin);background:#101a29e8;border-radius:56px;padding:6px 19px 6px 8px;box-shadow:0 16px 45px #0004}
 #play{background:var(--gold);color:#111824;border:none;width:50px;height:50px;padding:0}#play:active{background:#ffebba}#play svg{fill:currentColor;stroke:none;width:25px;height:25px}
@@ -73,10 +74,10 @@ dialog button:disabled{opacity:.4;cursor:default}
 #trackNotes p{display:flex;justify-content:space-between;gap:10px;border-top:var(--thin);padding-top:9px;font-size:13px}
 #chanceDialog nav{display:flex;margin:12px 0;gap:6px}#chanceDialog nav button{flex:1;font-size:14px;padding:0 7px}#chanceDialog nav button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
 #chanceRows{--ink:var(--mint)}
-#chanceRows>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;align-items:center;gap:2px 8px;border-top:var(--thin);padding:4px 0}
-#chanceRows button{font-size:13px;line-height:1.15;padding:0 6px}#chanceRows>div>button{background:transparent;border:0;justify-content:flex-start;text-align:left}
+#chanceRows>div{border-top:var(--thin);padding:6px 0}
+.head,.line{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px;gap:6px;align-items:center;font-size:13px}.line{grid-template-columns:72px minmax(0,1fr) 44px;color:var(--dim)}
+.head button{font-size:13px;padding:0 6px}.head button:first-child{background:transparent;border:0;justify-content:flex-start;text-align:left;font-size:15px}
 #chanceRows output{text-align:right;font:14px monospace;letter-spacing:0}
-#chanceRows .nudge{grid-column:1/4;display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim)}.nudge button{flex:1}
 #songSheet>button,#songSheet>label{width:100%;margin:4px 0}#songSheet>label{margin-top:16px}
 #songSheet input[type=text]{width:100%;border:var(--thin);background:#060c16;color:#fff;border-radius:12px;padding:12px;font-size:16px;margin:4px 0}
 #notice{color:var(--mint);min-height:20px}#notice[data-bad=true]{color:var(--gold)}
@@ -121,9 +122,9 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><h1 id=title></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
 <div id=stage></div>
 <div id=hint>Tap a galaxy to edit its six planets</div>
-<aside aria-label="Galaxy editor"><div class=edit><button id=mix>♫ Notes &amp; sounds</button><button id=chanceBtn>Chance &amp; timing</button></div><div id=voices role=group aria-label=Voices></div></aside>
+<aside aria-label="Galaxy editor"><div class=edit><button id=mix>♫ Notes &amp; sounds</button><button id=chanceBtn>Planet mixer</button></div><div id=voices role=group aria-label=Voices></div></aside>
 <div id=rack></div>
-<div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time></div>
+<div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
 <footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
 
 <dialog id=keyGuide aria-label="Ensemble key"><small>Ensemble key</small><h2 id=homeTitle></h2>
@@ -142,8 +143,8 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <p>Meridian also remembers the mix you have open. Browsers can clear stored songs, so keep a backup of anything you care about. Random hits vary on each play.</p>
 <form method=dialog><button>Done</button></form></dialog>
 
-<dialog id=chanceDialog aria-label="Chance and timing"><small id=chanceTitle></small><h2>Chance &amp; timing</h2>
-<p>Each planet gets a fresh chance to play every time it crosses the line. A hit plays the full arpeggio when enabled.</p>
+<dialog id=chanceDialog aria-label="Planet mixer"><small id=chanceTitle></small><h2>Planet mixer</h2>
+<p>Set how loud each planet is and how often it plays when it crosses the line. ◂ and ▸ move it a quarter beat earlier or later.</p>
 <nav aria-label="Hit chance presets"><button>Steady</button><button>Loose</button><button>Sparse</button></nav>
 <div id=chanceRows></div>
 <form method=dialog><button>Done</button></form></dialog>
@@ -161,8 +162,8 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <dialog id=guide aria-label="How to play"><h2>Play the sky</h2>
 <p>Press <b>play</b> and watch the gold line above each sun. A planet sounds as it crosses. Tap a galaxy or its name to edit it while the others play. <b>All galaxies</b> zooms out.</p>
 <p><b>Drag a planet</b> to shift its next note, or tap it to hear its sound. Tap a colored note to mute or restore that voice.</p>
-<p>Use − and + under a galaxy to set its BPM, or hold to move faster. Ensemble changes all three in proportion.</p>
-<p><b>Chance &amp; timing</b> varies how often each planet plays and nudges it by a quarter beat. <b>Notes &amp; sounds</b> tunes planets, rolls new notes and adds arpeggios.</p>
+<p>With <b>Tempos matched</b>, − and + move a galaxy between musical speeds such as ½×, 1½× and 2×, lined up on the beat. Tap it for <b>Tempos free</b> to change by 1 BPM. Ensemble changes all three together.</p>
+<p><b>Planet mixer</b> sets each planet's volume and how often it plays, and nudges it by a quarter beat. <b>Notes &amp; sounds</b> tunes planets, rolls new notes and adds arpeggios.</p>
 <p>The timer counts down until all 18 planets return to their places. Small tempo differences can make that take hours. The music keeps playing either way.</p>
 <p>The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
 <details id=reportBox><summary>Playback report</summary><p>If music stops on a locked phone, open this and share it. Nothing is sent anywhere.</p>

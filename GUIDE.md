@@ -9,7 +9,7 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 ## Your first minute · Give the drums some breathing room
 
 1. Start with **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
-2. Open **Chance & timing**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
+2. Open **Planet mixer**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
 3. Move planet 1, the hi-hat, from 55% down to 25%. Leave planet 2, the kick, at 100%. On average the hat now plays once in four passes. You might hear two in a row or a longer silence.
 4. Tap **Done**, then **All galaxies**. Select **Milky Way** and try **Notes & sounds → Piano & melody**. Tap a planet number to hear its new instrument.
 5. Tap **Done → Songs**. Name your arrangement and tap **Save on this device**. Look for the saved confirmation.
@@ -26,16 +26,17 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 
 Tap a galaxy or its name to edit it. Use **All galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
 
-- **Change timing.** Drag a planet around its orbit. Release it just before the gold line to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Chance & timing**.
+- **Change timing.** Drag a planet around its orbit. Release it just before the gold line to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Planet mixer**.
+- **Balance the planets.** Open a galaxy and choose **Planet mixer**. Volume goes from 0% to 150%, and 100% is the original level.
 - **Listen or mute.** Tap a planet to audition it. Tap its colored label under **Voices** to mute or restore it. The speaker and slider for each galaxy control that whole part.
-- **Change speed.** Tap or hold **−** or **+** under one galaxy to change its beats per minute. The bottom ensemble controls speed up or slow down all three together, keeping their tempo ratios. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the ensemble.
-- **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
+- **Change speed.** Galaxies start with **Tempos matched**. Tap **−** or **+** under one galaxy to move it between musical speeds, from ¼× to 4× the ensemble. It lines up on the beat each time, so the parts keep fitting together. ½× and 2× are the most natural. 1½× and ⅔× give a rolling three-against-two feel. Tap **Tempos matched** to switch to **Tempos free**, where each tap is 1 BPM. Tap it again to bring every galaxy back to a shared beat. The ensemble controls at the bottom move all three together. If one galaxy is already at 10 or 320 BPM, Meridian names it instead.
+- **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but with tempos free, moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
 
 ## Three ways to introduce surprise
 
 | Control | What changes | What stays put |
 | --- | --- | --- |
-| Chance & timing | Whether each crossing sounds | Notes, sounds and orbit speeds |
+| Planet mixer → Hit chance | Whether each crossing sounds | Notes, sounds and orbit speeds |
 | Notes & sounds → Randomize | Six new pitch assignments from the selected scale | Instruments and timing |
 | Songs → New ensemble | A fresh arrangement with new orbits, instruments and musical parts | Previously saved songs |
 
