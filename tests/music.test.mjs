@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../core.js';
 import {preset,composeSong,isDrum,instruments} from '../songs.js';
+import {mood,piece} from '../words.js';
 import {seeded} from './helpers.mjs';
 const names=(root,scale)=>m.pitchSet({root,scale}).map(n=>m.pitchName(n,{root,scale})).join(' ');
 const chord=(n,root,scale)=>[0,...m.triad(n,{root,scale})].map(s=>m.noteName(n+s,{root,scale})).join(' ');
@@ -100,4 +101,14 @@ test('octave patterns move by whole octaves and stay in range',()=>{
 });
 test('octave arrows fade from 6 to 11 on the clock face',()=>{
  const at=hour=>m.arrowFade(3+hour/12);for(const h of [0,3,6])assert.equal(at(h),1);assert.ok(Math.abs(at(8.5)-.5)<1e-9);for(const h of [11,11.5,11.99])assert.ok(at(h)<1e-9)
+});
+test('descriptions follow the music',()=>{
+ const build=s=>s.parts.map(t=>({...t,ps:t.notes})),say=s=>mood(s.title,s.home,s.bpm,build(s));
+ const all=[0,1,2].map(i=>say(preset(i)));assert.equal(new Set(all).size,3);
+ assert.equal(all[0],'Warm and hopeful, with an easy sway. Like flowers opening in the sun.');assert.match(all[1],/slow and spacious.*night crossing/);assert.match(all[2],/lively/);
+ const s=preset(0),[melody,bass,drums]=build(s);
+ assert.match(piece(melody,s.bpm),/^Marimba, vibraphone and Meridian chimes|^Marimba and vibraphone|^Vibraphone/);assert.match(piece(bass,s.bpm),/deep bass/i);assert.match(piece(drums,s.bpm),/hi-hat, kick/i);
+ assert.match(piece({...melody,arp:'1',octave:2},s.bpm),/rising chord\. Notes leap/);assert.equal(piece({...melody,mute:true},s.bpm),'Muted for now.');
+ assert.match(piece({...melody,ps:melody.ps.map(p=>({...p,chance:50}))},s.bpm),/left to chance/);
+ const random=seeded(3);for(let k=0;k<500;k++){const s=composeSong(random);for(const text of [say(s),...build(s).map(t=>piece(t,s.bpm))])assert.ok(/^[A-Z].*\.$/.test(text)&&!/undefined|NaN/.test(text),text)}
 });

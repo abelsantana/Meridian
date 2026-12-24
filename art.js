@@ -1,6 +1,6 @@
 // The painted galaxies behind the music. The graphics chip paints each one once, pixel by
 // pixel, and the picture is then reused, so showing it costs almost nothing.
-const tau=2*Math.PI,SIZE=1000,FINE=1800;
+const tau=2*Math.PI,SIZE=1000,FINE=devicePixelRatio>1.5?1800:1200;
 // Core, then arm colors from the left side of the sky to the right.
 const skies={
  all:{core:['#fff3d6','#f0b07a'],arms:['#c04bdc','#e27bc0','#d9b59a','#7fa6e8','#35b7c9']},
@@ -50,8 +50,8 @@ float ridge(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*(1.-abs(2.*n(p)-1.
 float star(vec2 u,float cell,float rare,float size){vec2 g=floor(u*cell),f=fract(u*cell);float r=h(vec3(g,cell));vec2 at=.2+.6*vec2(h(vec3(g,1.3)),h(vec3(g,2.7)));
  float d=length(f-at)/size;return r>rare?exp(-d*d*4.)*(.35+.65*h(vec3(g,5.1))):0.;}
 void main(){
- vec2 u=(gl_FragCoord.xy/N*2.-1.);float c=cos(.44),s=sin(.44);
- vec2 q=vec2(c*u.x+s*u.y,(-s*u.x+c*u.y)/.47);float bulge=length(vec2(c*u.x+s*u.y,(-s*u.x+c*u.y)/.68));
+ // Face on, and mirrored so the arms trail when it turns with the planets.
+ vec2 u=(gl_FragCoord.xy/N*2.-1.);u.x=-u.x;vec2 q=u;float bulge=length(u);
  vec2 bend=vec2(fbm(vec3(q*2.6,1.)),fbm(vec3(q*2.6,9.)))-.5,curl=vec2(fbm(vec3(q*9.,4.)),fbm(vec3(q*9.,12.)))-.5;
  vec2 p=q+bend*.13+curl*.045;float r=length(p),l=log(r+.03),th=atan(p.y,p.x)+l*2.35;
  vec3 along=vec3(cos(th)*2.,sin(th)*2.,l*2.6);
@@ -62,7 +62,7 @@ void main(){
  float gas=(arm*1.2+spur*.4+.1)*smoothstep(.22,.78,cloud)*2.*grain;
  float thread=ridge(vec3(p*6.5,21.)+along*.7),hair=ridge(vec3(p*19.,31.)+along*1.3);
  float lane=smoothstep(.56,.8,thread*.68+hair*.32)*smoothstep(.04,.2,r)*(.3+.7*pow(.5+.5*cos(2.*th-1.5),1.2));
- float side=clamp(u.x*.8+.5+bend.x*.6,0.,1.);
+ float side=clamp(.5-u.x*.8+bend.x*.6,0.,1.);
  vec3 rim=mix(mix(L,M,smoothstep(.12,.5,side)),R,smoothstep(.45,.85,side));
  vec3 tint=mix(D,rim,smoothstep(.16,.5,r+(cloud-.5)*.3));
  vec3 col=tint*gas*body*2.2;
@@ -80,7 +80,7 @@ void main(){
  col=1.-exp(-col*1.25);col=pow(col,vec3(1.08))*smoothstep(1.,.82,length(u));
  gl_FragColor=vec4(col,max(col.r,max(col.g,col.b)));
 }`;
-const paints={ // left, middle, right, core, inner disc
+export const paints={ // left, middle, right, core, inner disc
  all:['#b83fd6','#7d6fd0','#2f8fd8','#ffe6bd','#cf8a5a'],0:['#a45a9a','#b98a7a','#5a86d8','#fff0cf','#e0a25e'],
  1:['#8a35d8','#d052d8','#7a63f0','#ffe6fb','#cc6ac0'],2:['#2ba89e','#3fbfd0','#4a7ce8','#e8fffb','#5fb8b0']
 };

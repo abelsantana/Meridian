@@ -224,15 +224,29 @@ test('the main page uses the space it has without overlaps',async t=>{
   const says=w+'×'+h+' '+JSON.stringify(r);t.diagnostic(says);assert.ok(r.left>=0&&r.right>=0&&r.top>=0&&r.bottom>=0&&r.gap>0,says);assert.ok(r.gap<4||Math.min(r.left,r.right)<16||r.top<10,'room to grow '+says);await p.close()
  }
 });
-test('the moving sky follows the music, rests when paused and can be turned off',async t=>{
- const p=await open(t,{w:402,h:812,...phone}),at=()=>p.evaluate(()=>[...document.querySelectorAll('.drift i')].map(e=>e.style.transform+e.style.opacity).join('|'));
- const rest=await at();await wait(p,400);assert.equal(await at(),rest);
- await p.evaluate(()=>{const s=meridian.sky,hit=s.hit;window.hits=[];s.hit=(q,...a)=>{hit(q,...a);hits.push([s.stars.find(x=>x.p===q).lit,...a])}});
- await p.click('#play');await wait(p,3500);const r=await p.evaluate(()=>{return {hits,sky:meridian.sky.clock}});
- assert.ok(r.hits.length>3&&r.hits.every(h=>h[0]===1));assert.ok(r.hits.some(h=>h[2]),'a kick pulses the galaxy');assert.ok(r.sky>2&&r.sky<6,'beats '+r.sky);assert.notEqual(await at(),rest);
+test('the galaxy turns with the tempo, stars follow notes, and the sky can be turned off',async t=>{
+ const p=await open(t,{w:402,h:812,...phone}),at=()=>p.evaluate(()=>[...document.querySelectorAll('.drift i,#galaxy canvas')].map(e=>e.style.transform+e.style.opacity).join('|')),turn=()=>p.evaluate(()=>[+document.querySelector('#galaxy canvas').style.transform.match(/rotate\((.+?)deg/)[1],meridian.sky.clock]);
+ const rest=await at();await wait(p,400);assert.equal(await at(),rest);assert.equal(await p.locator('.drift i').count(),19);
+ await p.evaluate(()=>{const s=meridian.sky,hit=s.hit;window.hits=[];s.hit=(q,kick)=>{hit(q,kick);hits.push([s.stars.find(x=>x.p===q).lit,kick])}});
+ await p.click('#play');await wait(p,3500);const [deg,beats]=await turn(),hits=await p.evaluate(()=>window.hits);
+ assert.ok(hits.length>3&&hits.every(h=>h[0]===1)&&hits.some(h=>h[1]));assert.ok(beats>2&&beats<6,'beats '+beats);assert.ok(Math.abs(deg-beats*360/64)<1,deg+'° after '+beats+' beats');
  await p.click('#play');await wait(p,900);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
- assert.equal(await p.evaluate(()=>{const {x,y}=meridian.layout().places[1],b=document.getElementById('backdrop').getBoundingClientRect();return document.elementFromPoint(x+b.left,y+b.top).id}),'sky');
- await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#near'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#near'));assert.ok(!await p.isChecked('#moving'));assert.deepEqual(p.problems,[])
+ await p.click('#help');await p.uncheck('#moving');await p.click('#guide form button');assert.ok(await p.isHidden('#far'));await p.reload();await wait(p,300);assert.ok(await p.isHidden('#far'));assert.ok(!await p.isChecked('#moving'));assert.deepEqual(p.problems,[])
+});
+test('no menu opens a picker or the keyboard by itself',async t=>{
+ const p=await open(t,{w:402,h:812,...phone});
+ for(const [opener,world] of [['#keyInfo',-1],['#title',-1],['#songs',-1],['#help',-1],['#mix',0],['#chanceBtn',0],['#mix',2],['#chanceBtn',2]]){
+  await p.evaluate(i=>meridian.focusTrack(i),world);await p.click(opener);
+  assert.equal(await p.evaluate(()=>document.activeElement.tagName+(document.activeElement.closest('dialog[open]')?' in menu':'')),'H2 in menu',opener);
+  await p.click('dialog[open] form button')
+ }
+ assert.equal(await p.locator('dialog').count(),5);assert.deepEqual(p.problems,[])
+});
+test('each song and galaxy has a description',async t=>{
+ const p=await open(t,{w:402,h:812,...phone});assert.match(await p.textContent('#hint'),/Tap a galaxy/);
+ await p.evaluate(()=>meridian.focusTrack(1));assert.match(await p.textContent('#hint'),/deep bass/i);await p.evaluate(()=>meridian.focusTrack(-1));assert.match(await p.textContent('#hint'),/^Warm and hopeful/);
+ await p.click('#title');assert.equal(await p.textContent('#aboutTitle'),'Slow Bloom');assert.equal(await p.locator('#pieces p').count(),3);await p.click('#keyGuide form button');
+ await p.click('#next');assert.match(await p.textContent('#hint'),/night crossing/);assert.deepEqual(p.problems,[])
 });
 test('the key follows the galaxies and the whole song can move and return',async t=>{
  const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks.flatMap(tr=>tr.ps.map(q=>q.n)).join()),key=()=>p.textContent('#keyInfo'),first=await notes();

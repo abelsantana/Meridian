@@ -8,8 +8,9 @@ html{background:#050816}
 body{margin:0;color:#f3f0fa;--sans:"Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif;--serif:ui-serif,"New York",Georgia,serif;--mono:ui-monospace,Menlo,monospace;font:500 15px var(--sans);--gold:#ffd27e;--mint:#74f0ea;--violet:#cfc4ff;--dim:#a9abc9;--line:#a59cff40;--thin:1px solid var(--line);--glass:linear-gradient(180deg,#4a43784d,#1c1b3a66);-webkit-text-size-adjust:100%}
 main{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;height:100vh;height:100dvh;min-height:460px;overflow:clip;padding:max(16px,env(safe-area-inset-top)) max(3%,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(3%,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#141a3a,transparent 66%),radial-gradient(ellipse at 100% 100%,#1b1338,transparent 60%),radial-gradient(ellipse at 0 75%,#170f2e,transparent 45%)}
 canvas{position:absolute;left:0;top:0;touch-action:pan-y pinch-zoom}#backdrop{width:100%;height:100%;pointer-events:none}
-#galaxy{position:absolute;pointer-events:none;transition:opacity .8s}#galaxy canvas{width:100%;height:100%;will-change:transform,opacity}
-.drift{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict}.drift i{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}#far>i{will-change:transform,opacity}.drift canvas{translate:-50% -50%;pointer-events:none}.lit{will-change:opacity}
+#galaxy{position:absolute;pointer-events:none;transform:rotate(-25deg) scaleY(.47);transition:opacity .8s}#galaxy canvas{width:100%;height:100%;will-change:transform,opacity}
+#galaxy:after{content:'';position:absolute;inset:36% 40%;background:radial-gradient(closest-side,#fffaf0 0,var(--core) 18%,transparent);opacity:.75}
+.drift{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict}.drift i{position:absolute;left:0;top:0;width:0;height:0}.drift i{will-change:transform,opacity}.drift canvas{translate:-50% -50%;pointer-events:none}
 main>:not(canvas,dialog,#galaxy,.drift){position:relative;pointer-events:none}
 main :is(button,input,select){pointer-events:auto}
 [hidden]{display:none!important}
@@ -35,7 +36,7 @@ header{display:flex;align-items:center;justify-content:space-between;width:100%;
 #keyInfo{color:#b9b2dcb8;background:none;border-color:transparent;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;min-height:28px;padding:0 11px;line-height:1.15}
 #scaleFit[data-extra=true]{color:var(--gold)}
 #stage{flex:1;width:100%;min-height:0}
-#hint{color:var(--dim);font-size:14px;font-style:italic}main:not(.over) #hint,.over aside,main:not(.over) #show,#showBar{display:none}
+#hint{color:var(--dim);font-size:14px;font-style:italic;text-align:center;max-width:480px;padding:0 8px;line-height:1.3;text-wrap:balance}.over aside,main:not(.over) #show,#showBar{display:none}
 /* Visualizer: only the sky, plus a small bar that fades away. */
 .show>:not(canvas,#galaxy,.drift,#stage,#showBar,dialog){display:none!important}.show canvas{touch-action:none}
 main.show{display:flex;padding:max(14px,env(safe-area-inset-top)) 8px max(14px,env(safe-area-inset-bottom))}
@@ -65,7 +66,8 @@ footer{gap:16px;border:1px solid #b9b2ff17;background:#1a183a4d;border-radius:56
 #play.wait{animation:wait 1.2s infinite alternate}@keyframes wait{to{opacity:.45}}
 #reset{border:none;padding:0;background:none}label{gap:10px}#volume{width:80px}
 #ensemble{display:grid;justify-items:center}#ensemble:before{content:'ENSEMBLE';font:600 9px var(--sans);color:var(--dim);letter-spacing:.14em;margin-bottom:-5px}
-dialog:focus,dialog:focus-visible{outline:none}
+dialog:focus,dialog:focus-visible,h2:focus{outline:none}
+#aboutMood{color:#fff;font-size:16px;font-family:var(--serif);font-style:italic}#pieces p{margin:9px 0}#pieces b{display:block;font-size:13px}
 dialog{background:radial-gradient(ellipse at 15% 0,#4b2f7a80,transparent 55%),radial-gradient(ellipse at 100% 100%,#17506680,transparent 55%),#14122cf5;box-shadow:0 0 60px #6d5cff33,inset 0 1px 0 #ffffff1a;color:inherit;border:var(--thin);width:min(440px,94vw);border-radius:20px;padding:22px;line-height:1.4;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;overflow:auto}dialog::backdrop{background:#040512b8}
 dialog form button,#createSong{border-radius:40px;background:linear-gradient(160deg,#ffe0a0,#ffc766)!important;border-color:transparent!important;color:#3a2610!important;font-weight:600}dialog form button{width:100%;margin-top:14px;min-height:38px}#createSong{min-height:38px}
 dialog small+h2+p{margin:2px 0 10px}
@@ -128,22 +130,24 @@ h1{font-size:23px}main{gap:4px 10px}
 </style></head><body>
 <main class=over id=app><div id=galaxy aria-hidden=true></div><div id=far class=drift aria-hidden=true></div><canvas id=backdrop aria-hidden=true></canvas><div id=near class=drift aria-hidden=true></div><canvas id=sky aria-hidden=true></canvas>
 <header><div class=brand>Meridian <sup>V3.1</sup></div><div class=bar><button id=songs>Songs</button><button id=show>Visualizer</button><button id=view>Edit Milky Way</button></div><button id=help><span class=long>How to play</span><span class=short>Help</span></button></header>
-<section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><h1 id=title></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
+<section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><h1 id=title title="About this song"></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
 <div id=stage></div>
-<div id=hint>Tap a galaxy to edit its six planets</div>
+<div id=hint></div>
 <aside aria-label="Galaxy editor"><div class=edit><button id=mix>Harmonies</button><button id=chanceBtn>Celestials</button></div><div id=voices role=group aria-label=Voices></div></aside>
 <div id=rack></div>
 <div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
 <footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
 <div id=showBar role=group aria-label="Visualizer controls"><button id=showPlay></button><button id=showView></button><button id=showExit>Exit</button></div>
 
-<dialog id=keyGuide aria-label="Song key"><small>Song key</small><h2 id=homeTitle></h2>
-<p>Moves every galaxy up or down together. The melody and chords keep their shape, and drums stay the same.</p>
+<dialog id=keyGuide aria-label="About this song"><small>About this song</small><h2 tabindex=-1 autofocus id=aboutTitle></h2>
+<p id=aboutMood></p><div id=pieces></div>
+<h3>Key · <span id=homeTitle></span></h3>
+<p>Move every galaxy up or down together. The song keeps its shape, and drums stay the same.</p>
 <div class=two><button id=moveDown>▾ Lower</button><button id=moveUp>Higher ▴</button></div>
 <div class=where><span id=moveHint role=status></span><button id=moveHome>Back to start</button></div>
 <form method=dialog><button>Done</button></form></dialog>
 
-<dialog id=songSheet aria-label=Songs><h2>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits.</p>
+<dialog id=songSheet aria-label=Songs><h2 tabindex=-1 autofocus>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits.</p>
 <button id=createSong>✦ New ensemble</button><button id=undoSong hidden></button>
 <label for=songName>Save this arrangement</label><input type=text id=songName maxlength=40 autocomplete=off>
 <button id=saveSong>Save on this device</button><p id=notice role=status></p>
@@ -152,7 +156,7 @@ h1{font-size:23px}main{gap:4px 10px}
 <p>Meridian also remembers the mix you have open. Browsers can clear stored songs, so keep a backup of anything you care about. Random hits vary on each play.</p>
 <form method=dialog><button>Done</button></form></dialog>
 
-<dialog id=chanceDialog aria-label=Celestials><small id=chanceTitle></small><h2>Celestials</h2>
+<dialog id=chanceDialog aria-label=Celestials><small id=chanceTitle></small><h2 tabindex=-1 autofocus>Celestials</h2>
 <p>The sound, volume and timing of each planet.</p>
 <div id=sets class=two><button>Piano &amp; melody</button><button>Drums &amp; percussion</button></div>
 <div id=allSounds class=pair></div>
@@ -160,7 +164,7 @@ h1{font-size:23px}main{gap:4px 10px}
 <p id=planetTip role=status></p><div id=chanceRows></div>
 <form method=dialog><button>Done</button></form></dialog>
 
-<dialog id=mixer aria-label=Harmonies><small id=mixTitle></small><h2>Harmonies</h2><p>Scale, notes, arpeggios and octaves.</p>
+<dialog id=mixer aria-label=Harmonies><small id=mixTitle></small><h2 tabindex=-1 autofocus>Harmonies</h2><p>Scale, notes, arpeggios and octaves.</p>
 <div class=pair><select id=rootNote aria-label="Root note"></select><select id=mode aria-label=Scale></select></div>
 <div id=scaleFit aria-live=polite></div><div class=two><button id=scaleBtn>Set scale</button><button id=roll>Randomize</button></div>
 <h3>Movement</h3>
@@ -173,15 +177,16 @@ h1{font-size:23px}main{gap:4px 10px}
 <p>Set scale and Randomize choose new notes near the current octave. Arpeggios follow the scale. Octave patterns keep every note in key, and arrows on the planets show each move.</p>
 <form method=dialog><button>Done</button></form></dialog>
 
-<dialog id=guide aria-label="How to play"><h2>Play the sky</h2>
+<dialog id=guide aria-label="How to play"><h2 tabindex=-1 autofocus>Play the sky</h2>
 <p>Press <b>play</b> and watch the gold line above each sun. A planet sounds as it crosses. Tap a galaxy or its name to edit it while the others play. <b>Galaxies</b> zooms out.</p>
 <p><b>Drag a planet</b> to shift its next note, or tap it to hear its sound. Tap a colored note to mute or restore that voice.</p>
 <p>The bottom − and + set the speed of the whole song. The ones beside a galaxy make just that part slower or faster. With <b>Beat Lock on</b>, it steps through speeds like ½×, 1½× and 2× that stay together with the song. With <b>Beat Lock off</b>, it changes 1 BPM at a time.</p>
 <p><b>Celestials</b> set each planet's sound, volume, octave, timing and how often it plays. <b>Harmonies</b> set the scale and notes, and add arpeggios and octave patterns.</p>
 <p>The timer counts down until all 18 planets return to their places. Small tempo differences can make that take hours. The music keeps playing either way.</p>
+<p>Tap the song's <b>name</b> to read about its mood and each galaxy's part, or to move the whole song higher or lower.</p>
 <p><b>Visualizer</b> hides the controls and leaves only the galaxies. Tap the screen to bring up play, view and exit.</p>
 <p>The arrows move through the songs on your main page. Star songs in <b>Songs</b> to choose them. The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
-<p><label class=switch><input type=checkbox id=moving> <span><b>Moving sky</b><br>Ships, stars and asteroids drift by and react to the music.</span></label></p>
+<p><label class=switch><input type=checkbox id=moving> <span><b>Moving sky</b><br>The galaxy turns with the tempo and the stars twinkle with the notes.</span></label></p>
 <details id=reportBox><summary>Playback report</summary><p>If music stops on a locked phone, open this and share it. Nothing is sent anywhere.</p>
 <label><input type=checkbox id=route> Play through a media element (try this if the lock screen stops the music)</label>
 <pre id=report tabindex=0></pre><button id=copyReport>Copy report</button></details>

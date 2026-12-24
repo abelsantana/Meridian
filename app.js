@@ -2,8 +2,9 @@
 import * as core from './core.js';
 import * as book from './songs.js';
 import {Engine} from './audio.js';
-import {paintGalaxy,paintPlanet,paintShade,planetSizes,BODY} from './art.js';
+import {paintGalaxy,paints,paintPlanet,paintShade,planetSizes,BODY} from './art.js';
 import {makeSky} from './sky.js';
+import {mood,piece} from './words.js';
 const {scales,noteName,pitchName,keyName,compareNotes,pitchSet,arpeggio,chancePatterns}=core,{instruments,drumLabels,isDrum,lowVoices}=book;
 const el=new Proxy({},{get:(_,id)=>document.getElementById(id)}),tau=2*Math.PI;
 const make=(tag,props={},...kids)=>{
@@ -376,7 +377,7 @@ function harmony(){
  const picked=compareNotes(pitchSet(track()),set);
  el.scaleFit.dataset.extra=!!picked.outside.length;
  el.scaleFit.textContent=picked.outside.length?'Adds '+listed(picked.outside)+' to the song’s key, '+name:'Fits the song’s key, '+name;
- el.homeTitle.textContent=name;showMoves()
+ el.homeTitle.textContent=name;showMoves();tell()
 }
 // The song's key follows its galaxies: once every pitched one shares a scale, that is the key.
 function followKey(){
@@ -399,7 +400,18 @@ function moveSong(by){
  el.rootNote.value=track().root;tracks.forEach(tr=>tr.ps.forEach(showPlanet));harmony()
 }
 el.moveDown.onclick=()=>moveSong(-1);el.moveUp.onclick=()=>moveSong(1);el.moveHome.onclick=()=>moveSong(-drift);
-el.keyInfo.onclick=()=>{if(titleBar.swiped)return;harmony();el.keyGuide.showModal()};
+// A few words about the song on the main page, and about one galaxy while it is open.
+const FOUND='meridian.v3.found';
+function tell(){
+ if(!wide)memory.set(FOUND,'yes');
+ el.hint.textContent=!wide?piece(track(),clock.bpm):memory.get(FOUND)?mood(title,home,clock.bpm,tracks):'Tap a galaxy to edit its six planets'
+}
+el.title.onclick=el.keyInfo.onclick=()=>{
+ if(titleBar.swiped)return;
+ harmony();el.aboutTitle.textContent=title;el.aboutMood.textContent=mood(title,home,clock.bpm,tracks);
+ el.pieces.replaceChildren(...tracks.map(tr=>{const b=make('b',{textContent:tr.name+' · '+tr.role});b.style.color=tr.ink;return make('p',{},b,piece(tr,clock.bpm))}));
+ el.keyGuide.showModal();el.keyGuide.scrollTop=0
+};
 
 // ---- Song library -------------------------------------------------------
 const notice=(text,bad=false)=>{el.notice.textContent=text;el.notice.dataset.bad=bad};
@@ -512,7 +524,7 @@ const SANS='"Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif',art={};
 function placeGalaxy(){
  const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.4,s.height*(showing?1.6:1.75)):Math.min(s.width*1.75,1500):Math.min(view.places[0].R*5.6,1500);
  const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=!wide?view.places[0].y:view.row||showing?s.top-b.top+s.height/2:view.places[0].y*.35+view.places[1].y*.65;
- Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.95:.75});
+ Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.95:.75});el.galaxy.style.setProperty('--core',paints[kind][3]);
  if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind))){el.galaxy.replaceChildren(art[kind]);if(el.moving.checked)drifting.galaxy(art[kind])}
 }
 // Paint the other galaxies while nothing is playing, so opening one is instant.
@@ -587,7 +599,7 @@ function draw(){
   frame=0;if(stale){stale=false;view=layout();paintBackdrop();if(el.moving.checked)fitSky()}
   const t=glide(wall),since=Math.min(100,wall-(drew||wall));let lit=false;drew=wall;
   while(engine.hits[0]?.t<=t){
-   const {p,shift}=engine.hits.shift(),heard=shift/12;p.flash=wall;if(el.moving.checked)drifting.hit(p,isDrum(p.voice),p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
+   const {p,shift}=engine.hits.shift(),heard=shift/12;p.flash=wall;if(el.moving.checked)drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
   }
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
@@ -603,7 +615,7 @@ el.moving.onchange=()=>{memory.set(SKY,el.moving.checked?'on':'off');moveSky(el.
 // Everything stays above the sliders, except in the visualizer.
 function fitSky(){
  const {W,H,places}=view,b=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect();
- drifting.resize({W,H,top:showing?H*.05:Math.max(20,s.top-b.top-60),bottom:showing?H*.95:s.bottom-b.top-8,scale:showing?Math.min(1.7,Math.max(1.15,W/900)):Math.min(1.35,Math.max(.84,W/900))},(x,y)=>places.every(q=>Math.hypot(q.x-x,q.y-y)>q.R*1.1))
+ drifting.resize({W,H,top:showing?H*.05:Math.max(20,s.top-b.top-60),bottom:showing?H*.95:s.bottom-b.top-8},(x,y)=>places.every(q=>Math.hypot(q.x-x,q.y-y)>q.R*1.1))
 }
 function relayout(){stale=true;draw()}
 new ResizeObserver(relayout).observe(el.stage);addEventListener('resize',relayout);

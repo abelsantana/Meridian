@@ -77,7 +77,11 @@ Each planet follows its own pattern, and a full arpeggio moves together. Octaves
 
 ## Watch the sky play along
 
-While music plays, ships, stations and asteroids drift by. Each of the 18 planets has a star that twinkles in its color when it plays. Kicks pulse the galaxy, drums spin the asteroids, ships push forward on the beat and a shooting star crosses every eight beats. The sky rests when you pause. To turn it off, open **Help** and switch off **Moving sky**.
+The background galaxy turns with your tempo, once every 64 beats, and pulses with the kick. Each of the 18 planets has a star that twinkles in its color when it plays. Now and then a comet leaves on a beat. The sky rests when you pause. To turn it off, open **Help** and switch off **Moving sky**.
+
+## Read about a song
+
+Tap the song's title. You'll see its mood and what each galaxy plays. Both come from the notes, sounds and speed, so they change when you edit. The mood also appears on the main page, and each galaxy's line appears when you open it.
 
 ## Read the key
 
