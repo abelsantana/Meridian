@@ -260,11 +260,10 @@ test('no menu opens a picker or the keyboard by itself',async t=>{
  }
  assert.equal(await p.locator('dialog').count(),5);assert.deepEqual(p.problems,[])
 });
-test('each song and galaxy has a description',async t=>{
+test('descriptions live in the song info only',async t=>{
  const p=await open(t,{w:402,h:812,...phone});assert.match(await p.textContent('#hint'),/Tap a galaxy/);
- await p.evaluate(()=>meridian.focusTrack(1));assert.match(await p.textContent('#hint'),/^Roots\./);await p.evaluate(()=>meridian.focusTrack(-1));assert.match(await p.textContent('#hint'),/^A garden opens/);
- await p.click('#title');assert.equal(await p.textContent('#aboutTitle'),'Slow Bloom');assert.equal(await p.locator('#pieces p').count(),3);await p.click('#keyGuide form button');
- await p.click('#next');assert.match(await p.textContent('#hint'),/last boat out/);assert.deepEqual(p.problems,[])
+ for(const i of [1,-1]){await p.evaluate(i=>meridian.focusTrack(i),i);assert.ok(await p.isHidden('#hint'))}
+ await p.click('#title');assert.equal(await p.textContent('#aboutTitle'),'Slow Bloom');assert.match(await p.textContent('#aboutMood'),/^A garden opens/);assert.equal(await p.locator('#pieces p').count(),3);assert.match(await p.textContent('#pieces'),/Roots\./);assert.deepEqual(p.problems,[])
 });
 test('the key follows the galaxies and the whole song can move and return',async t=>{
  const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks.flatMap(tr=>tr.ps.map(q=>q.n)).join()),key=()=>p.textContent('#keyInfo'),first=await notes();
@@ -307,16 +306,29 @@ test('starred songs are the ones the arrows and swipes move through',async t=>{
  await p.click('#songs');await p.click('[aria-label="Slow Bloom on the main page"]');await p.click('[aria-label="Renamed on the main page"]');await p.click('[aria-label="V3 edited on the main page"]');
  assert.match(await p.textContent('#notice'),/at least one/);assert.equal(await p.locator('#savedSongs [aria-pressed=true]').count(),1);assert.deepEqual(p.problems,[])
 });
-test('visualizer shows only the galaxies and never changes the song',async t=>{
+test('visualizer controls work, fade away, and never change the notes',async t=>{
  for(const [w,h] of [[402,874],[320,568],[844,390],[1280,800]]){
-  const p=await open(t,{w,h,...(w<900?phone:{})}),small=await p.evaluate(()=>meridian.layout().places[0].R);await p.click('#play');await p.click('#show');await wait(p,300);
-  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy,.drift)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
+  const p=await open(t,{w,h,...(w<900?phone:{})}),small=await p.evaluate(()=>meridian.layout().places[0].R),text=id=>p.textContent(id);await p.click('#play');await p.click('#show');await wait(p,300);
+  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy,.drift)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showInfo','showBar']);
   const r=await p.evaluate(()=>{const {W,H,places}=meridian.layout();return {R:places[0].R,fits:places.every(q=>q.x-q.R*1.08>=0&&q.x+q.R*1.08<=W&&q.y-q.R*1.08>=0&&q.y+q.R*1.08<=H),apart:places.every((a,i)=>places.slice(i+1).every(b=>Math.hypot(a.x-b.x,a.y-b.y)>a.R*2.1))}});
   assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>=small*.999,small+' → '+r.R);
   const song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
-  const before=await song();const reaches=n=>p.waitForFunction(n=>+getComputedStyle(showBar).opacity===n,n,{timeout:12000});await wait(p,1500);await reaches(0);await p.mouse.click(w/2,h/3);await reaches(1);assert.equal(await song(),before);
-  await p.click('#showView');assert.equal(await p.textContent('#showView'),'View: Milky Way');await p.click('#showPlay');assert.equal(await p.textContent('#showPlay'),'Play');
-  await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('#rack'));assert.deepEqual(p.problems,[])
+  const before=await song(),reaches=(id,n)=>p.waitForFunction(([id,n])=>+getComputedStyle(document.getElementById(id)).opacity===n,[id,n],{timeout:15000});await wait(p,1500);await reaches('showBar',0);await reaches('showInfo',0);
+  await p.mouse.click(w-4,4);await reaches('showBar',1);await reaches('showInfo',1);assert.equal(await song(),before);
+  const inside=()=>p.evaluate(()=>['showBar','showInfo'].flatMap(id=>[...document.getElementById(id).querySelectorAll('button,input,span,small,#showName')]).filter(e=>e.offsetParent).filter(e=>{const b=e.getBoundingClientRect();return b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight||e.scrollWidth>e.clientWidth+1&&e.tagName!=='INPUT'}).map(e=>e.id));assert.deepEqual(await inside(),[],w+'×'+h);assert.ok(await p.evaluate(()=>showBar.scrollWidth<=showBar.clientWidth),w+'×'+h);
+  const now=async()=>[await text('#showName'),await text('#showSong'),await p.locator('#views [aria-pressed=true]').getAttribute('aria-label')],lands=async name=>{
+   await p.waitForFunction(name=>showName.textContent===name&&!document.getElementById('sky').getAnimations().length,name,{timeout:15000});assert.deepEqual(await inside(),[],w+'×'+h);
+   assert.ok(await p.evaluate(()=>{const s=document.getElementById('sky'),b=s.getBoundingClientRect(),{area}=meridian.layout();return !s.style.translate&&Math.abs(b.left-area.x)<1&&Math.abs(b.top-area.y)<1&&Math.abs(b.width-area.w)<1}),'picture in place')};
+  const swipe=async d=>{await p.mouse.move(w/2,h*.4);await p.mouse.down();await p.mouse.move(w/2+d,h*.4,{steps:5});await p.mouse.up()};
+  assert.deepEqual(await now(),['Slow Bloom','','View All galaxies']);
+  // Tap each galaxy to open it, and swipe on through the others and back to all three.
+  const at=await p.evaluate(()=>meridian.layout().places[1]);await p.mouse.click(at.x,at.y-at.R*.6);await lands('Andromeda');assert.deepEqual(await now(),['Andromeda','Slow Bloom','View Andromeda']);
+  await swipe(-90);await lands('Whirlpool');await swipe(-90);await lands('Slow Bloom');await swipe(-90);await lands('Milky Way');await swipe(90);await lands('Slow Bloom');await swipe(20);await wait(p,300);await lands('Slow Bloom');
+  await swipe(-90);await swipe(-90);await swipe(-90);await lands('Whirlpool');await swipe(-90);await lands('Slow Bloom');
+  await p.click('#views button:nth-child(4)');await lands('Whirlpool');await p.click('#songNext');assert.deepEqual(await now(),['Whirlpool','Night Ferry','View Whirlpool']);await p.click('#songPrev');await p.keyboard.press('ArrowRight');await lands('Slow Bloom');
+  await p.fill('#showVolume','25');assert.equal(await p.inputValue('#volume'),'25');
+  await p.check('#pin');await reaches('showBar',0);assert.equal(await p.evaluate(()=>getComputedStyle(showInfo).opacity),'1');await p.mouse.click(w-4,4);await reaches('showBar',1);
+  await p.click('#showPlay');assert.equal(await p.getAttribute('#showPlay','aria-label'),'Play');await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('#rack'));assert.deepEqual(p.problems,[])
  }
 });
 test('the installed app fills an iPhone screen and keeps its header below the status bar',async t=>{

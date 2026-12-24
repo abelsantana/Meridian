@@ -89,6 +89,7 @@ function neighbor(step){
 }
 const browse=step=>neighbor(step)?.go();
 function showTitle(){
+ nameView();
  el.title.textContent=wide?title:track().name;el.song.textContent=wide?'':title;el.title.style.setProperty('--ink',track().ink);
  for(const [b,step] of [[el.prev,-1],[el.next,1]]){const name=neighbor(step)?.name??'';b.lastChild.textContent=name;b.setAttribute('aria-label',(step<0?'Previous ':'Next ')+(wide?'song: ':'galaxy: ')+name)}
 }
@@ -132,7 +133,7 @@ function showState(state=engine.status){
   el.play.classList.add('wait');el.play.innerHTML=icon('M6 3l15 9-15 9z');el.play.setAttribute('aria-label','Resume');say('Audio was interrupted. Tap play to resume.',true)
  },500);
  else if(sticky)say('');
- el.showPlay.textContent=playing&&!waiting?'Pause':'Play';if(showing)revealBar(!playing||waiting);
+ el.showPlay.innerHTML=el.play.innerHTML;el.showPlay.setAttribute('aria-label',playing&&!waiting?'Pause':'Play');if(showing)revealBar(!playing||waiting);
  if(navigator.mediaSession)navigator.mediaSession.playbackState=playing?'playing':'paused';
  if(!playing)remember();
  draw()
@@ -222,7 +223,8 @@ for(const tr of tracks){
  }
 }
 el.ensemble.append(stepper(null));
-el.volume.oninput=()=>{engine.setVolume(el.volume.value/100);remember()};
+const sameVolume=()=>{el.showVolume.value=el.volume.value;fill(el.showVolume)};
+el.volume.oninput=()=>{engine.setVolume(el.volume.value/100);sameVolume();remember()};
 function focusTrack(i){
  wide=i<0;world=Math.max(0,i);drag=null;const tr=track();
  el.app.classList.toggle('over',wide);tracks.forEach(t=>t.box.classList.toggle('chosen',t.i===i));
@@ -237,7 +239,7 @@ let barTimer,awake=null;
 const hideBar=()=>{clearTimeout(barTimer);el.app.classList.remove('bar')};
 // Shows the controls, and fades them after a few seconds while music is playing.
 function revealBar(stay=engine.status!=='playing'){
- clearTimeout(barTimer);el.app.classList.add('bar');if(!stay)barTimer=setTimeout(hideBar,3500)
+ clearTimeout(barTimer);el.app.classList.add('bar');if(!stay)barTimer=setTimeout(hideBar,4500)
 }
 // Keeps the screen on while watching, where the browser allows it.
 async function keepAwake(){
@@ -248,16 +250,58 @@ async function keepAwake(){
 }
 function setShow(on){
  if(on===showing)return;
- showing=on;el.app.classList.toggle('show',on);nameView();
+ showing=on;el.app.classList.toggle('show',on);
  if(on){document.documentElement.requestFullscreen?.().catch(()=>{});revealBar();el.showPlay.focus({preventScroll:true});el.showPlay.blur()}
  else{hideBar();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});focusTrack(-1);el.show.focus({preventScroll:true})}
  keepAwake();relayout()
 }
-const nameView=()=>{el.showView.textContent='View: '+(wide?'All':track().name)};
+// Views are a carousel: all together, then each galaxy, and around again.
+let turning=null;
+const slides=()=>[back,cv];
+// Moves the picture out, changes the view behind it, and brings the new one in.
+async function turnView(to,{step=0,from=0,at=null}={}){
+ if(!showing)return;
+ const show=()=>{focusTrack(to-1);revealBar()},away=e=>{e.style.translate=''},W=innerWidth;
+ if(still.matches){slides().forEach(away);el.showInfo.style.translate='';return show()}
+ let done;turning=new Promise(ok=>{done=ok});
+ const play=(frames,duration,easing)=>Promise.all(slides().map(e=>e.animate(frames,{duration,easing,fill:'both'}).finished));
+ try{
+  if(at){
+   for(const e of slides())e.style.transformOrigin=(at.x-e.offsetLeft)+'px '+(at.y-e.offsetTop)+'px';
+   await play([{scale:1,opacity:1},{scale:1.7,opacity:0}],190,'ease-in')
+  }else await play([{translate:from+'px 0',opacity:1-Math.min(.6,Math.abs(from)/W)},{translate:-step*W*.55+'px 0',opacity:0}],150,'ease-in');
+  show();slides().forEach(away);el.showInfo.style.translate='';
+  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+  for(const e of slides())e.style.transformOrigin='';
+  await play(at||!step?[{scale:.8,opacity:0},{scale:1,opacity:1}]:[{translate:step*W*.5+'px 0',opacity:0},{translate:'0 0',opacity:1}],300,'cubic-bezier(.2,.8,.3,1)')
+ }catch{}finally{for(const e of slides()){for(const x of e.getAnimations())x.cancel();away(e)}turning=null;done()}
+}
+const viewNow=()=>wide?0:world+1,swing=async(step,from)=>{await hurry();return turnView((viewNow()+step+4)%4,{step,from})};
+// A new touch finishes the last turn at once, so quick swipes are never lost.
+async function hurry(){while(turning){for(const e of slides())for(const x of e.getAnimations())x.finish();await Promise.race([turning,new Promise(ok=>setTimeout(ok,16))])}}
+const dots=['All galaxies',...tracks.map(tr=>tr.name)].map((name,i)=>{
+ const b=make('button',{ariaLabel:'View '+name,onclick:()=>{hurry().then(()=>{const step=Math.sign(i-viewNow());step?turnView(i,{step}):revealBar()})}});b.style.setProperty('--ink',i?tracks[i-1].ink:'#e6e1fa');return b
+});
+// The names in the visualizer's corner, as large as fits there.
+function nameView(){
+ el.showSong.textContent=wide?'':title;el.showName.textContent=wide?title:track().name;el.showInfo.style.setProperty('--ink',wide?'#ffdc9e':track().ink);
+ dots.forEach((b,i)=>b.setAttribute('aria-pressed',i===viewNow()));
+ if(!showing)return;
+ let size=38;do el.showName.style.fontSize=size+'px';while(el.showName.scrollWidth>el.showName.clientWidth+1&&--size>14)
+}
+const PIN='meridian.v3.names';
+function pinNames(on){el.pin.checked=on;el.app.classList.toggle('pinned',on)}
+el.pin.onchange=()=>{memory.set(PIN,el.pin.checked?'on':'off');pinNames(el.pin.checked);revealBar()};
 el.show.onclick=()=>setShow(true);el.showExit.onclick=()=>setShow(false);
 el.showPlay.onclick=()=>el.play.click();
-el.showView.onclick=()=>{focusTrack(wide?0:world<2?world+1:-1);nameView();revealBar()};
-addEventListener('keydown',e=>{if(showing)e.key==='Escape'?setShow(false):revealBar()});
+el.views.append(...dots);
+el.songPrev.onclick=()=>{skip(-1);revealBar()};el.songNext.onclick=()=>{skip(1);revealBar()};
+el.showVolume.oninput=()=>{el.volume.value=el.showVolume.value;fill(el.volume);el.volume.oninput();revealBar()};
+addEventListener('keydown',e=>{
+ if(!showing)return;
+ const step={ArrowLeft:-1,ArrowRight:1}[e.key];
+ if(e.key==='Escape')setShow(false);else if(step&&e.target.type!=='range')swing(step);else revealBar()
+});
 addEventListener('mousemove',()=>{if(showing&&matchMedia('(hover:hover)').matches)revealBar()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setShow(false)});
 document.addEventListener('visibilitychange',keepAwake);
@@ -411,11 +455,10 @@ function moveSong(by){
  el.rootNote.value=track().root;tracks.forEach(tr=>tr.ps.forEach(showPlanet));harmony()
 }
 el.moveDown.onclick=()=>moveSong(-1);el.moveUp.onclick=()=>moveSong(1);el.moveHome.onclick=()=>moveSong(-drift);
-// A few words about the song on the main page, and about one galaxy while it is open.
 const FOUND='meridian.v3.found';
 function tell(){
  if(!wide)memory.set(FOUND,'yes');
- el.hint.textContent=!wide?piece(tale,world,track()):memory.get(FOUND)?scene(tale,home):'Tap a galaxy to edit its six planets'
+ el.hint.textContent=wide&&!memory.get(FOUND)?'Tap a galaxy to edit its six planets':''
 }
 el.title.onclick=el.keyInfo.onclick=()=>{
  if(titleBar.swiped)return;
@@ -509,11 +552,15 @@ const dot=(x,y,r,paint,g=c)=>{g.fillStyle=paint;g.beginPath();g.arc(x,y,r,0,tau)
 const glow=(x,y,r,col,g=c)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col.slice(0,7)+'00');dot(x,y,r,f,g)};
 // The one source of geometry for the backdrop, the orbits and touch.
 function layout(){
- const box=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height,PAD=26;
+ const box=el.app.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height,PAD=26;
  // Only this area is repainted while the planets move.
  const area={x:Math.max(0,x-PAD),y:Math.max(0,y-PAD)};area.w=Math.min(W,x+w+PAD)-area.x;area.h=Math.min(H,y+h+PAD)-area.y;
  // A galaxy with pitched planets leaves room for its note names.
- if(!wide){const tuned=hasNotes(track()),rim=tuned?1.2:1.09;return {W,H,area,places:[{tr:track(),tuned,x:x+w/2,y:y+h/2+(tuned?0:3),R:Math.max(20,Math.min(Math.min(W-6,w+14)/2,h/2-(tuned?0:3))/rim)}]}}
+ if(!wide){
+  const tuned=hasNotes(track()),low=tuned?0:3,half=Math.min(Math.min(W-6,w+14)/2,h/2-low);
+  // The visualizer leaves its lower corner free for the names.
+  return {W,H,area,places:[{tr:track(),tuned,x:x+w/2,y:showing&&h>w*1.25?y+half+low+Math.max(4,(h-2*half-180)/2):y+h/2+low,R:Math.max(20,half/(tuned?1.2:1.09))}]}
+ }
  if(showing&&h>w*1.25){const at=[[.36,.18],[.64,.5],[.36,.82]],R=Math.min(w*.33,h*.165);return {W,H,area,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}}
  // As big as they fit, D being the edge of the glass: side by side, or one above two.
  const span=Math.min(W-8,w+12),mid=x+w/2,name=showing?0:W>700?H>600?54:34:22,half=W>700?70:44;
@@ -535,7 +582,7 @@ const orbit=(R,j)=>R*(.25+.15*j);
 const SANS='"Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif',art={};
 // Centers the galaxy for this view on the orbits. Each is painted the first time it is seen.
 function placeGalaxy(){
- const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.1,s.height*1.4):Math.min(s.width*1.3,1100):Math.min(view.places[0].R*3.9,1300);
+ const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=el.app.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.1,s.height*1.4):Math.min(s.width*1.3,1100):Math.min(view.places[0].R*3.9,1300);
  const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=!wide?view.places[0].y:view.row||showing?s.top-b.top+s.height/2:view.places[0].y*.35+view.places[1].y*.65;
  Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.5:.42});el.galaxy.style.setProperty('--core',paints[kind][3]);
  if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind))){el.galaxy.replaceChildren(art[kind]);if(el.moving.checked)drifting.galaxy(art[kind])}
@@ -606,6 +653,8 @@ function drawPlanet(p,cx,cy,R,t,wall){
  }
  c.globalAlpha=1;return f>0
 }
+// The button of the planet that is playing lights up with it.
+const shine=p=>p.b.firstChild.animate([{filter:'brightness(1.7) drop-shadow(0 0 5px '+p.color+')',transform:'scale(1.14)'},{filter:'brightness(1)',transform:'none'}],{duration:520,easing:'ease-out'});
 // The dial. A light goes around once a bar at the galaxy's own tempo, and every note leaves a
 // dash where it fell. An open galaxy also names its notes in the circle
 // of fifths, home at the top.
@@ -635,9 +684,9 @@ function drawDial({tr,x,y,R,tuned},t,wall){
   for(let i=0;i<12;i++){
    const n=(tr.root+i*7)%12,a=i/12*tau-tau/4,far=R*1.14+(R<130?3:0),u=x+far*Math.cos(a),v=y+far*Math.sin(a),on=tr.rung.findLast(k=>k.n===n&&k.wall<=wall),f=on?1-(wall-on.wall)/750:0;
    // Outside the scale, in the scale, or playing now.
-   const rest=!i?.5:set.includes(n)?.42:.15;
+   const inside=set.includes(n),rest=!inside?.17:i?.72:.95;
    if(f){c.globalAlpha=f*.6;glow(u,v,size*1.4,on.color)}
-   c.globalAlpha=rest+(.95-rest)*f;c.font='600 '+(size*(1+.15*f)).toFixed(1)+'px '+SANS;c.fillStyle=f>.15?'#fff':i?'#d9d4f5':'#ffd27e';c.fillText(pitchName(n,tr),u,v)
+   c.globalAlpha=rest+(.95-rest)*f;c.font='600 '+(size*(1+.15*f)).toFixed(1)+'px '+SANS;c.fillStyle=f>.15?'#fff':inside?tr.ink:'#c4c0dc';c.fillText(pitchName(n,tr),u,v)
   }
   c.textBaseline='alphabetic'
  }
@@ -647,10 +696,10 @@ function drawDial({tr,x,y,R,tuned},t,wall){
 function draw(){
  if(frame||document.hidden)return;
  frame=requestAnimationFrame(wall=>{
-  frame=0;if(stale){stale=false;view=layout();paintBackdrop();if(el.moving.checked)fitSky()}
+  frame=0;if(stale){stale=false;if(showing)nameView();view=layout();paintBackdrop();if(el.moving.checked)fitSky()}
   const t=glide(wall),since=Math.min(100,wall-(drew||wall));let lit=false;drew=wall;
   while(engine.hits[0]?.t<=t){
-   const {p,shift,t:when}=engine.hits.shift(),heard=shift/12;p.flash=wall;mark(p,when,shift,wall);if(el.moving.checked)drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
+   const {p,shift,t:when}=engine.hits.shift(),heard=shift/12;p.flash=wall;mark(p,when,shift,wall);if(!wide&&!showing&&p.tr===track())shine(p);if(el.moving.checked)drifting.hit(p,p.voice===KICK);if(heard!==p.heard){p.heard=heard;showPlanet(p)}
   }
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const place of view.places){const {tr,x,y,R}=place;lit=drawDial(place,t,wall)||lit;for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit}
@@ -666,14 +715,14 @@ function moveSky(on){el.moving.checked=on;el.far.hidden=el.near.hidden=!on;if(on
 el.moving.onchange=()=>{memory.set(SKY,el.moving.checked?'on':'off');moveSky(el.moving.checked)};
 // Everything stays above the sliders, except in the visualizer.
 function fitSky(){
- const {W,H,places}=view,b=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect();
+ const {W,H,places}=view,b=el.app.getBoundingClientRect(),s=el.stage.getBoundingClientRect();
  drifting.resize({W,H,top:showing?H*.05:Math.max(20,s.top-b.top-60),bottom:showing?H*.95:s.bottom-b.top-8},(x,y)=>places.every(q=>Math.hypot(q.x-x,q.y-y)>q.R*1.1))
 }
 function relayout(){stale=true;draw()}
 new ResizeObserver(relayout).observe(el.stage);addEventListener('resize',relayout);
 
 // ---- Touch --------------------------------------------------------------
-const point=e=>{const b=back.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+const point=e=>{const b=el.app.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
 const nearest=(x,y)=>wide?null:planets().map(p=>[p,Math.hypot(x-p.x,y-p.y)]).filter(([p,d])=>d<Math.max(23,p.size+7)).sort((a,b)=>a[1]-b[1])[0]?.[0];
 const angle=(x,y)=>Math.atan2(y-view.places[0].y,x-view.places[0].x)/tau;
 let press=null;
@@ -681,11 +730,17 @@ let press=null;
 cv.addEventListener('touchstart',e=>{if(!showing&&e.touches.length===1&&view&&nearest(...point(e.touches[0])))e.preventDefault()},{passive:false});
 cv.onpointerdown=e=>{
  if(press||e.button||!view)return;
- if(showing){e.pointerType!=='mouse'&&el.app.classList.contains('bar')&&engine.status==='playing'?hideBar():revealBar();return}
+ if(showing){if(!swiped){hurry();swiped={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)}return}
  const [x,y]=point(e),p=nearest(x,y);press={id:e.pointerId,x,y,p};
  if(p){cv.setPointerCapture(e.pointerId);engine.preview(p);flash(p)}
 };
 cv.onpointermove=e=>{
+ if(swiped){
+  // The galaxies follow the finger, and the names follow a little less.
+  const dx=e.clientX-swiped.x;if(swiped.id===e.pointerId&&Math.abs(dx)>8&&!still.matches){for(const s of slides())s.style.translate=dx+'px 0';el.showInfo.style.translate=dx*.4+'px 0'}
+  return
+ }
+ if(showing){cv.style.cursor='';return}
  const [x,y]=point(e);
  if(!press){cv.style.cursor=wide?'pointer':nearest(x,y)?'grab':'default';return}
  const {p}=press;if(e.pointerId!==press.id)return;
@@ -698,7 +753,21 @@ cv.onpointermove=e=>{
  }
  p.pos=p.done+core.frac(angle(x,y)+press.offset);draw()
 };
+// In the visualizer a swipe turns the carousel, a tap on a galaxy opens it, and a tap
+// anywhere else shows or hides the controls.
+let swiped=null;
 const release=e=>{
+ if(swiped){
+  const {x,y,id}=swiped,dx=e.clientX-x,dy=e.clientY-y;if(id!==e.pointerId)return;swiped=null;
+  if(!showing)return;
+  if(e.type==='pointerup'&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))return void swing(dx<0?1:-1,dx);
+  for(const s of [...slides(),el.showInfo])s.style.translate='';
+  if(e.type!=='pointerup'||Math.hypot(dx,dy)>12)return;
+  const [u,v]=point(e),hit=wide&&view.places.find(q=>Math.hypot(q.x-u,q.y-v)<q.R*1.08);
+  if(hit)hurry().then(()=>turnView(hit.tr.i+1,{at:hit}));
+  else if(e.pointerType!=='mouse'&&el.app.classList.contains('bar')&&engine.status==='playing')hideBar();else revealBar();
+  return
+ }
  if(!press||e.pointerId!==press.id)return;
  const {p,moved,x,y}=press;press=null;cv.style.cursor='default';
  if(drag){movePlanet(drag,drag.pos);drag=null}
@@ -725,9 +794,9 @@ el.route.onchange=()=>{
 };
 el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).then(()=>{el.copyReport.textContent='Copied'},()=>getSelection().selectAllChildren(el.report));
 
-el.prev.innerHTML=icon('M15 6l-6 6 6 6')+'<span></span>';el.next.innerHTML=icon('M9 6l6 6-6 6')+'<span></span>';el.songSheet.addEventListener('close',showTitle);el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
+el.prev.innerHTML=icon('M15 6l-6 6 6 6')+'<span></span>';el.next.innerHTML=icon('M9 6l6 6-6 6')+'<span></span>';el.songSheet.addEventListener('close',showTitle);el.songPrev.innerHTML=icon('M19 5v14L9 12zM6 5v14');el.songNext.innerHTML=icon('M5 5v14l10-7zM18 5v14');el.showExit.innerHTML=icon('M6 6l12 12M18 6L6 18');pinNames(memory.get(PIN)==='on');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
 if(!recall())load(book.preset(0),0);
-fill(el.volume);showState();moveSky(memory.get(SKY)!=='off');
+fill(el.volume);sameVolume();showState();moveSky(memory.get(SKY)!=='off');
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 // For the console and the browser tests.
 globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,moveSong,layout,sky:drifting,get state(){return {title,home,drift,start,previous,edited,wide,world}}};

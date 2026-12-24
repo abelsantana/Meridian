@@ -37,7 +37,7 @@ Each galaxy has six independent percentages. At 0% a planet skips every automati
 - **Harmonies** set the scale, individual notes, arpeggios, octave shifts and octave patterns. Randomize picks new pitches within the chosen scale.
 - **The key** under the title follows your galaxies. Tap it to move the whole song higher or lower. Every interval stays the same, drums are skipped, and one tap returns to where the song began.
 - **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own volume, mute and tempo. With **Beat Lock** on, galaxies step through musical ratios from ¼× to 4× the ensemble tempo and stay lined up. With it off, any BPM is allowed.
-- **Visualizer** hides every control and fills the screen with the galaxies. Tap to bring up play, view and exit.
+- **Visualizer** fills the screen with the galaxies. Tap a galaxy to open it and swipe through the others like a carousel. Tap the sky for play, song skip, volume and exit. The song and galaxy names sit in a corner. It all fades after a few seconds, and **Keep names** leaves the names on.
 - **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Songs can be renamed, deleted, backed up to a file and restored. Meridian also remembers the mix you have open. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
 
 - **Arrows** change the song on the main page and the galaxy inside one. The name of what comes next is under each arrow.

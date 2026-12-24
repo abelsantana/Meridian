@@ -36,7 +36,7 @@ Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview.
 
 ## Just watch
 
-Tap **Visualizer** in the overview to hide the controls and fill the screen with the galaxies. Tap the screen to bring up three buttons. They fade away after a few seconds while music plays.
+Tap **Visualizer** on the main page to fill the screen with the galaxies. Tap a galaxy to fly into it, then swipe to move through the galaxies like a carousel. One more swipe brings back all three. Tap empty sky, or anywhere while one galaxy is open, for play and pause, previous and next song, volume, and exit. The song and galaxy names sit in a corner. While music plays, everything fades away after a few seconds. Turn on **Keep names** to leave the names showing.
 
 - **Play** or **Pause** controls the music.
 - **View** switches between all three galaxies and one at a time.
@@ -85,11 +85,11 @@ The rim of each galaxy is one bar of music: four beats, starting at the top. A s
 
 Every note leaves a dash where it fell in the bar, in its planet's color. Dashes that keep landing on the same spot are a steady rhythm, such as the kick. Dashes that wander come from planets whose orbits don't fit evenly into four beats.
 
-Open a melody or bass galaxy to see its notes around the edge. They follow the **circle of fifths**: each step clockwise is the note a fifth higher, so neighbors sound most natural together. The home note is gold and at the top. In a major or natural minor scale the seven notes form one unbroken arc, and the faintest names are the notes outside it. Each note glows as it plays, so a melody that stays close together sounds settled and one that jumps across sounds more adventurous.
+Open a melody or bass galaxy to see its notes around the edge. They follow the **circle of fifths**: each step clockwise is the note a fifth higher, so neighbors sound most natural together. The home note is at the top, and the notes in the scale take the color of the galaxy's sun. In a major or natural minor scale the seven notes form one unbroken arc, and the faintest names are the notes outside it. Each note glows as it plays, so a melody that stays close together sounds settled and one that jumps across sounds more adventurous.
 
 ## Read about a song
 
-Tap the song's title. You'll see a short scene for the song and a line for each galaxy. Every name Meridian can invent has its own scene, and a renamed song keeps the one it was born with. The galaxy lines follow the sounds: swap the marimba for a harp and the line changes too. The scene also appears on the main page, and each galaxy's line appears when you open it.
+Tap the song's title. You'll see a short scene for the song and a line for each galaxy. Every name Meridian can invent has its own scene, and a renamed song keeps the one it was born with. The galaxy lines follow the sounds: swap the marimba for a harp and the line changes too.
 
 ## Read the key
 

@@ -38,16 +38,26 @@ header{display:flex;align-items:center;justify-content:space-between;width:100%;
 #keyInfo{color:#b9b2dcb8;background:none;border-color:transparent;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;min-height:28px;padding:0 11px;line-height:1.15}
 #scaleFit[data-extra=true]{color:var(--gold)}
 #stage{flex:1;width:100%;min-height:0}
-#hint{color:#a9abc9b3;font-size:12.5px;font-style:italic;text-align:center;max-width:480px;padding:0 8px;line-height:1.3;text-wrap:balance}.over aside,main:not(.over) #show,#showBar{display:none}
+#hint{color:#a9abc9b3;font-size:12.5px;font-style:italic;text-align:center;max-width:480px;padding:0 8px;line-height:1.3;text-wrap:balance}#hint:empty{display:none!important}.over aside,main:not(.over) #show,#showBar{display:none}
 /* Visualizer: only the sky, plus a small bar that fades away. */
-.show>:not(canvas,#galaxy,.drift,#stage,#showBar,dialog){display:none!important}.show canvas{touch-action:none}
+.show>:not(canvas,#galaxy,.drift,#stage,#showBar,#showInfo,dialog){display:none!important}.show canvas{touch-action:none}
 main.show{display:flex;padding:max(14px,env(safe-area-inset-top)) 8px max(14px,env(safe-area-inset-bottom))}
-.show #stage{width:100%;flex:1}.show #showBar{display:flex;gap:8px;position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;opacity:0;transition:opacity .5s}.show #showBar button{pointer-events:none;background:#29264fd9;white-space:nowrap}
-.show.bar #showBar,.show #showBar:focus-within{opacity:1}.show.bar #showBar button,.show #showBar:focus-within button{pointer-events:auto}.show:not(.bar){cursor:none}
+.show #stage{width:100%;flex:1}.show:not(.bar){cursor:none}
+#showInfo{display:none}.show #showInfo,.show #showBar{position:absolute;z-index:3;opacity:0;transition:opacity .9s}.show.bar #showInfo,.pinned #showInfo,.show.bar #showBar{opacity:1}.show #showBar:has(:focus-visible){opacity:1}
+.show #showInfo{display:block;top:max(12px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));max-width:44%;text-align:left}
+#showSong{display:block;font-size:13px;letter-spacing:.06em;text-transform:none;color:#b9b2dc}#showSong:empty{display:none}
+#showName{font-family:var(--serif);font-weight:500;line-height:1.02;letter-spacing:-.01em;color:var(--ink);text-shadow:0 0 18px #070818,0 0 14px #07081899;overflow:hidden;padding:0 2px 5px;white-space:nowrap}
+.show #showBar{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:min(400px,calc(100% - 20px));left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));padding:4px 8px;border-radius:22px;border:1px solid #b9b2ff1f;background:#14122cb8}
+#showBar>div,#views{display:flex;align-items:center;justify-content:space-between;gap:4px}#showBar button{background:none;border-color:transparent;padding:0;min-width:38px;min-height:38px}#showBar svg{width:20px;height:20px}
+#views{gap:0!important}#showBar #views button{min-width:30px}#views button:after{content:'';width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.4;transition:.25s}#views button[aria-pressed=true]:after{opacity:1;transform:scale(1.45);box-shadow:0 0 9px var(--ink)}#showBar label{gap:7px;font-size:12px;color:#c6c1e2;min-height:38px;white-space:nowrap}#pin{-webkit-appearance:none;appearance:none;flex:none;width:30px;height:18px;margin:0;border-radius:9px;background:radial-gradient(circle at 9px 50%,#d9d4f5 5.5px,#0000 6px),#ffffff24;transition:background .2s;cursor:pointer}#pin:checked{background:radial-gradient(circle at 21px 50%,#2a1c0c 5.5px,#0000 6px),#ffd27e}
+@media(max-width:350px){#showBar button{min-width:32px!important}#showBar label{gap:5px;font-size:11px}.show #showBar{padding:4px}}
+#showPlay{color:var(--gold)}#showPlay svg{fill:currentColor;stroke:none;width:24px!important;height:24px!important}#showVolume{flex:1;margin:0 10px 0 8px;min-width:60px}
+.show:not(.bar) #showBar :is(button,input,label){pointer-events:none}.show.bar #showBar label{pointer-events:auto}
+@media(max-aspect-ratio:4/5){.show #showInfo{top:auto;left:auto;right:16px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 104px);max-width:calc(100% - 32px);text-align:right}.show.over #showInfo{width:26%}.over #showName{word-spacing:100vw;white-space:normal}}
 aside,.edit,#voices,.count,.steps,footer,label{display:flex;align-items:center}
 aside{gap:12px}.edit{gap:7px}.edit button{white-space:nowrap}
 #voices button{background:transparent;border-color:transparent;gap:6px;padding:0 9px;font:13px var(--mono)}
-#voices button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#voices button{position:relative}#voices button[aria-pressed=false]{color:#a9abc999;text-decoration:line-through}#voices button[aria-pressed=false] .planet{opacity:.16;filter:grayscale(1)}#voices button[aria-pressed=false]:after{content:'';position:absolute;box-sizing:border-box;width:20px;height:20px;border:1.3px dashed #a9abc999;border-radius:50%;left:calc(50% - 10px);top:calc(50% - 20px)}
 #rack{display:flex;gap:24px;width:min(100%,960px)}
 .track{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(50px,99px) 44px;gap:2px 8px;justify-content:center;align-items:center;justify-items:center}
 .track>button{background:none;font-size:14px;padding:0 10px;color:var(--ink);white-space:nowrap}.track>button:last-child{padding:0}
@@ -55,7 +65,7 @@ aside{gap:12px}.edit{gap:7px}.edit button{white-space:nowrap}
 .track>button:first-child{font-size:15px}.track.chosen>button:first-child{border-color:var(--ink)}.track [aria-pressed=true]{opacity:.5}
 .steps{--ink:inherit;gap:1px}footer .steps{--ink:var(--gold)}
 .steps output{display:grid;place-items:center;width:47px;letter-spacing:0;font:17px var(--mono);color:var(--ink)}
-.steps output:after{content:attr(data-unit);font:500 11px var(--sans);letter-spacing:.05em;color:var(--dim)}
+.steps output:after{content:attr(data-unit);font:500 11px var(--sans);letter-spacing:.05em;color:var(--dim);white-space:nowrap}.steps output[data-unit]:not([data-unit=BPM]):after{content:'BPM · ' attr(data-unit);font-size:10px;letter-spacing:.02em}
 .steps button{width:44px;padding:0;color:var(--ink);font-size:22px;font-weight:400;background:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .count{min-height:30px;gap:10px;justify-content:center;font-size:13px;text-align:center}
 time{font:19px var(--mono);color:var(--gold)}
@@ -67,7 +77,7 @@ footer{gap:16px;border:1px solid #b9b2ff17;background:#1a183a4d;border-radius:56
 #play{border-radius:50%;background:#ffd27e14;color:var(--gold);border:1.2px solid #ffd27e80;width:44px;height:44px;padding:0}#play:active{background:#ffd27e40}#play svg{fill:currentColor;stroke:none;width:21px;height:21px}
 #play.wait{animation:wait 1.2s infinite alternate}@keyframes wait{to{opacity:.45}}
 #reset{border:none;padding:0;background:none}label{gap:10px}#volume{width:80px}
-#ensemble{display:grid;justify-items:center}#ensemble:before{content:'ENSEMBLE';font:600 9px var(--sans);color:var(--dim);letter-spacing:.14em;margin-bottom:-5px}
+#ensemble{display:grid;justify-items:center}#ensemble:before{content:'SONG BPM';font:600 9px var(--sans);color:var(--dim);letter-spacing:.14em;margin-bottom:-5px}
 dialog:focus,dialog:focus-visible,h2:focus{outline:none}
 #aboutMood{color:#fff;font-size:16px;font-family:var(--serif);font-style:italic}#pieces p{margin:9px 0}#pieces b{display:block;font-size:13px}
 dialog{background:radial-gradient(ellipse at 15% 0,#4b2f7a80,transparent 55%),radial-gradient(ellipse at 100% 100%,#17506680,transparent 55%),#14122cf5;box-shadow:0 0 60px #6d5cff33,inset 0 1px 0 #ffffff1a;color:inherit;border:var(--thin);width:min(440px,94vw);border-radius:20px;padding:22px;line-height:1.4;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;overflow:auto}dialog::backdrop{background:#040512b8}
@@ -112,7 +122,7 @@ main:not(.over) #rack .track>button:first-child{display:none}main:not(.over) #ra
 .track .steps button,footer .steps button{background:transparent;border-color:transparent;font-size:22px}
 .track output{width:42px}
 footer{width:100%;max-width:520px;justify-content:space-between;gap:6px;border-radius:30px;padding:3px 14px 3px 5px}footer label{flex:1;max-width:150px}#volume{width:100%}
-#ensemble:before{display:none}footer .steps output{width:58px}footer .steps output:after{content:"ENSEMBLE";font-size:9px;letter-spacing:.06em}
+#ensemble:before{display:none}footer .steps output{width:58px}footer .steps output:after{content:"SONG BPM";font-size:9px;letter-spacing:.06em}
 select{font-size:16px;padding:2px 22px 2px 7px}
 }
 @media(max-width:900px){.long{display:none}.short{display:inline}}
@@ -141,7 +151,9 @@ h1{font-size:23px}main{gap:4px 10px}
 <div id=rack></div>
 <div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
 <footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
-<div id=showBar role=group aria-label="Visualizer controls"><button id=showPlay></button><button id=showView></button><button id=showExit>Exit</button></div>
+<div id=showInfo><small id=showSong></small><div id=showName></div></div>
+<div id=showBar role=group aria-label="Visualizer controls"><div><div id=views role=group aria-label=View></div><label><input type=checkbox id=pin>Keep names</label><button id=showExit aria-label="Exit visualizer"></button></div>
+<div><button id=songPrev aria-label="Previous song"></button><button id=showPlay aria-label=Play></button><button id=songNext aria-label="Next song"></button><input type=range id=showVolume aria-label=Volume min=0 max=100></div></div>
 
 <dialog id=keyGuide aria-label="About this song"><small>About this song</small><h2 tabindex=-1 autofocus id=aboutTitle></h2>
 <p id=aboutMood></p><div id=pieces></div>
@@ -183,13 +195,13 @@ h1{font-size:23px}main{gap:4px 10px}
 
 <dialog id=guide aria-label="How to play"><h2 tabindex=-1 autofocus>Play the sky</h2>
 <p>Press <b>play</b> and watch the gold line above each sun. A planet sounds as it crosses. Tap a galaxy or its name to edit it while the others play. <b>Galaxies</b> zooms out.</p>
-<p>The <b>dial</b> around each galaxy is one bar of music: four beats, starting at the top. A soft trail goes around at that galaxy's speed, and each note leaves a dash where it fell. Open a melody or bass galaxy to see its <b>notes</b> around the edge, arranged in the circle of fifths with the home note at the top. Neighbors sound most natural together. The brighter names are in the scale, and each note glows as it plays.</p>
+<p>The <b>dial</b> around each galaxy is one bar of music: four beats, starting at the top. A soft trail goes around at that galaxy's speed, and each note leaves a dash where it fell. Open a melody or bass galaxy to see its <b>notes</b> around the edge, arranged in the circle of fifths with the home note at the top. Neighbors sound most natural together. The colored names are in the scale, and each note glows as it plays.</p>
 <p><b>Drag a planet</b> to shift its next note, or tap it to hear its sound. Tap a colored note to mute or restore that voice.</p>
 <p>The bottom − and + set the speed of the whole song. The ones beside a galaxy make just that part slower or faster. With <b>Beat Lock on</b>, it steps through speeds like ½×, 1½× and 2× that stay together with the song. With <b>Beat Lock off</b>, it changes 1 BPM at a time.</p>
 <p><b>Celestials</b> set each planet's sound, volume, octave, timing and how often it plays. <b>Harmonies</b> set the scale and notes, and add arpeggios and octave patterns.</p>
 <p>The timer counts down until all 18 planets return to their places. Small tempo differences can make that take hours. The music keeps playing either way.</p>
 <p>Tap the song's <b>name</b> to read about its mood and each galaxy's part, or to move the whole song higher or lower.</p>
-<p><b>Visualizer</b> hides the controls and leaves only the galaxies. Tap the screen to bring up play, view and exit.</p>
+<p><b>Visualizer</b> hides the controls and leaves only the galaxies. Tap a galaxy to fly into it, then swipe to move through the galaxies and back to all three. Tap the sky for play, songs and volume. Everything fades away again unless you turn on <b>Keep names</b>.</p>
 <p>On the main page, the arrows move through your songs. Inside a galaxy, they move to the next galaxy. Star songs in <b>Songs</b> to choose them. The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
 <p><label class=switch><input type=checkbox id=moving> <span><b>Moving sky</b><br>The galaxy turns with the tempo and the stars twinkle with the notes.</span></label></p>
 <details id=reportBox><summary>Playback report</summary><p>If music stops on a locked phone, open this and share it. Nothing is sent anywhere.</p>
