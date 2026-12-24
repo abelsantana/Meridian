@@ -130,8 +130,8 @@ test('songs can be renamed, deleted, backed up and restored',async t=>{
  await p.click('[aria-label="Delete Night two"]');assert.equal(await p.locator('#savedSongs>div').count(),2);
  await p.setInputFiles('#backupFile',path);await wait(p,200);assert.match(await p.textContent('#notice'),/Added 1 song\. 2 already here/);assert.equal(await p.locator('#savedSongs>div').count(),3)
 });
-const sizes=[[320,568],[360,640],[375,553],[390,664],[390,844],[430,932],[844,340],[844,390],[667,375],[768,1024],[1024,600],[1280,800]];
-test('every main control is on screen with a usable touch area at 12 sizes',async t=>{
+const sizes=[[402,874],[402,755],[402,670],[320,568],[360,640],[375,553],[390,664],[390,844],[430,932],[844,340],[844,390],[667,375],[768,1024],[1024,600],[1280,800]];
+test('every main control is on screen with a usable touch area at 15 sizes',async t=>{
  // The second pass uses a wide font, because system fonts differ between devices.
  for(const [w,h,wide] of [...sizes,...sizes.map(s=>[...s,true])]){
   const p=await open(t,{w,h,...(w<1000?phone:{})});if(wide)await p.addStyleTag({content:'*{font-family:"DejaVu Sans",Verdana,sans-serif!important}'});
@@ -149,7 +149,7 @@ test('every main control is on screen with a usable touch area at 12 sizes',asyn
 test('tap auditions without moving; drag keeps the finger offset',async t=>{
  const p=await open(t,{w:390,h:844,...phone});await p.evaluate(()=>meridian.focusTrack(0));await wait(p,300);
  const cdp=await p.context().newCDPSession(p),touch=(type,...pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y])=>({x,y}))});
- const look=()=>p.evaluate(()=>{const b=sky.getBoundingClientRect(),q=meridian.tracks[0].ps[4];return {x:q.x+b.left,y:q.y+b.top,pos:q.pos,beats:meridian.engine.clock.beats}});
+ const look=()=>p.evaluate(()=>{const b=backdrop.getBoundingClientRect(),q=meridian.tracks[0].ps[4];return {x:q.x+b.left,y:q.y+b.top,pos:q.pos,beats:meridian.engine.clock.beats}});
  const a=await look();await touch('touchStart',[a.x+10,a.y+8]);await touch('touchMove',[a.x+14,a.y+10]);await touch('touchEnd');assert.deepEqual(await look(),a);
  await touch('touchStart',[a.x+10,a.y+8]);await touch('touchMove',[a.x+10,a.y+20]);await touch('touchMove',[a.x+10,a.y+21]);const near=await look();assert.ok(Math.abs(near.pos-a.pos)<.01,'no jump');
  await touch('touchMove',[a.x-20,a.y+80]);await touch('touchEnd');assert.ok(Math.abs((await look()).pos-a.pos)>.05)

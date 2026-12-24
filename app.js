@@ -380,17 +380,20 @@ const dot=(x,y,r,paint,g=c)=>{g.fillStyle=paint;g.beginPath();g.arc(x,y,r,0,tau)
 const glow=(x,y,r,col,g=c)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col.slice(0,7)+'00');dot(x,y,r,f,g)};
 // The one source of geometry for the backdrop, the orbits and touch.
 function layout(){
- const box=cv.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height;
- if(!wide)return {W,H,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.43,h*.445))}]};
+ const box=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height,PAD=26;
+ // Only this area is repainted while the planets move.
+ const area={x:Math.max(0,x-PAD),y:Math.max(0,y-PAD)};area.w=Math.min(W,x+w+PAD)-area.x;area.h=Math.min(H,y+h+PAD)-area.y;
+ if(!wide)return {W,H,area,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.43,h*.445))}]};
  const row=w>h*1.75,R=Math.max(16,row?Math.min(w*.143,h*.405):Math.min(w*.204,h*.221,h*.24-16));
  const at=row?[[.18,.47],[.5,.47],[.82,.47]]:[[.5,.24],[.255,.74],[.745,.74]];
- return {W,H,row,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}
+ return {W,H,area,row,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}
 }
 const orbit=(R,j)=>R*(.25+.15*j);
 function paintBackdrop(){
- const {W,H,places,row}=view,big=row&&W>700,d=Math.min(devicePixelRatio,2);
- for(const k of [cv,back]){k.width=Math.max(1,W*d);k.height=Math.max(1,H*d)}
- const g=back.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,0,0);
+ const {W,H,area,places,row}=view,big=row&&W>700,d=Math.min(devicePixelRatio,2);
+ back.width=Math.max(1,W*d);back.height=Math.max(1,H*d);cv.width=Math.max(1,area.w*d);cv.height=Math.max(1,area.h*d);
+ Object.assign(cv.style,{left:area.x+'px',top:area.y+'px',width:area.w+'px',height:area.h+'px'});
+ const g=back.getContext('2d');g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,-area.x*d,-area.y*d);
  let seed=22;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
  if(!wide){
   const {x,y,R,tr}=places[0],size=R*1.35;
@@ -453,7 +456,7 @@ function draw(){
   frame=0;if(stale){stale=false;view=layout();paintBackdrop()}
   const t=glide(wall);let lit=false;
   while(engine.hits[0]?.t<=t)engine.hits.shift().p.flash=wall;
-  c.clearRect(0,0,view.W,view.H);
+  c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
   countdown(t);
   if(engine.live||lit)if(still.matches){clearTimeout(later);later=setTimeout(draw,400)}else draw()
@@ -463,7 +466,7 @@ function relayout(){stale=true;draw()}
 new ResizeObserver(relayout).observe(el.stage);addEventListener('resize',relayout);
 
 // ---- Touch --------------------------------------------------------------
-const point=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+const point=e=>{const b=back.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
 const nearest=(x,y)=>wide?null:planets().map(p=>[p,Math.hypot(x-p.x,y-p.y)]).filter(([p,d])=>d<Math.max(23,p.size+7)).sort((a,b)=>a[1]-b[1])[0]?.[0];
 const angle=(x,y)=>Math.atan2(y-view.places[0].y,x-view.places[0].x)/tau;
 let press=null;
