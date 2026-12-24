@@ -8,6 +8,8 @@ One early test on a real iPhone passed: music kept playing for 2 minutes with th
 | 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Failed before stored notes: audio fell to 10% of real time at 320 BPM |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Passed with stored notes: 100% of real time for 8 minutes, 62 notes in 50 MB, no hits skipped |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, steps 4 to 6 | Passed, locked and in another app, up to 4 minutes at a time. A normal song and the heavy arrangement both played throughout, with no burst of notes on return |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 2 | Bluetooth disconnecting paused the music, and a timer paused and resumed it, both as expected. After Siri it stayed silent until Play was pressed. Siri to be repeated |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 2, step 1 and 3, step 1 | Passed. Opened and played in Airplane Mode, and resumed by itself 3 seconds after a timer, in the background |
 
 If anything fails, open **Help → Playback report → Copy report** straight away and send it. The report stays on the phone unless you share it.
 

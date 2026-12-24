@@ -427,8 +427,8 @@ export class Engine {
       clearTimeout(this.check);
       this.check = setTimeout(() => {
         if (this.wanted && !this.live) {
-          this.broken = true;
           this.note('audio did not resume');
+          this.watch();
         }
       }, 1200);
     }
@@ -468,7 +468,7 @@ export class Engine {
   }
   // Runs the transport only while audio is wanted and really running.
   sync() {
-    const run = this.wanted && this.ctx?.state === 'running';
+    const run = this.wanted && !this.broken && this.ctx?.state === 'running';
     if (run && !this.live) {
       this.settle();
       this.coast = null;
@@ -522,8 +522,34 @@ export class Engine {
       );
     this.slow = slow;
   }
+  // Siri, for one, can take the sound without saying so, or give it back. While music is wanted,
+  // keep looking once a second, and play on from the same place when the clock moves again.
+  watch() {
+    this.broken = true;
+    this.stuck = this.ctx.currentTime;
+    this.ticker(TICK_HIDDEN);
+  }
+  recheck() {
+    if (!this.wanted || !this.broken) return this.ticker?.(0);
+    const { currentTime, state } = this.ctx,
+      moved = currentTime - this.stuck;
+    this.stuck = currentTime;
+    if (state !== 'running' || moved < 0.5) return;
+    this.note('audio is back');
+    this.broken = false;
+    this.sync();
+  }
+  // Asks a stuck context to start again. Used when someone returns to the page.
+  nudge() {
+    this.note('restarting audio');
+    const { ctx } = this;
+    ctx
+      .suspend()
+      .then(() => ctx.resume())
+      .catch(() => {});
+  }
   tick() {
-    if (!this.live) return;
+    if (!this.live) return this.recheck();
     const t = this.ctx.currentTime,
       wall = performance.now(),
       seen = this.seen;
@@ -543,7 +569,7 @@ export class Engine {
       // The context claims to run but its clock has stopped.
       this.note('audio clock stopped');
       this.halt();
-      this.broken = true;
+      this.watch();
       this.onstate(this.status);
       return;
     }

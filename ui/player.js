@@ -54,7 +54,8 @@ for (const action in lockScreen)
 document.addEventListener('visibilitychange', () => {
   engine.note(document.hidden ? 'page hidden' : 'page visible');
   if (document.hidden) rememberNow();
-  else if (engine.wanted && !engine.live && !engine.broken) {
+  else if (engine.wanted && engine.broken) engine.nudge();
+  else if (engine.wanted && !engine.live) {
     engine.wake();
     engine.sync();
   }

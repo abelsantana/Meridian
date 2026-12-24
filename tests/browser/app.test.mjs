@@ -2061,3 +2061,76 @@ test('a stored note is the same as a live one, for every pitched instrument', as
   assert.equal(Object.keys(off).length, 36);
   for (const name in off) assert.ok(off[name] < 1e-4, name + ' ' + off[name]);
 });
+test('music carries on by itself when the sound is taken without warning and given back', async t => {
+  const p = await open(t);
+  await spy(p);
+  await p.click('#play');
+  await wait(p, 1500);
+  // Freezes the audio clock while the context still says it is running, as Siri does.
+  await p.evaluate(() => {
+    const { ctx } = meridian.engine,
+      clock = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get,
+      at = clock.call(ctx);
+    let lost = 0;
+    window.first = ctx;
+    window.giveBack = () => {
+      lost = clock.call(ctx) - at;
+      frozen = false;
+    };
+    let frozen = true;
+    Object.defineProperty(ctx, 'currentTime', {
+      configurable: true,
+      get: () => (frozen ? at : clock.call(ctx) - lost),
+    });
+  });
+  const look = () =>
+    p.evaluate(() => ({
+      label: play.ariaLabel,
+      status: meridian.engine.status,
+      pos: meridian.engine.pos(meridian.tracks[2].planets[0]),
+      notes: rung.length,
+      same: meridian.engine.ctx === first,
+      skipped: meridian.engine.clock.skipped,
+    }));
+  await wait(p, 4500);
+  const lost = await look();
+  assert.equal(lost.status, 'waiting');
+  assert.equal(lost.label, 'Resume');
+  await p.evaluate(() => giveBack());
+  await p.waitForFunction(() => meridian.engine.live, null, { timeout: 5000 });
+  const back = await look();
+  assert.equal(back.label, 'Pause');
+  assert.ok(back.same && back.skipped === 0);
+  assert.ok(back.pos - lost.pos < 0.4, 'continues from where it stopped');
+  assert.ok(back.notes - lost.notes < 12, 'no burst of notes');
+  assert.match(await p.evaluate(() => meridian.engine.log.map(x => x[1]).join()), /audio is back/);
+  assert.deepEqual(p.problems, []);
+});
+test('pausing while the sound is lost stays paused, and returning to the page asks for it back', async t => {
+  const p = await open(t);
+  await p.click('#play');
+  await wait(p, 800);
+  await p.evaluate(() => {
+    const { ctx } = meridian.engine,
+      at = ctx.currentTime;
+    window.asked = 0;
+    const { suspend } = ctx;
+    ctx.suspend = () => (asked++, suspend.call(ctx));
+    Object.defineProperty(ctx, 'currentTime', { configurable: true, get: () => at });
+  });
+  await p.waitForFunction(() => meridian.engine.broken);
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await wait(p, 300);
+  assert.equal(await p.evaluate(() => asked), 1);
+  assert.equal(await p.evaluate(() => meridian.engine.live), false, 'not until the clock moves');
+  await p.evaluate(() => {
+    meridian.engine.stop();
+    delete meridian.engine.ctx.currentTime;
+  });
+  await wait(p, 2500);
+  assert.equal(await p.evaluate(() => meridian.engine.status), 'paused');
+  await p.click('#play');
+  await wait(p, 600);
+  assert.equal(await p.evaluate(() => meridian.engine.status), 'playing');
+  assert.deepEqual(p.problems, []);
+});
