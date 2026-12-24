@@ -1962,8 +1962,28 @@ test('turns asked for at the same moment all happen, one after another', async t
   await lands('Slow Bloom');
   await press(6);
   await lands('Andromeda');
-  await wait(p, 800);
+  await p.waitForFunction(() => !document.getElementById('sky').getAnimations().length);
   assert.equal(await p.textContent('#showName'), 'Andromeda');
-  assert.equal(await p.evaluate(() => document.getElementById('sky').getAnimations().length), 0);
+  assert.deepEqual(p.problems, []);
+});
+test('a swipe counts even while the picture is sliding away', async t => {
+  const p = await open(t, { w: 402, h: 874, ...phone });
+  await p.click('#show');
+  const swipe = async () => {
+    await p.mouse.move(330, 350);
+    await p.mouse.down();
+    await p.mouse.move(230, 350, { steps: 3 });
+    await p.mouse.up();
+  };
+  await swipe();
+  // Hold the turn at the end of its slide, when the picture has left the right of the screen.
+  await p.evaluate(() => {
+    for (const a of document.getElementById('sky').getAnimations()) {
+      a.pause();
+      a.currentTime = 149;
+    }
+  });
+  await swipe();
+  await p.waitForFunction(() => showName.textContent === 'Andromeda');
   assert.deepEqual(p.problems, []);
 });

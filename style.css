@@ -385,6 +385,7 @@ main:not(.over) #show,
 .show > :not(canvas, #galaxy, .drift, #stage, #showBar, #showInfo, #showBrand, dialog) {
   display: none !important;
 }
+main.show,
 .show canvas {
   touch-action: none;
 }

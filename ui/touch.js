@@ -5,7 +5,7 @@ import { frac } from '../core.js';
 import { el } from './dom.js';
 import { engine, openPlanets, page } from './session.js';
 import { look } from './looks.js';
-import { canvas, draw, flash, stage } from './stage.js';
+import { backdrop, canvas, draw, flash, stage } from './stage.js';
 import { movePlanet } from './editing.js';
 import { focusTrack } from './focus.js';
 import { TAU } from './pens.js';
@@ -56,14 +56,7 @@ canvas.addEventListener(
   { passive: false },
 );
 canvas.onpointerdown = e => {
-  if (press || e.button || !stage.layout) return;
-  if (page.showing) {
-    if (swipe) return;
-    finishTurn();
-    swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    canvas.setPointerCapture(e.pointerId);
-    return;
-  }
+  if (press || e.button || page.showing || !stage.layout) return;
   const [x, y] = pointOf(e),
     p = planetAt(x, y);
   press = { id: e.pointerId, x, y, p };
@@ -73,10 +66,7 @@ canvas.onpointerdown = e => {
   flash(p);
 };
 canvas.onpointermove = e => {
-  if (swipe) {
-    const dx = e.clientX - swipe.x;
-    if (swipe.id === e.pointerId && Math.abs(dx) > 8) dragView(dx);
-  } else if (page.showing) canvas.style.cursor = '';
+  if (page.showing) canvas.style.cursor = '';
   else if (!press) {
     const over = page.wide ? 'pointer' : planetAt(...pointOf(e)) ? 'grab' : 'default';
     canvas.style.cursor = over;
@@ -99,13 +89,9 @@ function dragPlanet(e) {
   draw();
 }
 
-const release = e => {
-  if (swipe) endSwipe(e);
-  else if (press && e.pointerId === press.id) endPress(e);
-};
-canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = release;
-
+canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = endPress;
 function endPress(e) {
+  if (press?.id !== e.pointerId) return;
   const { p, moved, x, y } = press;
   press = null;
   canvas.style.cursor = 'default';
@@ -118,12 +104,28 @@ function endPress(e) {
     if (far(nearest) < nearest.R * 1.12 + 22) focusTrack(nearest.track.index);
   }
 }
+
+// The whole screen listens for swipes, because the picture itself moves away during a turn.
+el.app.addEventListener('pointerdown', e => {
+  if (!page.showing || swipe || e.button || !stage.layout) return;
+  if (![canvas, backdrop, el.app].includes(e.target)) return;
+  finishTurn();
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  el.app.setPointerCapture(e.pointerId);
+});
+el.app.addEventListener('pointermove', e => {
+  if (swipe?.id !== e.pointerId) return;
+  const dx = e.clientX - swipe.x;
+  if (Math.abs(dx) > 8) dragView(dx);
+});
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  el.app.addEventListener(end, endSwipe);
 function endSwipe(e) {
-  const { x, y, id } = swipe,
+  if (swipe?.id !== e.pointerId) return;
+  const { x, y } = swipe,
     dx = e.clientX - x,
     dy = e.clientY - y,
     lifted = e.type === 'pointerup';
-  if (id !== e.pointerId) return;
   swipe = null;
   if (!page.showing) return;
   if (lifted && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
