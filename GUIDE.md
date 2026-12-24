@@ -1,6 +1,6 @@
 # Playing Meridian V3.1
 
-Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. Andromeda's fifth planet is its fastest, and in *Night Ferry* the Milky Way's second planet outruns the first. All three galaxies play together, even when you zoom in on one.
+Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. In *Slow Bloom*, Andromeda's fifth planet is its fastest. All three galaxies play together, even when you zoom in on one.
 
 ## Credit for commercial use
 
@@ -8,7 +8,7 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 
 ## Your first minute · Give the drums some breathing room
 
-1. Start with **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
+1. Use the arrows beside the title to find **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
 2. Open **Celestials**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
 3. Move planet 1, the hi-hat, from 55% down to 25%. Leave planet 2, the kick, at 100%. On average the hat now plays once in four passes. You might hear two in a row or a longer silence.
 4. Tap **Done**, then **Galaxies**. Select **Milky Way** and try **Celestials → Piano & melody**. Tap a planet's picture to hear its new instrument.
@@ -101,7 +101,7 @@ To move the whole song higher or lower, tap the key. **Lower** and **Higher** mo
 
 ## Make a new song and come back to it
 
-Open **Songs → New sky**. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed, change octaves or leave notes to chance, and now and then one plays arpeggios. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces or duplicates songs you already have. If the backup also holds an unsaved mix, Meridian asks whether to add it.
 

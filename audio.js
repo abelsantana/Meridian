@@ -378,6 +378,8 @@ export class Engine {
       out.connect(sink);
       this.player = new Audio();
       this.player.srcObject = sink.stream;
+      // A phone call or a disconnected headphone can pause the element while the context runs on.
+      this.player.onpause = this.player.onplay = () => this.wanted && this.sync();
     } else out.connect(ctx.destination);
     for (const track of this.tracks) {
       const bus = ctx.createGain(),
@@ -468,7 +470,8 @@ export class Engine {
   }
   // Runs the transport only while audio is wanted and really running.
   sync() {
-    const run = this.wanted && !this.broken && this.ctx?.state === 'running';
+    const run =
+      this.wanted && !this.broken && this.ctx?.state === 'running' && !this.player?.paused;
     if (run && !this.live) {
       this.settle();
       this.coast = null;

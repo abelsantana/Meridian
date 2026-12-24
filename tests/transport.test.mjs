@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Transport, loopBeats, frac, ratios, ratioOf } from '../core.js';
-import { preset, composeSong } from '../songs.js';
-import { seeded, toTracks } from './helpers.mjs';
-function start(song = preset(0)) {
+import { composeSong } from '../compose.js';
+import { classic, seeded, toTracks } from './helpers.mjs';
+function start(song = classic(0)) {
   const tracks = toTracks(song),
     t = new Transport(tracks);
   t.bpm = song.bpm;
@@ -30,7 +30,7 @@ test('loop length matches exact fractions for independent tempos', () => {
 });
 test('known loop lengths', () => {
   const minutes = (i, nums) => {
-    const { t, tracks } = start(preset(i));
+    const { t, tracks } = start(classic(i));
     nums?.forEach((n, j) => {
       tracks[j].num = n;
       tracks[j].den = 78;
@@ -62,7 +62,7 @@ test('galaxy ratios survive ensemble changes, and limits name the galaxy', () =>
 });
 test('crossing times are exact and shared by simultaneous planets for an hour', () => {
   for (let i = 0; i < 3; i++) {
-    const { t } = start(preset(i)),
+    const { t } = start(classic(i)),
       origin = new Map(t.planets.map(p => [p, p.pos])),
       groups = new Map();
     for (let now = 0; now < 3600; now += 0.05)
@@ -148,7 +148,7 @@ test('positions are continuous through tempo changes, pause and resume', () => {
   assert.ok(t.at(p, 501) > held);
 });
 test('all 18 planets return when the loop timer reaches zero', () => {
-  const { t, tracks } = start(preset(2));
+  const { t, tracks } = start(classic(2));
   t.step(tracks[1], 1);
   const at = t.planets.map(p => frac(t.at(p, 0))),
     end = t.remaining(0);
@@ -165,7 +165,7 @@ const offBeat = (t, tr) => {
 test('matched tempos stay on the shared beat however and whenever they change', () => {
   const random = seeded(12);
   for (let i = 0; i < 3; i++) {
-    const { t, tracks } = start(preset(i));
+    const { t, tracks } = start(classic(i));
     let now = 0;
     for (let k = 0; k < 300; k++) {
       t.crossings(now, now + 0.3, random);
@@ -182,7 +182,7 @@ test('matched tempos stay on the shared beat however and whenever they change', 
   }
 });
 test('at double speed every second hit lands with the ensemble', () => {
-  const { t, tracks } = start(preset(0));
+  const { t, tracks } = start(classic(0));
   t.crossings(0, 0.3);
   t.resync(7.123);
   while (tracks[2].num / tracks[2].den < 2) t.match(tracks[2], 1);
@@ -195,7 +195,7 @@ test('at double speed every second hit lands with the ensemble', () => {
   for (const b of hits) assert.ok(Math.abs(b - Math.round(b)) < 1e-4, 'kick at beat ' + b);
 });
 test('matching brings free tempos back to simple ratios on the beat', () => {
-  const { t, tracks } = start(preset(1));
+  const { t, tracks } = start(classic(1));
   t.resync(5.3);
   for (let i = 0; i < 15; i++) t.step(tracks[2], 1);
   t.step(tracks[0], -1);
@@ -215,7 +215,7 @@ test('ratios are ordered and stop at the tempo limits', () => {
     v,
     [...v].sort((a, b) => a - b),
   );
-  const { t, tracks } = start(preset(2));
+  const { t, tracks } = start(classic(2));
   let n = 0;
   while (!t.match(tracks[0], 1)) n++;
   assert.equal(n, 3);

@@ -5,7 +5,8 @@ One early test on a real iPhone passed: music kept playing for 2 minutes with th
 | Date | iPhone and iOS | Section | Result |
 | --- | --- | --- | --- |
 | December 2026 | Not recorded | 1, step 4 | Passed |
-| 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 7 | Lock-screen pause and play passed. Next and previous were grayed out. To be repeated |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 7 | Lock-screen pause and play passed. Next and previous were grayed out |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 7 | Next and previous passed when playing through a media element, which is now the default on iPhone and iPad. Playing directly, the buttons were white but did nothing. **Sections 1, 2 and 5 are to be repeated, because the results below were all with direct output** |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Failed before stored notes: audio fell to 10% of real time at 320 BPM |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Passed with stored notes: 100% of real time for 8 minutes, 62 notes in 50 MB, no hits skipped |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 2 | Passed, turned sideways and back |

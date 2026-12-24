@@ -48,6 +48,8 @@ function showReport() {
       engine.status,
     'Audio session: ' +
       session +
+      ' · output: ' +
+      (engine.element ? 'media element' : 'direct') +
       ' · media controls: ' +
       ('mediaSession' in navigator ? 'supported' : 'not supported'),
     'Offline copy: ' +

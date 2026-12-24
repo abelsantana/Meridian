@@ -17,7 +17,12 @@ export const tracks = galaxies.map(([name, role], index) => {
 });
 export const engine = new Engine(tracks);
 export const clock = engine.clock;
-engine.element = memory.get(KEYS.route) === 'element';
+// iPhone and iPad pass the lock screen's next and previous only to a media element. An iPad can
+// call itself a Mac, but no Mac has a touch screen.
+const { userAgent, maxTouchPoints } = navigator,
+  handheld =
+    /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 0);
+engine.element = (memory.get(KEYS.route) ?? (handheld ? 'element' : 'direct')) === 'element';
 
 // Unlike `memory`, the library reports why something could not be stored.
 export const library = new Library({

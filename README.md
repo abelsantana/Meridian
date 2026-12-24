@@ -46,11 +46,13 @@ The countdown tracks when all 18 planets return to their starting positions. Eve
 
 **New sky** chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 27 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
 
-## On iPhone
+## On your phone
 
-Open [Meridian](https://abelsantana.github.io/Meridian/) in Safari and choose **Share → Add to Home Screen**. Keep **Open as Web App** enabled. After the first successful load, Meridian can work offline.
+**iPhone and iPad.** Open [Meridian](https://abelsantana.github.io/Meridian/) in Safari and choose **Share → Add to Home Screen**. Keep **Open as Web App** enabled. After the first successful load, Meridian can work offline.
 
-**Back up your songs before switching.** Safari and the Home Screen app keep separate libraries. Use **Songs → Back up songs** in one and **Restore backup** in the other. Clearing browser data can erase local saves.
+**Android.** Open the same link in Chrome, tap **⋮ → Add to Home screen**, then **Install app**. Meridian opens full screen and works offline, like it does on iPhone. It has not been tested on an Android phone yet.
+
+**Back up your songs before switching on iPhone.** Safari and the Home Screen app keep separate libraries. Use **Songs → Back up songs** in one and **Restore backup** in the other. Clearing browser data can erase local saves.
 
 Background playback depends on the browser. In a first test on a real iPhone, music kept playing for two minutes with the screen locked. [Longer checks](tests/IPHONE.md) are still to come.
 
@@ -62,7 +64,9 @@ No build step and no runtime dependencies.
 | Files | Hold |
 | --- | --- |
 | `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
-| `songs.js` | Presets, generation, the song format, checks and the saved library |
+| `presets.js` | The six built-in songs |
+| `songs.js` | The song format, checks and the saved library |
+| `compose.js` | The rules that **New sky** writes songs with |
 | `words.js` | Descriptions of songs and galaxies |
 | `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
 | `notestore.js` | Notes rendered ahead for busy arrangements, within a memory limit |

@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+// The three songs that V3 came with. Checks that need fixed notes and tempos use these.
+const v3 = readFileSync(new URL('./fixtures/v3-presets.json', import.meta.url), 'utf8');
+export const classic = i => JSON.parse(v3)[i];
 export function seeded(seed = 1) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }

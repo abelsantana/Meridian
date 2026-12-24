@@ -1,5 +1,6 @@
-// Presets, generated arrangements, the song format and the saved library.
+// Built-in songs, the song format and the saved library.
 import { scales, octaves, LOW, HIGH } from './core.js';
+import { presets } from './presets.js';
 export const VERSION = 1,
   LEVELS = [0.36, 0.72, 0.95];
 // Append only: saved arrangements refer to instruments by numeric ID.
@@ -46,48 +47,19 @@ export const drumLabels = {
 export const isDrum = id => Object.hasOwn(drumLabels, id);
 export const isPitched = p => !isDrum(p.voice);
 export const lowVoices = [5, 18, 19];
-const scores = [
-  [
-    'Slow Bloom',
-    2,
-    'Major',
-    78,
-    [78, 76, 69, 66, 62, 50],
-    [3, 4, 5, 6, 8, 12],
-    [1.5, 3, 2, 4.5, 6, 0],
-  ],
-  [
-    'Night Ferry',
-    9,
-    'Natural minor',
-    62,
-    [79, 76, 72, 67, 57, 45],
-    [5, 3, 7, 8, 10, 16],
-    [3, 1, 4, 6, 2, 0],
-  ],
-  [
-    'Sun Dogs',
-    7,
-    'Major',
-    114,
-    [81, 79, 74, 71, 64, 43],
-    [2, 3, 4, 5, 6, 8],
-    [1, 2.5, 3, 1.5, 4, 0],
-  ],
-];
-export const PRESETS = scores.length,
-  titles = scores.map(s => s[0]);
-const note = (n, voice, period, start, chance = 100) => ({
+export const PRESETS = presets.length,
+  titles = presets.map(s => s.title);
+export const note = (n, voice, period, start, chance = 100, level = 1) => ({
   n,
   voice,
   period,
   phase: 1 - (start % period || 1e-9) / period,
   on: true,
   chance,
-  level: 1,
+  level,
   moved: 0,
 });
-const arrange = (title, home, bpm, parts) => ({
+export const arrange = (title, home, bpm, parts) => ({
   v: VERSION,
   title,
   bpm,
@@ -107,101 +79,19 @@ const arrange = (title, home, bpm, parts) => ({
   })),
 });
 export function preset(i) {
-  const [title, root, scale, bpm, pitches, periods, starts] = scores[i],
-    bass = 36 + root;
-  return arrange(
-    title,
-    { root, scale },
-    bpm,
-    [
-      [pitches, periods, starts, [1, 6, 0, 1, 6, 0]],
-      [
-        [bass + 24, bass + 19, bass + 12, bass + 7, bass + 12, bass],
-        [6, 8, 12, 16, 4, 8],
-        [3, 6, 4, 10, 2, 0],
-        [3, 2, 2, 3, 5, 5],
-      ],
-      [
-        [62, 54, 58, 51, 49, 43],
-        [1, 2, 4, 4, 8, 8],
-        [0.5, 0, 1, 3, 6.5, 7.5],
-        [9, 7, 8, 8, 10, 10],
-      ],
-    ].map(([ns, times, at, sounds]) => ns.map((n, j) => note(n, sounds[j], times[j], at[j]))),
+  const { title, root, scale, bpm, galaxies } = presets[i],
+    song = arrange(
+      title,
+      { root, scale },
+      bpm,
+      galaxies.map(({ notes }) =>
+        notes.map(([n, sound, ...rest]) => note(n, instruments.indexOf(sound), ...rest)),
+      ),
+    );
+  galaxies.forEach(({ notes, octave = 'Off', ...settings }, i) =>
+    Object.assign(song.parts[i], settings, { octave: octaves.findIndex(o => o[0] === octave) }),
   );
-}
-export function composeSong(random = Math.random) {
-  const int = n => Math.floor(random() * n),
-    pick = a => a[int(a.length)],
-    choose = (...a) => pick(a);
-  const title =
-    choose('Blue', 'Low', 'Soft', 'Pale', 'Red', 'Cold', 'Gold', 'Deep', 'Slow', 'Still') +
-    ' ' +
-    choose('Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea');
-  const root = int(12),
-    scale = choose('Major', 'Natural minor', 'Dorian', 'Minor pentatonic', 'Major pentatonic');
-  const steps = scales[scale],
-    bass = 36 + root,
-    third = steps.find(x => x >= 3),
-    fifth = 7;
-  const tones = [0, third, fifth, ...steps.filter(x => x > 7)],
-    up = (a, b) => a - b;
-  const melody = [
-    choose(2, 3, 4),
-    choose(3, 4, 5),
-    choose(4, 5, 6),
-    choose(6, 7, 8),
-    choose(8, 10, 12),
-    choose(12, 16),
-  ].sort(up);
-  const slow = [
-    choose(4, 6),
-    choose(6, 8),
-    choose(8, 12),
-    choose(8, 16),
-    choose(12, 16),
-    choose(16, 24),
-  ].sort(up);
-  const drums = [1, choose(2, 4), 4, choose(4, 8), 8, choose(8, 16)];
-  const pair = choose([0, 1], [6, 11], [13, 15], [14, 0], [12, 6], [1, 13], [25, 11], [26, 6]),
-    pad = choose(2, 3, 16, 17),
-    low = choose(...lowVoices);
-  return arrange(title, { root, scale }, choose(62, 68, 72, 76, 80, 84, 88, 96, 104), [
-    melody.map((period, j) =>
-      note(
-        bass + (j < 3 ? 24 : 12) + pick(j % 2 ? steps : tones),
-        pick(pair),
-        period,
-        int(period * 2) / 2,
-      ),
-    ),
-    slow.map((period, j) =>
-      note(
-        bass + (j < 4 ? 12 : 0) + (j === 5 ? 0 : choose(0, fifth, j < 4 ? third : 0)),
-        j < 4 ? choose(pad, 0) : low,
-        period,
-        j === 5 ? 0 : int(period),
-      ),
-    ),
-    drums.map((period, j) =>
-      note(
-        [62, 49, 58, 53, 47, 42][j],
-        [choose(9, 22), 7, choose(8, 23), choose(8, 9, 10, 21), choose(7, 10, 20), choose(10, 24)][
-          j
-        ],
-        period,
-        [
-          choose(0.25, 0.5, 0.75),
-          0,
-          choose(1, 3),
-          choose(1.5, 2.5, 3, 3.5),
-          choose(2, 4.5, 6),
-          choose(3.5, 5.5, 7.5),
-        ][j],
-        [choose(40, 55, 65), 100, choose(80, 90, 100), choose(35, 60, 70), 50, 30][j],
-      ),
-    ),
-  ]);
+  return song;
 }
 
 const whole = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;

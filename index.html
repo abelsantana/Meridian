@@ -5,7 +5,9 @@
 <link rel=stylesheet href=style.css>
 <!-- Fetch every module at once, instead of one import at a time. -->
 <link rel=modulepreload href=core.js>
+<link rel=modulepreload href=presets.js>
 <link rel=modulepreload href=songs.js>
+<link rel=modulepreload href=compose.js>
 <link rel=modulepreload href=words.js>
 <link rel=modulepreload href=audio.js>
 <link rel=modulepreload href=notestore.js>
@@ -101,7 +103,7 @@
 <p>Open <b>Songs</b> to discover a new sky.</p>
 <h3>Explore the controls</h3>
 <details><summary>Discover a new sky</summary><p>Open <b>Songs</b> and tap <b>New sky</b> to generate an entirely new composition.</p>
-<p>Meridian chooses a musical key, scale, tempo, instruments and orbital patterns, giving each new sky its own musical character.</p>
+<p>Some are calm, some steady and some quick. Meridian chooses the key, scale, tempo, instruments and orbits, then may add movement to any galaxy: its own speed, octave patterns, notes left to chance or, now and then, arpeggios.</p>
 <p>Save the compositions you enjoy, or make them your own by changing the planets, harmonies and rhythms.</p></details>
 <details><summary>Explore the galaxies</summary><p>Tap a galaxy or its name to explore and edit it while the others continue playing.</p>
 <p>Each galaxy has its own musical role:</p>
@@ -162,7 +164,7 @@
 <h3>Support</h3>
 <details id=reportBox><summary>Playback report</summary><p>If the music stops when your phone locks, you can copy and share a playback report to help identify the problem.</p>
 <p>Nothing is sent automatically.</p>
-<label><input type=checkbox id=route> Play through a media element (try this if playback stops when your phone locks).</label>
+<label><input type=checkbox id=route> Play through a media element. On by default on iPhone and iPad, where the lock screen’s next and previous buttons need it.</label>
 <pre id=report tabindex=0></pre><button id=copyReport>Copy report</button></details>
 <form method=dialog><button>Let’s explore</button></form></dialog>
 </main><script type=module src=app.js></script></body></html>

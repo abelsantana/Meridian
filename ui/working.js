@@ -13,7 +13,7 @@ export function remember() {
 export function rememberNow() {
   clearTimeout(saving);
   const { start, previous, edited } = mix,
-    working = { v: 1, song: capture(), start, previous, edited, volume: +el.volume.value },
+    working = { v: 2, song: capture(), start, previous, edited, volume: +el.volume.value },
     kept = memory.set(KEYS.working, JSON.stringify(working));
   if (kept) warned = false;
   // Say so once, and only when there are changes to lose and someone is there to read it.

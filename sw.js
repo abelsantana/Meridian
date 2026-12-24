@@ -1,16 +1,18 @@
 // Offline copy of the app. Songs live in localStorage, which updates never touch.
 // `npm run stamp` refreshes this build id; a test fails if it is out of date.
-const CACHE = 'meridian-3.1.0-fbd5a081';
+const CACHE = 'meridian-3.1.0-93f8aa74';
 const FILES = [
   './',
   'style.css',
   'app.js',
   'art.js',
   'audio.js',
+  'compose.js',
   'core.js',
   'notestore.js',
   'sky.js',
   'words.js',
+  'presets.js',
   'songs.js',
   'ui/arrangement.js',
   'ui/backdrop.js',
@@ -46,6 +48,7 @@ const FILES = [
   'icons/180.png',
   'icons/192.png',
   'icons/512.png',
+  'icons/maskable.png',
 ];
 self.addEventListener('install', e =>
   e.waitUntil(

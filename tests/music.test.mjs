@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../core.js';
-import { preset, composeSong, readSong, isDrum, instruments } from '../songs.js';
+import { preset, titles, readSong, isDrum, instruments } from '../songs.js';
+import { composeSong } from '../compose.js';
 import { scene, scenes, piece } from '../words.js';
 import { seeded } from './helpers.mjs';
 const names = (root, scale) =>
@@ -153,12 +154,18 @@ test('generated songs are in key, in range and playable', () => {
     }
   }
 });
-test('presets keep their V3 notes, orbits and sounds', () => {
-  const flat = i =>
-    preset(i).parts.map(t => t.notes.map(p => [p.n, p.period, p.voice].join(':')).join(' '));
-  assert.equal(flat(0)[0], '78:3:1 76:4:6 69:5:0 66:6:1 62:8:6 50:12:0');
-  assert.equal(flat(1)[1], '69:6:3 64:8:2 57:12:2 52:16:3 57:4:5 45:8:5');
-  assert.equal(flat(2)[2], '62:1:9 54:2:7 58:4:8 51:4:8 49:8:10 43:8:10');
+test('built-in songs are complete, in range and start on the beat', () => {
+  assert.equal(titles.length, 6);
+  assert.equal(new Set(titles).size, 6);
+  titles.forEach((title, i) => {
+    const s = preset(i);
+    assert.deepEqual(readSong(s), { song: s, replaced: 0 });
+    assert.equal(s.title, title);
+    assert.match(title, /^[A-Z][a-z]+ [A-Z][a-z]+$/);
+    // Beats until the first kick drum.
+    const kick = s.parts[2].notes.find(p => p.voice === 7);
+    assert.ok(Math.abs((1 - kick.phase) * kick.period) < 1e-6, title);
+  });
   assert.equal(instruments.length, 27);
 });
 test('octave patterns move by whole octaves and stay in range', () => {
@@ -212,11 +219,11 @@ test('every song has its own words, and they match what is playing', () => {
     all = Object.values(scenes).flat();
   assert.equal(all.length, 100);
   assert.equal(new Set(all).size, 100);
-  const s = preset(0),
+  const s = preset(titles.indexOf('Slow Bloom')),
     [melody, bass, drums] = build(s),
     say = (t, i = 0, tale = 'Slow Bloom') => piece(tale, i, t);
   assert.match(scene('Slow Bloom', s.home), /garden/);
-  assert.match(say(melody), /Marimba and vibraphone trade petals/);
+  assert.match(say(melody), /Marimba and vibraphone unfold quietly/);
   assert.match(say(drums, 2), /kick drum/);
   assert.doesNotMatch(
     say({ ...melody, planets: melody.planets.map(p => ({ ...p, voice: 15 })) }),
@@ -227,7 +234,7 @@ test('every song has its own words, and they match what is playing', () => {
     /harp/i,
   );
   assert.match(say({ ...melody, mute: true }), /^Muted/);
-  assert.notEqual(say({ ...melody, arp: '1' }), say(melody));
+  assert.notEqual(say({ ...melody, arp: '0', octave: 0 }), say(melody));
   const called =
     /^(A Meridian chime|A string section|The (warm organ|flute|deep bass|vibraphone|electric piano|felt piano|kalimba|handpan|harp|dusk pad|pluck bass|pulse bass|acoustic piano|xylophone|marimba|glass bells|kick|snare|hi-hat|low tom|woodblock|rim click|shaker|clap|ride)) /;
   const random = seeded(3),
@@ -235,11 +242,12 @@ test('every song has its own words, and they match what is playing', () => {
   for (let k = 0; k < 2000; k++) {
     const s = composeSong(random),
       t = scene(s.title, s.home);
+    assert.ok(!titles.includes(s.title), 'a new song never takes a built-in name');
     assert.ok(Object.values(scenes).flat().includes(t));
     heard.add(t);
     build(s).forEach((tr, i) => {
       const text = piece(s.title, i, tr, s.home);
-      assert.ok(/[.!]$/.test(text) && !/undefined|\{|NaN/.test(text) && text.length < 150, text);
+      assert.ok(/[.!]$/.test(text) && !/undefined|\{|NaN/.test(text) && text.length < 200, text);
       for (const [word, v] of [
         ['kick', 7],
         ['hi-hat', 9],
@@ -258,9 +266,58 @@ test('every song has its own words, and they match what is playing', () => {
       .map(x => x.replace(called, ''));
     assert.equal(new Set(lines).size, lines.length, 'no line twice in a song: ' + lines);
   }
-  assert.equal(heard.size, 100);
-  for (const version of ['Still Sea2', 'Still Sea 3', 'Still Sea (2)'])
-    assert.equal(scene(version, s.home), scenes.Still[9]);
+  // The five names that built-in songs use have words of their own.
+  assert.equal(heard.size, 95);
+  for (const n of ['2', ' 3', ' (2)']) {
+    assert.equal(scene('Still Sea' + n, s.home), scene('Still Sea', s.home));
+    assert.equal(scene('Still Haze' + n, s.home), scenes.Still[8]);
+  }
   const { song } = readSong({ ...composeSong(random), title: 'For Mum', tale: 'Gold Rain' });
   assert.equal(scene(song.tale, song.home), 'Sun shower. Nobody runs.');
+});
+test('new songs range from calm to quick and use every kind of movement', () => {
+  const random = seeded(12),
+    count = 3000,
+    seen = {},
+    quiet = [9, 22, 24];
+  const saw = what => (seen[what] = (seen[what] ?? 0) + 1);
+  for (let i = 0; i < count; i++) {
+    const s = composeSong(random),
+      [melody, , drums] = s.parts,
+      own = s.parts.some(t => t.num !== t.den);
+    saw(s.bpm < 80 ? 'calm' : s.bpm < 110 ? 'steady' : 'bright');
+    saw(s.home.scale);
+    if (own) saw('speed');
+    if (s.parts.some(t => t.arp !== '0')) saw('arpeggio');
+    if (s.parts.some(t => t.octave)) saw('octaves');
+    s.parts.forEach((t, i) => {
+      if (t.num !== t.den) saw('speed' + i);
+      if (t.arp !== '0') saw('arp' + i);
+      if (t.octave) saw('octave' + i);
+    });
+    if (s.bpm > 110) assert.doesNotMatch(s.title, /Low|Soft|Slow|Still/);
+    // Cymbals and shakers stay under the kick, and the song always has a first beat.
+    const kick = drums.notes[1];
+    assert.ok(kick.voice === 7 && kick.level >= 0.95 && kick.chance === 100);
+    for (const p of drums.notes) if (quiet.includes(p.voice)) assert.ok(p.level <= 0.5);
+    assert.ok(new Set(melody.notes.map(p => p.n)).size === 6, 'six different melody notes');
+  }
+  for (const mood of ['calm', 'steady', 'bright']) assert.ok(seen[mood] > count * 0.28, mood);
+  for (const scale of Object.keys(m.scales).filter(s => s !== 'Chromatic'))
+    assert.ok(seen[scale] > count * 0.1, scale);
+  for (const [move, least, most] of [
+    ['speed', 0.45, 0.55],
+    ['arpeggio', 0.13, 0.22],
+    ['octaves', 0.35, 0.45],
+  ])
+    assert.ok(seen[move] > count * least && seen[move] < count * most, move + ' ' + seen[move]);
+  // No galaxy is favored.
+  for (const [move, galaxies] of [
+    ['speed', 3],
+    ['arp', 2],
+    ['octave', 2],
+  ]) {
+    const each = Array.from({ length: galaxies }, (_, i) => seen[move + i]);
+    assert.ok(Math.min(...each) > Math.max(...each) * 0.75, move + ' ' + each);
+  }
 });

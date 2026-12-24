@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Library, readSong, composeSong, preset, instruments } from '../songs.js';
-import { seeded, Store } from './helpers.mjs';
+import { Library, readSong, preset, instruments } from '../songs.js';
+import { composeSong } from '../compose.js';
+import { classic, seeded, Store } from './helpers.mjs';
 const KEY = Library.KEY,
   copy = x => structuredClone(x),
   v3 = JSON.parse(readFileSync(new URL('./fixtures/v3-saved.json', import.meta.url)));
@@ -141,7 +142,7 @@ test('backup and restore round trip, merge and refuse foreign files', () => {
 test('the beat is found in older songs saved mid-play', () => {
   for (let i = 0; i < 3; i++)
     for (const moved of [0, 0.3, 1.77, 40.6]) {
-      const s = copy(preset(i));
+      const s = classic(i);
       delete s.beat;
       for (const t of s.parts) {
         delete t.beat;

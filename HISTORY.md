@@ -72,8 +72,9 @@ The developer then played each build on his iPhone and directed the redesign fro
 | Song scenes | The developer asked for a mood for each song without boilerplate | Scenes and galaxy lines, written by Claude |
 | Wordmark | The developer and ChatGPT designed it, with a golden meridian running through the name | Placed in the header, Songs, Help, Celestials, Harmonies and the visualizer |
 | Help | The developer supplied the text and the brief | The guided Help page, with its facts checked against the code |
-
-Claude did not change how new songs are composed. That method comes from V3.
+| Six new built-in songs | The developer generated, shaped and chose Pale Glow, Blue Sea, Soft Rain, Still Sea, Slow Bloom and Cold Moon | An order with the most contrast from song to song, and new descriptions |
+| New sky | The developer wanted quicker songs for getting work done, more variation and quieter cymbals | Calm, steady and quick songs with their own movement, built on ChatGPT’s V3 rules |
+| App icon | The developer supplied the artwork | Full-size versions for iPhone and Android |
 
 ## Why the randomizer works this way
 

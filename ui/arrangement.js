@@ -1,9 +1,10 @@
 // Opens songs. Presets, saved songs, new songs and the working mix all load here.
 import { ratioOf } from '../core.js';
-import { PRESETS, readSong } from '../songs.js';
+import { preset, PRESETS, readSong } from '../songs.js';
 import { memory, KEYS } from './storage.js';
 import { capture, clock, engine, mix, page, tracks } from './session.js';
 import { look } from './looks.js';
+import { originOf } from './songlist.js';
 import { showRates } from './readouts.js';
 import { setVolume, showTracks } from './rack.js';
 import { focusTrack } from './focus.js';
@@ -63,32 +64,38 @@ export function describe() {
   });
 }
 
-// Opens the mix from the last visit. Returns whether there was one that could be read.
+// Opens the mix from the last visit. Returns whether there was one that could be read. Version 1
+// numbered three built-in songs that are gone: a changed one stays open as a song of its own,
+// and an untouched one gives way to the first song.
 export function recall() {
-  const safeStart = start =>
+  let old = false;
+  const safeStart = (start, song) =>
     Number.isInteger(start) && start >= 0 && start < PRESETS
-      ? start
+      ? old
+        ? originOf(song)
+        : start
       : {
           song: readSong(start.song).song,
           near: typeof start.near === 'string' ? start.near : 'p0',
         };
   try {
     const saved = JSON.parse(memory.get(KEYS.working));
-    if (saved?.v !== 1) return false;
+    if (saved?.v !== 1 && saved?.v !== 2) return false;
+    old = saved.v === 1;
     const { song } = readSong(saved.song);
     let origin = 0;
     try {
-      origin = safeStart(saved.start);
+      origin = safeStart(saved.start, song);
     } catch {}
     try {
-      if (saved.previous)
-        mix.previous = {
-          song: readSong(saved.previous.song).song,
-          start: safeStart(saved.previous.start),
-        };
+      if (saved.previous) {
+        const { song } = readSong(saved.previous.song);
+        mix.previous = { song, start: safeStart(saved.previous.start, song) };
+      }
     } catch {}
     if (saved.volume >= 0 && saved.volume <= 100) setVolume(saved.volume);
-    load(song, origin);
+    if (old && Number.isInteger(saved.start) && !saved.edited) load(preset(0), 0);
+    else load(song, origin);
     mix.edited = !!saved.edited;
     return true;
   } catch {

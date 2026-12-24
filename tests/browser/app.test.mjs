@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import * as playwright from 'playwright';
+import { instruments } from '../../songs.js';
+import { classic } from '../helpers.mjs';
 const safari = process.env.BROWSER === 'webkit';
 // Some checks read the browser through tools only Chromium has.
 const chromiumOnly = { skip: safari && 'needs Chromium tools' };
@@ -40,9 +42,30 @@ after(async () => {
   await browser?.close();
 });
 const phone = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
-async function open(t, { w = 1280, h = 800, path = '', storage, ...options } = {}) {
+// Most checks need music that never changes, so they run with the three songs V3 came with as the
+// built-in ones. `songs: true` keeps the real ones.
+const v3Presets =
+  'export const presets = ' +
+  JSON.stringify(
+    [0, 1, 2]
+      .map(classic)
+      .map(({ title, home, bpm, parts }) => ({
+        title,
+        ...home,
+        bpm,
+        galaxies: parts.map(({ level, notes }) => ({
+          level,
+          notes: notes.map(p => [p.n, instruments[p.voice], p.period, (1 - p.phase) * p.period]),
+        })),
+      })),
+  );
+async function open(t, { w = 1280, h = 800, path = '', storage, songs, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, ...options });
   t.after(() => context.close());
+  if (!songs)
+    await context.route('**/presets.js', route =>
+      route.fulfill({ contentType: 'text/javascript', body: v3Presets }),
+    );
   if (storage)
     await context.addInitScript(s => {
       if (!localStorage.seeded) {
@@ -240,7 +263,7 @@ test('pause, reset and song changes cancel notes that have not started', async t
   assert.equal(await p.evaluate(() => meridian.tracks[0].arp), '0');
 });
 test('output never exceeds full scale, even with every hit aligned', async t => {
-  const p = await open(t);
+  const p = await open(t, { songs: true });
   const peaks = await p.evaluate(async () => {
     const { core, book } = meridian,
       { Engine } = await import('/audio.js'),
@@ -276,7 +299,7 @@ test('output never exceeds full scale, even with every hit aligned', async t => 
       });
       return s;
     };
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < book.PRESETS; i++) {
       await render('preset ' + i, book.preset(i));
       await render('preset ' + i + ' at maximum', loud(book.preset(i)), 1);
     }
@@ -1355,17 +1378,17 @@ test('no menu opens a picker or the keyboard by itself', async t => {
   assert.deepEqual(p.problems, []);
 });
 test('descriptions live in the song info only', async t => {
-  const p = await open(t, { w: 402, h: 812, ...phone });
+  const p = await open(t, { w: 402, h: 812, songs: true, ...phone });
   assert.match(await p.textContent('#hint'), /Tap a galaxy/);
   for (const i of [1, -1]) {
     await p.evaluate(i => meridian.focusTrack(i), i);
     assert.ok(await p.isHidden('#hint'));
   }
   await p.click('#title');
-  assert.equal(await p.textContent('#aboutTitle'), 'Slow Bloom');
-  assert.match(await p.textContent('#aboutMood'), /^A garden opens/);
+  assert.equal(await p.textContent('#aboutTitle'), 'Pale Glow');
+  assert.match(await p.textContent('#aboutMood'), /^Morning slips in/);
   assert.equal(await p.locator('#pieces p').count(), 3);
-  assert.match(await p.textContent('#pieces'), /Roots\./);
+  assert.match(await p.textContent('#pieces'), /toss a ball of light/);
   assert.deepEqual(p.problems, []);
 });
 test('the key follows the galaxies and the whole song can move and return', async t => {
@@ -2163,5 +2186,103 @@ test('the lock screen is offered every button again when music starts', async t 
   assert.match(await p.evaluate(() => meridian.engine.log.map(x => x[1]).join()), /next song/);
   await press('pause');
   assert.equal(await p.evaluate(() => meridian.engine.status), 'paused');
+  assert.deepEqual(p.problems, []);
+});
+test('the six built-in songs play one after another, go around and explain themselves', async t => {
+  const p = await open(t, { w: 402, h: 874, songs: true, ...phone }),
+    names = ['Pale Glow', 'Blue Sea', 'Soft Rain', 'Still Sea', 'Slow Bloom', 'Cold Moon'];
+  await p.click('#play');
+  await p.waitForFunction(() => meridian.engine.live);
+  await spy(p);
+  for (const name of names) {
+    assert.equal(await p.textContent('#title'), name);
+    await wait(p, 1500);
+    assert.ok(await p.evaluate(() => rung.length > 2), name + ' is heard at once');
+    await p.click('#title');
+    const about = await p.textContent('#pieces');
+    assert.ok(!/undefined|NaN/.test(about) && (await p.textContent('#aboutMood')).length > 20);
+    assert.equal(/Muted/.test(about), name === 'Soft Rain');
+    await p.click('#keyGuide form button');
+    await p.evaluate(() => (rung.length = 0));
+    await p.click('#next');
+  }
+  assert.equal(await p.textContent('#title'), 'Pale Glow');
+  assert.deepEqual(p.problems, []);
+});
+test('a visit from before the new built-in songs keeps changed music and drops untouched old songs', async t => {
+  const [bloom, ferry] = [0, 1].map(classic),
+    visit = (song, start, edited, previous) =>
+      open(t, {
+        songs: true,
+        storage: {
+          'meridian.v3.main': '[1]',
+          'meridian.v3.working': JSON.stringify({
+            v: 1,
+            song,
+            start,
+            edited,
+            previous,
+            volume: 40,
+          }),
+        },
+      }),
+    text = (p, id) => p.textContent(id);
+  const plain = await visit(ferry, 1, false);
+  assert.equal(await text(plain, '#title'), 'Pale Glow');
+  assert.deepEqual(
+    [await text(plain, '#prev'), await text(plain, '#next')],
+    ['Cold Moon', 'Blue Sea'],
+  );
+  assert.equal(await plain.inputValue('#volume'), '40');
+  const mine = await visit({ ...bloom, bpm: 91 }, 0, true, { song: ferry, start: 1 });
+  assert.equal(await text(mine, '#title'), 'Slow Bloom');
+  assert.equal(await mine.evaluate(() => meridian.engine.clock.bpm), 91);
+  // Restart returns to it, not to the new song that took its number.
+  await mine.click('#reset');
+  assert.equal(await text(mine, '#title'), 'Slow Bloom');
+  await mine.reload();
+  await wait(mine, 300);
+  assert.equal(await text(mine, '#title'), 'Slow Bloom');
+  await mine.click('#songs');
+  assert.match(await text(mine, '#undoSong'), /Slow Bloom|Night Ferry/);
+  for (const p of [plain, mine]) assert.deepEqual(p.problems, []);
+});
+test('iPhone and iPad play through a media element unless told otherwise', async t => {
+  const iPhone =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+    Mac =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15',
+    uses = async options =>
+      (await open(t, options)).evaluate(() => [meridian.engine.element, route.checked].join());
+  assert.equal(await uses({ ...phone, userAgent: iPhone }), 'true,false');
+  assert.equal(await uses({ ...phone, userAgent: Mac }), 'true,false', 'an iPad');
+  assert.equal(await uses({ userAgent: Mac }), 'false,false');
+  assert.equal(
+    await uses({ userAgent: iPhone, storage: { 'meridian.v3.route': 'direct' } }),
+    'false,false',
+  );
+});
+test('music waits in place when the phone pauses the media element, and goes on with it', async t => {
+  const p = await open(t, { storage: { 'meridian.v3.route': 'element' } }),
+    status = () => p.evaluate(() => meridian.engine.status),
+    pos = () => p.evaluate(() => meridian.engine.pos(meridian.tracks[2].planets[0]));
+  await p.click('#play');
+  await p.waitForFunction(() => meridian.engine.live);
+  await wait(p, 800);
+  await p.evaluate(() => meridian.engine.player.pause());
+  await p.waitForFunction(() => meridian.engine.status === 'waiting');
+  const at = await pos();
+  await wait(p, 900);
+  assert.equal(await pos(), at);
+  assert.equal(await p.getAttribute('#play', 'aria-label'), 'Resume');
+  await p.evaluate(() => meridian.engine.player.play());
+  await p.waitForFunction(() => meridian.engine.live);
+  // Paused by the listener, then by the app itself once the last notes fade.
+  await p.click('#play');
+  await wait(p, 300);
+  assert.equal(await status(), 'paused');
+  await p.click('#play');
+  await wait(p, 500);
+  assert.equal(await status(), 'playing');
   assert.deepEqual(p.problems, []);
 });

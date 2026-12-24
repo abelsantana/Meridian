@@ -127,23 +127,41 @@ export const scenes = {
 };
 // The built-in songs: a scene, then a line for each galaxy.
 const written = {
+  'Pale Glow': [
+    'Morning slips in through the curtains and tidies the room.',
+    'Handpan and chimes toss a ball of light back and forth.',
+    'The organ leaves every window open. The bass keeps the floor warm.',
+    'A shaker and a soft clap, walking at the pace of good news.',
+  ],
+  'Blue Sea': [
+    'You drift a long way out, and the water keeps you company.',
+    'Marimba and kalimba glitter far below. Lean over the side to hear them.',
+    'A flute skims the waves while the deep bass swims underneath.',
+    'An easy kick and snare, and a woodblock knocking like a boat against the dock.',
+  ],
+  'Soft Rain': [
+    'It rains all evening, and nobody minds.',
+    'Piano and electric piano, two friends sharing one umbrella.',
+    'Long strings, quick drops, and a plucked bass with its boots on.',
+    'Drips from the gutter, a clap of small thunder, a kick drum down the street.',
+  ],
+  'Still Sea': [
+    'The surface doesn’t move. Everything underneath is dancing.',
+    'A handpan floats on top while the chimes sink slowly to the sand.',
+    'Drums where the bass would be, beating from somewhere deep.',
+    'Shaker and clap along the shoreline, answering the drums below.',
+  ],
   'Slow Bloom': [
-    'A garden opens one flower at a time and doesn’t check who’s watching.',
-    'Marimba and vibraphone trade petals, never in a hurry to finish the bouquet.',
+    'One flower opens, and the whole garden hurries to catch up.',
+    'Marimba and vibraphone unfold quietly, somewhere behind the leaves.',
     'Roots. Organ and flute breathe underneath while the bass finds water.',
-    'Small rain on big leaves, with a kick drum for a heartbeat.',
+    'Quick rain on big leaves, with a kick drum for a heartbeat.',
   ],
-  'Night Ferry': [
-    'The last boat out, and the city shrinks to a string of beads.',
-    'Someone on deck is humming a tune they’ve half forgotten.',
-    'Engine room below, foghorn far off. The water does most of the talking.',
-    'Ropes creak, chains tick, and the hull keeps slow time.',
-  ],
-  'Sun Dogs': [
-    'Three suns in a winter sky, and all of them want to race.',
-    'Bright notes chase each other around the ice and refuse to be caught.',
-    'The long shadow behind the runners, warm and steady.',
-    'Boots on packed snow, faster than is strictly wise.',
+  'Cold Moon': [
+    'The pond has frozen over, and the moon comes down to skate.',
+    'Vibraphone and xylophone cut bright lines in the ice.',
+    'The organ hums deep under the lake, where something large is asleep.',
+    'Skates, snow and a steady drum. Someone is out past their bedtime.',
   ],
 };
 const leads = {
@@ -618,10 +636,11 @@ const called = v =>
 
 // `tale` is the title the song was born with, so renaming a song keeps its story.
 export function scene(tale, home) {
-  if (Object.hasOwn(written, tale)) return written[tale][0];
   // "Still Sea2" and "Still Sea (2)" are versions of "Still Sea".
-  const [first, second] = tale.replace(/[\s\d()]+$/, '').split(' '),
+  const born = tale.replace(/[\s\d()]+$/, ''),
+    [first, second] = born.split(' '),
     at = nouns.indexOf(second);
+  if (Object.hasOwn(written, born)) return written[born][0];
   if (Object.hasOwn(scenes, first) && at >= 0) return scenes[first][at];
   const n = hash(tale);
   return pick(

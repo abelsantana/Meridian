@@ -1,5 +1,6 @@
 // The Songs page: new songs, saved songs, and backups.
-import { composeSong, preset } from '../songs.js';
+import { composeSong } from '../compose.js';
+import { preset } from '../songs.js';
 import { el, make } from './dom.js';
 import { capture, engine, library, mix } from './session.js';
 import { say } from './status.js';
