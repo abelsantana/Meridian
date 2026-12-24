@@ -143,9 +143,9 @@ select{font-size:16px;padding:2px 22px 2px 7px}
 /* The controls share the height beside the galaxies, with equal gaps. Inside a galaxy, the
    tempo and loop sit on top of the player and the rest spreads out above them. */
 main{display:grid;min-height:320px;grid-template:repeat(5,auto)/minmax(0,1fr) minmax(0,min(50%,430px));align-content:space-between;column-gap:10px;justify-items:center;align-items:center}main.over{grid-template-rows:repeat(6,auto)}
-header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/-1/2;height:100%}aside{grid-area:2/2}#hint{display:none}#rack{display:contents}#rack .track{grid-area:3/2;width:100%}.over #rack .track:nth-child(1){grid-row:2}.over #rack .track:nth-child(2){grid-row:3}.over #rack .track:nth-child(3){grid-row:4}.count{grid-area:4/2}.over .count{grid-row:5}footer{grid-area:5/2;bottom:0}.over footer{grid-row:6}
+header{grid-area:1/1}.title{grid-area:1/2;width:100%}/* Out of the flow, because Safari lets this area's old height stretch the rows beside it. */main:not(.show)>#stage{grid-area:2/1/-1/2;position:absolute;inset:0;width:auto}aside{grid-area:2/2}#hint{display:none}#rack{display:contents}#rack .track{grid-area:3/2;width:100%}.over #rack .track:nth-child(1){grid-row:2}.over #rack .track:nth-child(2){grid-row:3}.over #rack .track:nth-child(3){grid-row:4}.count{grid-area:4/2}.over .count{grid-row:5}footer{grid-area:5/2;bottom:0}.over footer{grid-row:6}
 main:not(.over,.show){row-gap:0;align-content:stretch;grid-template-rows:minmax(0,1fr) auto minmax(0,1.1fr) auto minmax(0,.9fr) auto minmax(0,1.3fr) auto 3px auto 3px auto}
-main:not(.over,.show)>header{grid-row:1/4;align-self:start;margin-top:0}main:not(.over,.show)>.title{grid-row:2}main:not(.over,.show)>#stage{grid-row:1/-1;align-self:end;height:calc(100% - 68px)}
+main:not(.over,.show)>header{grid-row:1/4;align-self:start;margin-top:0}main:not(.over,.show)>.title{grid-row:2}main:not(.over,.show)>#stage{grid-row:1/-1;top:68px}
 main:not(.over,.show)>aside{display:contents}main:not(.over,.show) .edit{grid-area:4/2}main:not(.over,.show) #voices{grid-area:6/2}main:not(.over,.show) #rack .track{grid-row:8}main:not(.over,.show)>.count{grid-row:10}main:not(.over,.show)>footer{grid-row:12}
 #rack .track{grid-template-columns:86px auto minmax(36px,1fr) 44px;gap:0 6px;justify-content:stretch}
 h1{font-size:23px}main{gap:4px 10px}
