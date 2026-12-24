@@ -113,10 +113,17 @@ export const octaves = [
 export function octaveShift(p, i, dice) {
   const pattern = octaves[p.track.octave][1],
     pick = frac(dice * 1013.7);
-  const by =
-    12 * (pattern ? pattern[mod(i, pattern.length)] : pick < 0.5 ? 0 : pick < 0.75 ? 1 : -1);
-  return p.n + by >= LOW && p.n + by <= HIGH ? by : 0;
+  return shiftInRange(
+    p,
+    pattern ? pattern[mod(i, pattern.length)] : pick < 0.5 ? 0 : pick < 0.75 ? 1 : -1,
+  );
 }
+const shiftInRange = (p, steps) =>
+  p.n + 12 * steps >= LOW && p.n + 12 * steps <= HIGH ? 12 * steps : 0;
+// Every shift a planet's pattern can give it.
+export const octaveShifts = p => [
+  ...new Set((octaves[p.track.octave][1] ?? [0, 1, -1]).map(steps => shiftInRange(p, steps))),
+];
 
 // Six notes from two octaves of a scale, in the octave nearest the wanted register.
 export function scaleNotes({ root, scale }, center, random) {

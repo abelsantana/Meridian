@@ -5,6 +5,7 @@ One early test on a real iPhone passed: music kept playing for 2 minutes with th
 | Date | iPhone and iOS | Section | Result |
 | --- | --- | --- | --- |
 | December 2026 | Not recorded | 1, step 4 | Passed |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 5 | Failed before stored notes: audio fell to 10% of real time at 320 BPM. To be repeated |
 
 If anything fails, open **Help → Playback report → Copy report** straight away and send it. The report stays on the phone unless you share it.
 

@@ -25,6 +25,11 @@ el.guide.addEventListener('click', e => {
 });
 
 // ---- Playback report ----------------------------------------------------
+function storedNotes() {
+  const { store } = engine;
+  if (!store?.ready.size) return '';
+  return ' · stored notes: ' + store.ready.size + ', ' + Math.round(store.bytes / 2 ** 20) + ' MB';
+}
 function showReport() {
   const { ctx } = engine,
     time = ms => new Date(ms).toTimeString().slice(0, 8),
@@ -51,7 +56,8 @@ function showReport() {
       clock.skipped +
       ' · slowest audio: ' +
       Math.round(engine.slowest * 100) +
-      '% of real time',
+      '% of real time' +
+      storedNotes(),
     '',
     ...engine.log.map(([ms, text]) => time(ms) + '  ' + text),
   ].join('\n');

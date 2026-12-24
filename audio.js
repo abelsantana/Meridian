@@ -1,6 +1,15 @@
 // Synthesis and playback. Every sound starts at an explicit time on the audio clock.
-import { Transport, arpeggio, frequency, octaveShift, shouldPlay } from './core.js';
-import { isDrum, lowVoices } from './songs.js';
+import {
+  Transport,
+  arpeggio,
+  frequency,
+  heardPlanets,
+  octaveShift,
+  octaveShifts,
+  shouldPlay,
+} from './core.js';
+import { isDrum, isPitched, lowVoices } from './songs.js';
+import { NoteStore } from './notestore.js';
 // Attack in seconds and partials [frequency ratio, peak gain, decay end].
 const recipes = {
   0: [
@@ -234,6 +243,73 @@ function ticker(fn) {
   return set;
 }
 
+// Starts a source and counts it among a note's.
+function begin(n, source, start, end, ...at) {
+  source.start(start, ...at);
+  source.stop(end);
+  n.sources.push(source);
+  n.end = Math.max(n.end, end);
+}
+// A pitched note, made live. Tremolo rates and depths belong to the vibraphone and Rhodes.
+const tremolos = { 6: [5.3, 0.23], 11: [3.7, 0.13] };
+// Basses that start a little sharp and settle.
+const slides = { 18: 1.042, 19: 1.13 };
+function tone(ctx, n, voice, base, at, scale) {
+  const [attack, partials] = recipes[voice];
+  let into = n.out;
+  if (tremolos[voice]) {
+    const [rate, amount] = tremolos[voice],
+      lfo = ctx.createOscillator(),
+      depth = ctx.createGain(),
+      tremolo = (into = ctx.createGain());
+    lfo.frequency.value = rate;
+    depth.gain.value = amount;
+    tremolo.gain.value = 1 - depth.gain.value;
+    lfo.connect(depth).connect(tremolo.gain);
+    tremolo.connect(n.out);
+    begin(n, lfo, at, at + 4.6);
+  }
+  for (const [ratio, level, len] of partials) {
+    const freq = base * ratio;
+    if (freq >= ctx.sampleRate * 0.47) continue;
+    const o = ctx.createOscillator(),
+      g = ctx.createGain();
+    o.frequency.value = freq;
+    if (slides[voice]) {
+      o.frequency.setValueAtTime(freq * slides[voice], at);
+      o.frequency.exponentialRampToValueAtTime(freq, at + 0.047);
+    }
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level * scale, at + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g).connect(into);
+    begin(n, o, at, at + len);
+  }
+}
+
+// ---- Stored notes ---------------------------------------------------------
+// Above this many oscillators sounding on average, notes are prepared ahead and replayed.
+const BUSY = 120;
+const lengthOf = voice => Math.max(...recipes[voice][1].map(([, , len]) => len));
+const oscillatorSeconds = voice => recipes[voice][1].reduce((sum, [, , len]) => sum + len, 0);
+// Arpeggios play softer, which also changes how a note fades, so they are kept apart.
+const ARPEGGIO = 0.56;
+const keyOf = (voice, pitch, scale) => voice + ':' + pitch + ':' + scale;
+const samplesOf = ({ voice }, rate) => Math.ceil(lengthOf(voice) * rate);
+async function renderNote(note, rate) {
+  const ctx = new OfflineAudioContext(1, samplesOf(note, rate), rate);
+  tone(
+    ctx,
+    { out: ctx.destination, sources: [], end: 0 },
+    note.voice,
+    frequency(note.pitch),
+    0,
+    note.scale,
+  );
+  return ctx.startRendering();
+}
+
 // How long the audio clock is watched before its speed is judged, in ms.
 const MEASURE = 5000;
 // The echo behind every pitched note: seconds, share fed back, and Hz.
@@ -318,6 +394,10 @@ export class Engine {
       back.connect(bus);
       this.channels.set(track, { bus, echo });
     }
+    this.store = new NoteStore(
+      note => renderNote(note, ctx.sampleRate),
+      note => samplesOf(note, ctx.sampleRate),
+    );
     this.noise = ctx.createBuffer(1, 2 * ctx.sampleRate, ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = 2 * Math.random() - 1;
@@ -369,6 +449,7 @@ export class Engine {
     this.idle = setTimeout(() => {
       if (!this.wanted) {
         this.notes = [];
+        this.store?.want(new Map());
         this.ctx?.suspend?.().catch(() => {});
         this.player?.pause();
       }
@@ -381,6 +462,7 @@ export class Engine {
     this.player?.pause();
     this.player = null;
     this.notes = [];
+    this.store?.want(new Map());
     old?.close?.().catch(() => {});
     this.note('audio rebuilt');
   }
@@ -397,6 +479,7 @@ export class Engine {
       this.live = true;
       this.broken = false;
       this.note('playing');
+      this.prepare();
       this.pace();
     } else if (!run) this.halt();
     this.onstate(this.status);
@@ -489,6 +572,7 @@ export class Engine {
       this.clock.resync(t);
     } else this.settle();
     const result = change();
+    this.prepare();
     if (this.live) this.tick();
     return result;
   }
@@ -506,6 +590,7 @@ export class Engine {
     this.clock.reset();
     this.clock.t0 = live ? this.ctx.currentTime + LEAD : 0;
     this.live = live;
+    this.prepare();
     if (live) this.tick();
   }
   cancel(t, which, fade = 0.006) {
@@ -553,49 +638,45 @@ export class Engine {
       if (drum) this.drum(n, p, start);
       else {
         if (!lowVoices.includes(p.voice)) out.connect(echo);
-        this.tone(n, p.voice, frequency(p.n + shift + step), start, steps.length > 1 ? 0.56 : 1);
+        this.pitched(n, p.voice, p.n + shift + step, start, steps.length > 1 ? ARPEGGIO : 1);
       }
       this.notes.push(n);
     });
   }
-  play(n, source, start, end, ...at) {
-    source.start(start, ...at);
-    source.stop(end);
-    n.sources.push(source);
-    n.end = Math.max(n.end, end);
-  }
-  tone(n, voice, base, at, scale) {
+  pitched(n, voice, pitch, start, scale) {
     const { ctx } = this,
-      [attack, partials] = recipes[voice];
-    let into = n.out;
-    if (voice === 6 || voice === 11) {
-      const lfo = ctx.createOscillator(),
-        depth = ctx.createGain(),
-        tremolo = (into = ctx.createGain());
-      lfo.frequency.value = voice === 6 ? 5.3 : 3.7;
-      depth.gain.value = voice === 6 ? 0.23 : 0.13;
-      tremolo.gain.value = 1 - depth.gain.value;
-      lfo.connect(depth).connect(tremolo.gain);
-      tremolo.connect(n.out);
-      this.play(n, lfo, at, at + 4.6);
-    }
-    for (const [ratio, level, len] of partials) {
-      const freq = base * ratio;
-      if (freq >= ctx.sampleRate * 0.47) continue;
-      const o = ctx.createOscillator(),
-        g = ctx.createGain();
-      o.frequency.value = freq;
-      if (voice === 18 || voice === 19) {
-        o.frequency.setValueAtTime(freq * (voice === 18 ? 1.042 : 1.13), at);
-        o.frequency.exponentialRampToValueAtTime(freq, at + 0.047);
-      }
-      g.gain.value = 0;
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(level * scale, at + attack);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-      o.connect(g).connect(into);
-      this.play(n, o, at, at + len);
-    }
+      stored = this.store.get(keyOf(voice, pitch, scale));
+    if (!stored) return tone(ctx, n, voice, frequency(pitch), start, scale);
+    const source = ctx.createBufferSource();
+    source.buffer = stored;
+    source.connect(n.out);
+    // On a whole sample, so that it is copied exactly.
+    const at = Math.round(start * ctx.sampleRate) / ctx.sampleRate;
+    begin(n, source, at, at + stored.duration);
+  }
+  // Decides from the arrangement itself whether it is too busy to make every note live, and
+  // if so has its notes prepared, busiest planets first.
+  prepare() {
+    if (!this.live || this.fixed) return;
+    const planets = this.tracks
+      .flatMap(heardPlanets)
+      .filter(isPitched)
+      .map(p => {
+        const steps = arpeggio(p.n, p.track),
+          perSecond = (this.clock.rate(p.track) / 60 / p.period) * (p.chance / 100) * steps.length;
+        return { p, steps, load: perSecond * oscillatorSeconds(p.voice) };
+      })
+      .sort((a, b) => b.load - a.load);
+    const notes = new Map();
+    if (planets.reduce((sum, { load }) => sum + load, 0) > BUSY)
+      for (const { p, steps } of planets)
+        for (const shift of octaveShifts(p))
+          for (const step of steps) {
+            const pitch = p.n + shift + step,
+              scale = steps.length > 1 ? ARPEGGIO : 1;
+            notes.set(keyOf(p.voice, pitch, scale), { voice: p.voice, pitch, scale });
+          }
+    this.store.want(notes);
   }
   drum(n, p, t) {
     const { ctx } = this,
@@ -608,7 +689,7 @@ export class Engine {
       g.gain.exponentialRampToValueAtTime(peak, start + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, start + len);
       (source.filter ?? source).connect(g).connect(n.out);
-      this.play(n, source, start, start + len, ...at);
+      begin(n, source, start, start + len, ...at);
     };
     const noise = (kind, hz, q) => {
       const s = ctx.createBufferSource(),

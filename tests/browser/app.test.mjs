@@ -1987,3 +1987,77 @@ test('a swipe counts even while the picture is sliding away', async t => {
   await p.waitForFunction(() => showName.textContent === 'Andromeda');
   assert.deepEqual(p.problems, []);
 });
+test('a busy arrangement replays stored notes, and a light one never does', async t => {
+  const p = await open(t),
+    look = () =>
+      p.evaluate(() => {
+        const { notes, store, status, clock } = meridian.engine;
+        return {
+          stored: store.ready.size,
+          mb: store.bytes / 2 ** 20,
+          sources: notes.reduce((sum, n) => sum + n.sources.length, 0),
+          notes: notes.length,
+          status,
+          skipped: clock.skipped,
+        };
+      });
+  await p.click('#play');
+  await wait(p, 1500);
+  assert.equal((await look()).stored, 0);
+  await p.evaluate(() => {
+    const { engine, tracks } = meridian;
+    engine.edit(() => {
+      for (const track of tracks) {
+        Object.assign(track, { arp: '1', octave: 4, num: 320, den: engine.clock.bpm });
+        for (const q of track.planets) q.voice = 25;
+      }
+    });
+  });
+  await p.waitForFunction(
+    () => meridian.engine.store.ready.size > 20 && !meridian.engine.store.busy,
+  );
+  await wait(p, 5000);
+  const busy = await look();
+  t.diagnostic(JSON.stringify(busy));
+  assert.equal(busy.status, 'playing');
+  assert.ok(busy.mb <= 64 && busy.sources < busy.notes * 1.5, JSON.stringify(busy));
+  await p.evaluate(() => meridian.load(meridian.book.preset(0), 0));
+  await wait(p, 200);
+  assert.equal((await look()).stored, 0, 'let go for a light song');
+  assert.deepEqual(p.problems, []);
+});
+test('a stored note is the same as a live one, for every pitched instrument', async t => {
+  const p = await open(t);
+  const off = await p.evaluate(async () => {
+    const { book } = meridian,
+      { Engine } = await import('/audio.js'),
+      rate = 48000,
+      worst = {};
+    const render = async (voice, scale, stored) => {
+      const ctx = new OfflineAudioContext(1, 5 * rate, rate),
+        engine = new Engine([], { ctx }),
+        note = { voice, pitch: 60, scale };
+      engine.open();
+      if (stored) {
+        engine.store.want(new Map([[voice + ':60:' + scale, note]]));
+        while (engine.store.busy) await new Promise(resolve => setTimeout(resolve, 5));
+        if (!engine.store.ready.size) throw Error('not stored');
+      }
+      engine.pitched({ out: ctx.destination, sources: [], end: 0 }, voice, 60, 0, scale);
+      return (await ctx.startRendering()).getChannelData(0);
+    };
+    for (let voice = 0; voice < book.instruments.length; voice++) {
+      if (book.isDrum(voice)) continue;
+      for (const scale of [1, 0.56]) {
+        const live = await render(voice, scale, false),
+          stored = await render(voice, scale, true);
+        let most = 0;
+        for (let i = 0; i < live.length; i++) most = Math.max(most, Math.abs(live[i] - stored[i]));
+        worst[book.instruments[voice] + ' ' + scale] = most;
+      }
+    }
+    return worst;
+  });
+  assert.equal(Object.keys(off).length, 36);
+  for (const name in off) assert.ok(off[name] < 1e-4, name + ' ' + off[name]);
+});

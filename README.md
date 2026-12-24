@@ -65,6 +65,7 @@ No build step and no runtime dependencies.
 | `songs.js` | Presets, generation, the song format, checks and the saved library |
 | `words.js` | Descriptions of songs and galaxies |
 | `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
+| `notestore.js` | Notes rendered ahead for busy arrangements, within a memory limit |
 | `art.js`, `sky.js` | The painted galaxies and planets, and the moving galaxy, stars and comets |
 | `app.js` | Starts everything in `ui/` |
 | `index.html`, `style.css` | The page and its styles |
