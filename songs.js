@@ -83,6 +83,15 @@ export function readSong(s){
 const attempt=raw=>{try{return {raw,...readSong(raw)}}catch(e){return {raw,why:e.message}}};
 // Two entries are the same song whether or not it is on the main page.
 const same=(a,b)=>{const bare=s=>JSON.stringify(s,(k,v)=>k==='main'?undefined:v);return bare(a)===bare(b)};
+// The music alone, so a renamed song is still recognized.
+const music=raw=>{const {title,tale,...rest}=readSong(raw).song;return JSON.stringify(rest)};
+function readBackup(text){
+ let data;try{data=JSON.parse(text)}catch{throw Error('This file is not a Meridian backup.')}
+ if(data?.format>1)throw Error('This backup was made with a newer Meridian.');
+ const songs=Array.isArray(data)?data:data?.app==='Meridian'?data.songs:null;
+ if(!Array.isArray(songs))throw Error('This file is not a Meridian backup.');
+ return {songs,current:data.current,unsaved:data.unsaved}
+}
 
 // Named songs. Entries that cannot be read stay in storage and in backups untouched.
 export class Library{
@@ -122,18 +131,32 @@ export class Library{
   const list=this.raw(),i=list.findIndex(s=>same(s,raw));
   if(i<0)return false;list.splice(i,1);this.write(list);return true
  }
- backup(current){return JSON.stringify({app:'Meridian',format:1,saved:new Date().toISOString(),current,songs:this.raw()},null,1)}
+ // `unsaved` says the open mix has changes that are in no saved song.
+ backup(current,unsaved){return JSON.stringify({app:'Meridian',format:1,saved:new Date().toISOString(),current,unsaved,songs:this.raw()},null,1)}
+ // Adds the songs that are not here yet. Each saved song accounts for one in the backup, under
+ // any name, so restoring twice adds nothing while a deliberate copy still comes back.
  restore(text){
-  let data;try{data=JSON.parse(text)}catch{throw Error('This file is not a Meridian backup.')}
-  if(data?.format>1)throw Error('This backup was made with a newer Meridian.');
-  const songs=Array.isArray(data)?data:data?.app==='Meridian'?data.songs:null;
-  if(!Array.isArray(songs))throw Error('This file is not a Meridian backup.');
-  const list=this.raw(),fresh=[],count={added:0,already:0,unreadable:0};
-  for(const raw of songs){
-   if(list.some(s=>same(s,raw)))count.already++;
+  const {songs}=readBackup(text),list=this.raw(),fresh=[],count={added:0,already:0,unreadable:0};
+  const free=new Set(list),wanted=[];
+  const claim=test=>{for(const s of free)if(test(s)){free.delete(s);return true}return false};
+  songs.forEach((raw,i)=>{
+   if(claim(s=>same(s,raw))||songs.slice(0,i).some(s=>same(s,raw)))count.already++;
    else if(attempt(raw).why)count.unreadable++;
+   else wanted.push(raw)
+  });
+  const left=[...free].filter(s=>!attempt(s).why).map(music);
+  for(const raw of wanted){
+   const at=left.indexOf(music(raw));
+   if(at>=0){left.splice(at,1);count.already++}
    else{fresh.push({...raw,title:this.title(raw.title,[...list,...fresh])});count.added++}
   }
   if(fresh.length)this.write([...fresh,...list]);return count
+ }
+ // The mix that was open when the backup was made, if it would otherwise be lost.
+ openMix(text){
+  const {current,unsaved}=readBackup(text),{song}=attempt(current);
+  if(unsaved===false||!song)return null;
+  const own=music(current);
+  return this.list().some(s=>s.song&&music(s.raw)===own)?null:song
  }
 }

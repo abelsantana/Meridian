@@ -34,21 +34,25 @@ function ceiling(ctx){
  input.gain.value=.25;shape.curve=curve;input.connect(shape);return [input,shape]
 }
 // A worker's timer keeps its pace when the page is in the background.
+// If the worker fails, a plain timer takes over at the same pace.
 function ticker(fn){
- let timer,worker;
+ let timer,worker,pace=0;
+ const set=ms=>{pace=ms;clearInterval(timer);if(worker)worker.postMessage(ms);else if(ms)timer=setInterval(fn,ms)};
  try{
   const url=URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(0),e.data)}']));
-  worker=new Worker(url);URL.revokeObjectURL(url);worker.onmessage=fn;worker.onerror=()=>{worker=null}
+  worker=new Worker(url);URL.revokeObjectURL(url);worker.onmessage=fn;worker.onerror=()=>{worker?.terminate();worker=null;set(pace)}
  }catch{}
- return ms=>{clearInterval(timer);if(worker)worker.postMessage(ms);else if(ms)timer=setInterval(fn,ms)}
+ return set
 }
 
+// How long the audio clock is watched before its speed is judged, in ms.
+const MEASURE=5000;
 // Seconds the orbits take to come to rest after a pause.
 export const COAST=3;
 export class Engine{
  // `ctx` may be an offline context for rendering. `random` makes performances repeatable.
  constructor(tracks,{onstate=()=>{},random=Math.random,ctx=null,volume=.6}={}){
-  Object.assign(this,{tracks,onstate,random,volume,ctx:null,fixed:ctx,clock:new Transport(tracks),wanted:false,live:false,broken:false,coast:null,notes:[],hits:[],log:[],element:false})
+  Object.assign(this,{tracks,onstate,random,volume,ctx:null,fixed:ctx,clock:new Transport(tracks),wanted:false,live:false,broken:false,coast:null,notes:[],hits:[],log:[],element:false,slowest:1,slow:false})
  }
  note(text){this.log.push([Date.now(),text]);if(this.log.length>300)this.log.shift()}
  get status(){return !this.wanted?'paused':this.live?'playing':'waiting'}
@@ -113,7 +117,7 @@ export class Engine{
   const run=this.wanted&&this.ctx?.state==='running';
   if(run&&!this.live){
    this.settle();this.coast=null;
-   this.clock.t0=this.ctx.currentTime+LEAD;this.clock.last=-1;this.seen=null;this.live=true;this.broken=false;
+   this.clock.t0=this.ctx.currentTime+LEAD;this.clock.last=-1;this.seen=null;this.span=null;this.live=true;this.broken=false;
    this.note('playing');this.pace()
   }else if(!run)this.halt();
   this.onstate(this.status)
@@ -127,9 +131,20 @@ export class Engine{
   if(!this.live)return;
   this.ticker(document.hidden?TICK_HIDDEN:TICK);this.tick()
  }
+ // Compares the audio clock with real time every few seconds. A device that cannot make sound
+ // fast enough falls behind while everything else looks normal.
+ measure(t,wall){
+  const from=this.span??={t,wall,last:wall},gap=wall-from.last;from.last=wall;
+  if(gap>MEASURE/2){this.span=null;return}
+  if(wall-from.wall<MEASURE)return;
+  const speed=(t-from.t)/(wall-from.wall)*1000,slow=speed<.9;this.span=null;
+  this.slowest=Math.min(this.slowest,speed);
+  if(slow!==this.slow)this.note(slow?'audio fell behind, at '+Math.round(speed*100)+'% of real time':'audio caught up');
+  this.slow=slow
+ }
  tick(){
   if(!this.live)return;
-  const t=this.ctx.currentTime,wall=performance.now(),seen=this.seen;
+  const t=this.ctx.currentTime,wall=performance.now(),seen=this.seen;this.measure(t,wall);
   if(!seen||t!==seen.t){
    if(seen&&wall-seen.wall>5000)this.note('woke after '+((wall-seen.wall)/1000).toFixed(1)+' s, audio moved '+(t-seen.t).toFixed(1)+' s');
    this.seen={t,wall}

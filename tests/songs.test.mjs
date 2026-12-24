@@ -64,3 +64,26 @@ test('main page stars keep their order, survive backup and never duplicate songs
  lib.feature(raw('C'),true);lib.feature(raw('A'),true);assert.deepEqual(order(lib),['C','A']);lib.feature(raw('C'),false);lib.feature(raw('C'),true);assert.deepEqual(order(lib),['A','C']);
  assert.deepEqual(lib.restore(before),{added:0,already:3,unreadable:0});const other=new Library(new Store());other.restore(lib.backup());assert.deepEqual(order(other),['A','C'])
 });
+test('restoring again, or after a rename, never duplicates a song',()=>{
+ const from=new Library(new Store());from.save(preset(0),'X');const file=from.backup();
+ const to=new Library(new Store());to.save(preset(1),'X');
+ assert.deepEqual(to.restore(file),{added:1,already:0,unreadable:0});
+ for(let i=0;i<3;i++)assert.deepEqual(to.restore(file),{added:0,already:1,unreadable:0});
+ assert.deepEqual(to.raw().map(s=>s.title),['X (2)','X']);
+ from.rename(from.raw()[0],'New name');assert.deepEqual(from.restore(file),{added:0,already:1,unreadable:0});
+ const twice=JSON.parse(file);twice.songs.push(twice.songs[0]);const empty=new Library(new Store());
+ assert.deepEqual(empty.restore(JSON.stringify(twice)),{added:1,already:1,unreadable:0})
+});
+test('deliberate copies and different arrangements all come back',()=>{
+ const from=new Library(new Store());from.save(preset(0),'Song');from.save(preset(0),'Copy');const other=copy(preset(0));other.parts[0].notes[0].n++;from.save(other,'Song');
+ const to=new Library(new Store());assert.equal(to.restore(from.backup()).added,3);assert.deepEqual(to.raw(),from.raw());
+ to.remove(to.raw().find(s=>s.title==='Copy'));assert.equal(to.restore(from.backup()).added,1);assert.equal(to.raw().length,3)
+});
+test('an unsaved mix in a backup can be recovered, once',()=>{
+ const mix=copy(preset(2));mix.parts[0].notes[0].n++;const from=new Library(new Store()),to=new Library(new Store());
+ const file=from.backup(mix,true);assert.deepEqual(to.restore(file),{added:0,already:0,unreadable:0});
+ const found=to.openMix(file);assert.equal(found.parts[0].notes[0].n,mix.parts[0].notes[0].n);
+ to.save(found,'Recovered');assert.equal(to.openMix(file),null);
+ assert.equal(to.openMix(from.backup(mix,false)),null,'nothing unsaved');assert.equal(to.openMix(from.backup({title:'bad'},true)),null);
+ const older=JSON.parse(from.backup(preset(1)));delete older.unsaved;assert.ok(to.openMix(JSON.stringify(older)),'older backups do not say, so ask')
+});

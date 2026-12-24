@@ -1,6 +1,10 @@
 # iPhone checklist
 
-Nothing here has been confirmed on a real iPhone yet. Automated tests cover Chromium only. Please note the iPhone model and iOS version.
+One early test on a real iPhone passed: music kept playing for 2 minutes with the screen locked. The model and iOS version were not recorded. Everything else here still needs to be confirmed, because automated tests cannot stand in for a real phone. Please note the iPhone model and iOS version.
+
+| Date | iPhone and iOS | Section | Result |
+| --- | --- | --- | --- |
+| December 2026 | Not recorded | 1, step 4 | Passed |
 
 If anything fails, open **Help → Playback report → Copy report** straight away and send it. The report stays on the phone unless you share it.
 
@@ -36,4 +40,4 @@ If anything fails, open **Help → Playback report → Copy report** straight aw
 
 ## 5. Heavy arrangement (5 minutes)
 
-Set every galaxy to **Acoustic piano** with an arpeggio, then hold **+** on each galaxy toward 320 BPM. Note the tempo where the sound starts to crackle, if it does. This decides whether Meridian needs a voice limit.
+Set every galaxy to **Acoustic piano** with an arpeggio, then hold **+** on each galaxy toward 320 BPM. Note the tempo where the sound starts to crackle, if it does. Then copy the report. It says whether the audio fell behind real time, and by how much.

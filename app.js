@@ -105,7 +105,14 @@ titleBar.onpointercancel=()=>{swipe=null};
 
 let saving;
 function remember(){clearTimeout(saving);saving=setTimeout(rememberNow,800)}
-function rememberNow(){clearTimeout(saving);memory.set(WORKING,JSON.stringify({v:1,song:capture(),start,previous,edited,volume:+el.volume.value}))}
+let warned=false;
+function rememberNow(){
+ clearTimeout(saving);
+ const kept=memory.set(WORKING,JSON.stringify({v:1,song:capture(),start,previous,edited,volume:+el.volume.value}));
+ if(kept)warned=false;
+ // Say so once, and only when there are changes to lose and someone is there to read it.
+ else if(edited&&!warned&&!document.hidden){warned=true;say('Your changes can’t be kept in this browser. Open Songs to back up this mix.')}
+}
 function recall(){
  const safeStart=s=>Number.isInteger(s)&&s>=0&&s<book.PRESETS?s:{song:book.readSong(s.song).song,near:typeof s.near==='string'?s.near:'p0'};
  try{
@@ -530,7 +537,7 @@ el.saveSong.onclick=()=>attempt(()=>{
  edited=false;describe();remember();listSongs();notice('Saved '+title+'.')
 });
 el.backup.onclick=()=>attempt(()=>{
- let text;try{text=library.backup(capture())}catch{text=JSON.stringify({app:'Meridian',format:1,songs:[capture()]})}
+ let text;try{text=library.backup(capture(),edited)}catch{text=JSON.stringify({app:'Meridian',format:1,songs:[capture()]})}
  const file=new File([text],'meridian-songs.json',{type:'application/json'}),phone=matchMedia('(pointer:coarse)').matches;
  if(phone&&navigator.canShare?.({files:[file]}))return void navigator.share({files:[file]}).catch(()=>{});
  const a=make('a',{href:URL.createObjectURL(file),download:file.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
@@ -540,7 +547,11 @@ el.restore.onclick=()=>el.backupFile.click();
 el.backupFile.onchange=async()=>{
  const file=el.backupFile.files[0];el.backupFile.value='';if(!file)return;
  const text=await file.text();
- attempt(()=>{const c=library.restore(text);listSongs();notice('Added '+c.added+' song'+(c.added===1?'':'s')+'.'+(c.already?' '+c.already+' already here.':'')+(c.unreadable?' '+c.unreadable+' could not be read.':''),!!c.unreadable)})
+ attempt(()=>{
+  const c=library.restore(text),open=library.openMix(text);
+  if(open&&confirm('This backup also holds the unsaved mix “'+open.title+'”. Add it to your songs?')){library.save(open,open.title);c.added++}
+  listSongs();notice('Added '+c.added+' song'+(c.added===1?'':'s')+'.'+(c.already?' '+c.already+' already here.':'')+(c.unreadable?' '+c.unreadable+' could not be read.':''),!!c.unreadable)
+ })
 };
 
 // ---- Drawing ------------------------------------------------------------
@@ -667,7 +678,9 @@ const barAt=(tr,t)=>core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4)/4;
 function mark(p,t,shift,wall){
  const tr=p.tr,beat=tr.beat+(t-clock.t0)*clock.rate(tr)/60;
  tr.marks.push({at:core.wrap(beat,4)/4,beat,color:p.color});if(tr.marks.length>60)tr.marks.shift();
- if(!isDrum(p.voice))for(const [i,s] of arpeggio(p.n,tr).entries())tr.rung.push({n:core.wrap(p.n+shift+s,12),color:p.color,wall:wall+i*15000/clock.rate(tr)})
+ // Only a galaxy whose note names are on screen lights them. Others would collect notes unseen.
+ const named=view.places.some(q=>q.tr===tr&&q.tuned);
+ if(named&&!isDrum(p.voice))for(const [i,s] of arpeggio(p.n,tr).entries())tr.rung.push({n:core.wrap(p.n+shift+s,12),color:p.color,wall:wall+i*15000/clock.rate(tr)})
 }
 function drawDial({tr,x,y,R,tuned},t,wall){
  const rim=R*1.045,thin=Math.max(1.3,R*.011),now=tr.beat+(t-clock.t0)*clock.rate(tr)/60,head=barAt(tr,t)*tau-tau/4;
@@ -709,14 +722,14 @@ function draw(){
   }
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const place of view.places){const {tr,x,y,R}=place;lit=drawDial(place,t,wall)||lit;for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit}
-  if(wide||view.places.length>1)for(const tr of tracks)tr.rung.length=0;
+  for(const tr of tracks)if(!view.places.some(q=>q.tr===tr&&q.tuned))tr.rung.length=0;
   if(starry()||spiral())drifting.frame(clock.total+(t-clock.t0)*clock.bpm/60,since);
   countdown(t);
   if(engine.live||lit||engine.slowing)draw();else drew=0
  })
 }
 // ---- Moving sky ---------------------------------------------------------
-const SKY='meridian.v3.sky',KICK=instruments.indexOf('Kick'),drifting=makeSky(el.far,el.near,tracks.flatMap(tr=>tr.ps));
+const SKY='meridian.v3.sky',KICK=instruments.indexOf('Kick'),drifting=makeSky(el.far,el.near,tracks.flatMap(tr=>tr.ps),()=>still.matches);
 // What shows behind the galaxies while composing. The visualizer always has both.
 const spiral=()=>showing||el.bgGalaxy.checked,starry=()=>showing||el.bgStars.checked;
 function dressSky(){el.galaxy.hidden=!spiral();el.far.hidden=el.near.hidden=!starry();relayout()}
@@ -805,7 +818,7 @@ el.reportBox.ontoggle=()=>{
  el.report.textContent=['Meridian V3.1 · '+(installed?'installed app':'browser tab')+' · '+innerWidth+'×'+innerHeight+' of '+screen.width+'×'+screen.height,navigator.userAgent,
   'Audio: '+(x?x.state+', '+x.sampleRate+' Hz':'not started')+' · player state: '+engine.status,
   'Audio session: '+(navigator.audioSession?.type??'not supported')+' · media controls: '+('mediaSession' in navigator?'supported':'not supported'),
-  'Offline copy: '+(navigator.serviceWorker?.controller?'ready':'not active')+' · hits skipped: '+clock.skipped,'',...engine.log.map(([t,text])=>time(t)+'  '+text)].join('\n')
+  'Offline copy: '+(navigator.serviceWorker?.controller?'ready':'not active')+' · hits skipped: '+clock.skipped+' · slowest audio: '+Math.round(engine.slowest*100)+'% of real time','',...engine.log.map(([t,text])=>time(t)+'  '+text)].join('\n')
 };
 el.route.onchange=()=>{
  const on=engine.element=el.route.checked,playing=engine.wanted;memory.set(ROUTE,on?'element':'direct');

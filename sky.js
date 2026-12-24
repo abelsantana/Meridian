@@ -12,9 +12,10 @@ function halo(g,x,y,a,b,...cs){
 }
 const style=(e,k,v)=>{const was=e.was??={};if(was[k]!==v)e.style[k]=was[k]=v};
 
-export function makeSky(far,near,planets){
+// `calm()` is true when the device asks for less motion: the galaxy holds still and no comets fly.
+export function makeSky(far,near,planets,calm=()=>false){
  const size={W:1,H:1,top:0,bottom:1};
- let last=null,clock=0,glow=0,art=null,comet=null,due=rnd(16,40);
+ let last=null,clock=0,turned=0,glow=0,art=null,comet=null,due=rnd(16,40);
  const put=(layer,part)=>{const e=document.createElement('i');e.append(part);layer.append(e);return e};
  const stars=planets.map(p=>({p,lit:0,x:0,y:0,e:put(far,paint(34,34,g=>{
   halo(g,0,0,9,9,[0,'#fff'],[.18,p.color+'cc'],[1,p.color+'00']);for(const [a,b] of [[15,.8],[.8,15]])halo(g,0,0,a,b,[0,'#fff'],[1,p.color+'00'])
@@ -34,8 +35,8 @@ export function makeSky(far,near,planets){
   }
   if(!art)return;
   // One turn every 64 beats, leaning into each beat a little.
-  const n=Math.floor(clock),f=clock-n,turn=n+.7*f+.3*(1-(1-f)**3);
-  art.style.transform='rotate('+(turn*360/TURN%360).toFixed(3)+'deg) scale('+(1+.012*glow).toFixed(4)+')';art.style.opacity=(.88+.12*glow).toFixed(3)
+  const n=Math.floor(clock),f=clock-n,still=calm();if(!still)turned=n+.7*f+.3*(1-(1-f)**3);
+  art.style.transform='rotate('+(turned*360/TURN%360).toFixed(3)+'deg) scale('+(still?1:1+.012*glow).toFixed(4)+')';art.style.opacity=(.88+.12*glow).toFixed(3)
  }
  return {
   stars,get clock(){return clock},get comet(){return comet},
@@ -57,7 +58,7 @@ export function makeSky(far,near,planets){
    if(Math.floor(clock)>on){
     glow=Math.max(glow,.4);
     // A comet leaves on a beat, once in 48 to 112 beats.
-    if(clock>=due){const dir=Math.random()<.5?-1:1;due=clock+rnd(48,112);comet={at:Math.floor(clock),dir,x:dir>0?rnd(-150,size.W*.2):rnd(size.W*.8,size.W),y:rnd(size.top,size.top+(size.bottom-size.top)*.5),fall:rnd(.16,.5)}}
+    if(clock>=due&&!calm()){const dir=Math.random()<.5?-1:1;due=clock+rnd(48,112);comet={at:Math.floor(clock),dir,x:dir>0?rnd(-150,size.W*.2):rnd(size.W*.8,size.W),y:rnd(size.top,size.top+(size.bottom-size.top)*.5),fall:rnd(.16,.5)}}
    }
    place()
   }
