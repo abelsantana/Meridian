@@ -1,6 +1,6 @@
 # ![Meridian · Play the sky](docs/meridian.svg)
 
-<p align="center"><strong>Simple enough to relax with. Deep enough to compose with. Never quite the same twice.</strong></p>
+<p align="center"><strong>Simple enough to relax with. Deep enough to compose with. Generative by nature. Looping by design.</strong></p>
 
 <p align="center"><a href="https://abelsantana.github.io/Meridian/">Play now</a> · <a href="GUIDE.md">How to play</a> · <a href="#on-iphone">On iPhone</a> · <a href="HISTORY.md">Project history</a></p>
 
@@ -42,7 +42,7 @@ Try **Harmonies** to change the scale or build an arpeggio. Leave **Beat Lock** 
 > *Mathematics provides structure.*  
 > *Musical theory guides the harmony.*
 
-The countdown tracks when all 18 planets return to their starting positions. Even then, the notes you hear may be different. Each planet gets a fresh chance to play on every pass.
+Meridian is generative, and it loops. The countdown tracks when all 18 planets return to their starting positions and the pattern begins again. With every **Hit chance** at 100%, you hear the same loop each time. Lower one and that planet comes and goes, so each trip around can sound a little different.
 
 **New sky** chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 27 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
 
@@ -83,9 +83,9 @@ npm run stamp         # after changing any app file, before committing
 
 ## How it began
 
-The Director gave ChatGPT an open invitation to build anything it wanted. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
+It started with an open invitation to ChatGPT: build anything you want. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
 
-The Director shaped Meridian through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
+Meridian’s creator shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
 
 *Born from curiosity. Built through collaboration. Brought to life by you.*
 
