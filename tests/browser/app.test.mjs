@@ -230,7 +230,7 @@ test('the galaxy turns with the tempo, stars follow notes, and the sky can be tu
  await p.evaluate(()=>{const s=meridian.sky,hit=s.hit;window.hits=[];s.hit=(q,kick)=>{hit(q,kick);hits.push([s.stars.find(x=>x.p===q).lit,kick])}});
  await p.click('#play');await wait(p,3500);const [deg,beats]=await turn(),hits=await p.evaluate(()=>window.hits);
  assert.ok(hits.length>3&&hits.every(h=>h[0]===1)&&hits.some(h=>h[1]));assert.ok(beats>2&&beats<6,'beats '+beats);assert.ok(Math.abs(deg-beats*360/64)<1,deg+'° after '+beats+' beats');
- await p.click('#play');await wait(p,900);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
+ await p.click('#play');await wait(p,3500);const paused=await at();await wait(p,400);assert.equal(await at(),paused);
  // Each background can be hidden while composing. The visualizer shows both regardless.
  const seen=()=>p.evaluate(()=>[!!galaxy.offsetWidth,!!far.offsetWidth]),specks=()=>p.evaluate(()=>{const {data}=backdrop.getContext('2d').getImageData(0,0,backdrop.width,60);let n=0;for(let i=0;i<data.length;i+=4)if(data[i+3]>60&&data[i]>120)n++;return n});
  assert.deepEqual(await seen(),[true,true]);assert.ok(await specks()>5);
@@ -313,6 +313,19 @@ test('the golden line runs through the wordmark at every size',async t=>{
    const x=Math.round(i.width*.07),{data}=g.getImageData(x,0,1,i.height);let best=0;for(let k=0;k<data.length;k+=4)best=Math.max(best,data[k]);return {best,line:document.querySelector('#wordmark rect').getBBox().height}},shot);
   assert.ok(r.best>90&&r.line>2,w+'×'+h+' '+JSON.stringify(r));await p.context().close()
  }
+});
+test('a pause is silent at once, and the orbits glide to rest over three seconds',async t=>{
+ const p=await open(t);await spy(p);const look=()=>p.evaluate(()=>{const e=meridian.engine,t=e.now(),q=meridian.tracks[2].ps[0];return {t,wall:performance.now(),pos:e.clock.at(q,t),status:e.status,pending:e.notes.filter(n=>n.start>e.ctx.currentTime+.02).length,skipped:e.clock.skipped,rung:rung.length}});
+ await p.click('#play');await wait(p,1500);await p.click('#play');const a=await look();assert.equal(a.status,'paused');assert.equal(a.pending,0);
+ const steps=[a];for(let i=0;i<7;i++){await wait(p,450);steps.push(await look())}
+ const speed=steps.slice(1).map((s,i)=>(s.t-steps[i].t)/((s.wall-steps[i].wall)/1000));
+ assert.ok(speed[0]>.4&&speed[0]<1,'starts gently '+speed);speed.slice(1).forEach((v,i)=>assert.ok(v<=speed[i]+.02,'keeps slowing '+speed));assert.ok(speed.at(-1)<.01,'comes to rest '+speed);
+ const rest=steps.at(-1);assert.ok(rest.pos>a.pos);assert.equal(rest.rung,a.rung,'no new notes while slowing');await wait(p,400);assert.equal((await look()).pos,rest.pos);
+ await p.evaluate(()=>{window.at=null;const e=meridian.engine,s=e.sync;e.sync=function(){const was=this.live;s.call(this);if(!was&&this.live)window.at=this.clock.at(meridian.tracks[2].ps[0],this.clock.t0)}});
+ await p.click('#play');await wait(p,500);assert.ok(Math.abs(await p.evaluate(()=>window.at)-rest.pos)<1e-6,'plays on from where it came to rest');assert.equal((await look()).skipped,a.skipped);
+ // Playing again, editing or changing songs part way through is fine too.
+ await p.click('#play');await wait(p,500);const mid=(await look()).pos;await p.evaluate(()=>meridian.focusTrack(2));await p.click('#voices button');await wait(p,100);assert.ok((await look()).pos>=mid);
+ await p.click('#play');await wait(p,400);assert.equal((await look()).status,'playing');await p.click('#play');await wait(p,200);await p.evaluate(()=>meridian.change(meridian.book.preset(1),1));const fresh=(await look()).pos;await wait(p,500);assert.equal((await look()).pos,fresh);assert.deepEqual(p.problems,[])
 });
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});

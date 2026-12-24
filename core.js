@@ -143,6 +143,11 @@ export class Transport{
   }
   this.t0=Math.max(t,this.t0)
  }
+ // Moves everything on to t in silence. Crossings on the way are over, not missed.
+ settle(t){
+  this.resync(t);
+  for(const p of this.planets){p.done=Math.max(p.done,Math.floor(p.pos+1e-9));p.next=p.done+1;p.dice={}}
+ }
  // Every crossing up to `until`, once each. Crossings already missed are skipped.
  crossings(now,until,random=Math.random){
   const found=[];

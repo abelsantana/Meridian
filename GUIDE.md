@@ -38,7 +38,7 @@ Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview.
 
 Tap **Visualizer** on the main page to fill the screen with the galaxies. Tap a galaxy to fly into it, then swipe to move through the galaxies like a carousel. One more swipe brings back all three. Tap empty sky, or anywhere while one galaxy is open, for play and pause, previous and next song, volume, and exit. The song and galaxy names sit in a corner. While music plays, everything fades away after a few seconds. Turn on **Keep names** to leave the names showing.
 
-- **Play** or **Pause** controls the music.
+- **Play** or **Pause** controls the music. After a pause, the planets and sky glide to a stop over three seconds.
 - The four dots show which view you are on. Tap one to go there.
 - **Exit Visualizer** returns to the controls. Escape works too.
 

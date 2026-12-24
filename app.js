@@ -672,10 +672,11 @@ function mark(p,t,shift,wall){
 function drawDial({tr,x,y,R,tuned},t,wall){
  const rim=R*1.045,thin=Math.max(1.3,R*.011),now=tr.beat+(t-clock.t0)*clock.rate(tr)/60,head=barAt(tr,t)*tau-tau/4;
  const arc=(from,to)=>{c.beginPath();c.arc(x,y,rim,from,to);c.stroke()};
- if(engine.live){
+ const run=engine.live?1:engine.slowing;
+ if(run){
   // A soft trail with no hard edge at either end.
   c.strokeStyle=tr.ink;c.lineWidth=thin;
-  for(let i=0;i<28;i++){c.globalAlpha=.34*Math.min(1,(i+1)/4)*(1-i/28)**1.6;arc(head-(i+1)*.045,head-i*.045)}
+  for(let i=0;i<28;i++){c.globalAlpha=.34*run*Math.min(1,(i+1)/4)*(1-i/28)**1.6;arc(head-(i+1)*.045,head-i*.045)}
  }
  // Each note leaves a thin dash that fades over a bar and a half, so the rhythm's shape stays.
  tr.marks=tr.marks.filter(m=>now-m.beat<6&&now-m.beat>-1);
@@ -711,7 +712,7 @@ function draw(){
   if(wide||view.places.length>1)for(const tr of tracks)tr.rung.length=0;
   if(starry()||spiral())drifting.frame(clock.total+(t-clock.t0)*clock.bpm/60,since);
   countdown(t);
-  if(engine.live||lit)draw();else drew=0
+  if(engine.live||lit||engine.slowing)draw();else drew=0
  })
 }
 // ---- Moving sky ---------------------------------------------------------

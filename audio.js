@@ -43,14 +43,22 @@ function ticker(fn){
  return ms=>{clearInterval(timer);if(worker)worker.postMessage(ms);else if(ms)timer=setInterval(fn,ms)}
 }
 
+// Seconds the orbits take to come to rest after a pause.
+export const COAST=3;
 export class Engine{
  // `ctx` may be an offline context for rendering. `random` makes performances repeatable.
  constructor(tracks,{onstate=()=>{},random=Math.random,ctx=null,volume=.6}={}){
-  Object.assign(this,{tracks,onstate,random,volume,ctx:null,fixed:ctx,clock:new Transport(tracks),wanted:false,live:false,broken:false,notes:[],hits:[],log:[],element:false})
+  Object.assign(this,{tracks,onstate,random,volume,ctx:null,fixed:ctx,clock:new Transport(tracks),wanted:false,live:false,broken:false,coast:null,notes:[],hits:[],log:[],element:false})
  }
  note(text){this.log.push([Date.now(),text]);if(this.log.length>300)this.log.shift()}
  get status(){return !this.wanted?'paused':this.live?'playing':'waiting'}
- now(){return this.live?this.ctx.currentTime:this.clock.t0}
+ now(){
+  if(this.live)return this.ctx.currentTime;
+  return this.coast?this.coast.from+COAST/3*(1-this.slowing**3):this.clock.t0
+ }
+ // After a pause the orbits glide to rest: 1 as they start to slow, 0 once they are still.
+ get slowing(){return this.coast?Math.max(0,1-(performance.now()-this.coast.wall)/1000/COAST):0}
+ settle(){if(this.coast)this.clock.settle(this.now())}
  pos(p){return this.clock.at(p,this.now())}
  open(){
   if(this.ctx)return;
@@ -86,7 +94,11 @@ export class Engine{
   this.broken=false;this.wanted=true;this.wake();this.sync();
   if(!this.live){clearTimeout(this.check);this.check=setTimeout(()=>{if(this.wanted&&!this.live){this.broken=true;this.note('audio did not resume')}},1200)}
  }
- stop(){this.wanted=false;this.sync();this.rest()}
+ stop(){
+  const moving=this.live;this.wanted=false;this.sync();
+  if(moving&&!this.live&&!document.hidden){this.coast={wall:performance.now(),from:this.clock.t0};this.onstate(this.status)}
+  this.rest()
+ }
  // Once the last notes have faded, release the audio hardware.
  rest(){
   clearTimeout(this.idle);
@@ -100,6 +112,7 @@ export class Engine{
  sync(){
   const run=this.wanted&&this.ctx?.state==='running';
   if(run&&!this.live){
+   this.settle();this.coast=null;
    this.clock.t0=this.ctx.currentTime+LEAD;this.clock.last=-1;this.seen=null;this.live=true;this.broken=false;
    this.note('playing');this.pace()
   }else if(!run)this.halt();
@@ -139,6 +152,7 @@ export class Engine{
  // with the same chance results. Arpeggios already under way finish.
  edit(change){
   if(this.live){const t=this.ctx.currentTime;this.cancel(t,n=>n.hit>t);this.hits=this.hits.filter(h=>h.t<=t);this.clock.resync(t)}
+  else this.settle();
   const result=change();
   if(this.live)this.tick();
   return result
@@ -146,7 +160,7 @@ export class Engine{
  // Replaces the whole arrangement, fading what is still ringing.
  replace(change){
   if(this.ctx){const t=this.ctx.currentTime;this.cancel(t,()=>true,.05)}
-  this.hits=[];const live=this.live;this.live=false;change();
+  this.hits=[];this.coast=null;const live=this.live;this.live=false;change();
   this.clock.reset();this.clock.t0=live?this.ctx.currentTime+LEAD:0;this.live=live;
   if(live)this.tick()
  }
