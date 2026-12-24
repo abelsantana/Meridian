@@ -282,6 +282,20 @@ test('landscape spreads the controls, and keeps a galaxy tempo and loop on top o
   await p.context().close()
  }
 });
+test('nothing sits under the iPhone island or its blur',async t=>{
+ const context=await browser.newContext({viewport:{width:402,height:874},...phone});t.after(()=>context.close());const p=await context.newPage(),cdp=await context.newCDPSession(p);
+ await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,topMax:62,bottom:34,bottomMax:34}});await p.goto(base);await wait(p,300);
+ const box=sel=>p.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.top,b.bottom]},sel),clear=async(sel,say=sel)=>{const [top,bottom]=await box(sel);assert.ok(top>=99&&bottom<=874-10,say+' '+top+'–'+bottom)};
+ await clear('header');
+ for(const [opener,menu,world] of [['#title','#keyGuide',-1],['#songs','#songSheet',-1],['#help','#guide',-1],['#mix','#mixer',0],['#chanceBtn','#chanceDialog',0]]){
+  await p.evaluate(i=>meridian.focusTrack(i),world);await p.click(opener);await clear(menu);await p.locator(menu+' form button').scrollIntoViewIfNeeded();await clear(menu+' form button');await p.click(menu+' form button')
+ }
+ await p.evaluate(()=>meridian.focusTrack(-1));await p.click('#show');await p.check('#pin');await wait(p,300);
+ for(const world of [-1,0,2]){
+  await p.evaluate(i=>meridian.focusTrack(i),world);await wait(p,150);
+  assert.ok(await p.evaluate(()=>meridian.layout().places.every(q=>q.y-q.R*(q.tuned?1.19:1.08)>=99)),'galaxies in view '+world);await clear('#showBrand');await clear('#showInfo');await clear('#showBar')
+ }
+});
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});
  for(const [opener,world] of [['#keyInfo',-1],['#title',-1],['#songs',-1],['#help',-1],['#mix',0],['#chanceBtn',0],['#mix',2],['#chanceBtn',2]]){

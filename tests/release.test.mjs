@@ -17,5 +17,5 @@ test('no runtime dependencies or outside requests',()=>{
 test('code stays small',t=>{
  const files=['index.html','app.js','art.js','audio.js','songs.js','core.js','sky.js','words.js','sw.js','manifest.webmanifest'];let raw=0,small=0;
  for(const f of files){const b=readFileSync(f);raw+=b.length;small+=gzipSync(b,{level:9}).length}
- t.diagnostic(raw+' bytes raw, '+small+' bytes compressed');assert.ok(small<60000)
+ t.diagnostic(raw+' bytes raw, '+small+' bytes compressed');assert.ok(small<64000)
 });

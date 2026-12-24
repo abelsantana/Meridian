@@ -11,7 +11,7 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 1. Start with **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
 2. Open **Celestials**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
 3. Move planet 1, the hi-hat, from 55% down to 25%. Leave planet 2, the kick, at 100%. On average the hat now plays once in four passes. You might hear two in a row or a longer silence.
-4. Tap **Done**, then **Galaxies**. Select **Milky Way** and try **Celestials → Piano & melody**. Tap a planet number to hear its new instrument.
+4. Tap **Done**, then **Galaxies**. Select **Milky Way** and try **Celestials → Piano & melody**. Tap a planet's picture to hear its new instrument.
 5. Tap **Done → Songs**. Name your arrangement and tap **Save on this device**. Look for the saved confirmation.
 
 **Your main page songs.** The arrows beside the title move through a list that you choose. Open **Songs** and tap ☆ beside a saved or built-in song to add it. Tap ★ to take it off, which doesn't delete it. Swiping the title works like the arrows. Music keeps playing as you move between songs.
@@ -30,7 +30,7 @@ Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview.
 
 - **Change timing.** Drag a planet around its orbit. Release it just before the golden meridian to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celestials**.
 - **Shape each planet.** Open a galaxy and choose **Celestials** to set its sound, volume, octave, timing and hit chance. Volume goes from 0% to 150%, and 100% is the original level.
-- **Listen or mute.** Tap a planet to audition it. Tap its colored label under **Voices** to mute or restore it. The speaker and slider for each galaxy control that whole part.
+- **Listen or mute.** Tap a planet to audition it. Tap its picture below the galaxy to mute or restore it. The speaker and slider for each galaxy control that whole part.
 - **Change speed.** The **−** and **+** at the bottom set the speed of the whole song. The ones beside a galaxy change only that part. **Beat Lock** starts on, so a galaxy steps through musical speeds from ¼× to 4× the song and lines up on the beat. 1× is the song's own speed, ½× is half and 2× is double. In-between speeds such as 1⅓× and 1½× give a rolling, cross-rhythm feel. With **Beat Lock off**, each tap is 1 BPM and the parts drift against each other. Turning it back on lines everything up again. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the song.
 - **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but with Beat Lock off, moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
 
@@ -39,8 +39,8 @@ Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview.
 Tap **Visualizer** on the main page to fill the screen with the galaxies. Tap a galaxy to fly into it, then swipe to move through the galaxies like a carousel. One more swipe brings back all three. Tap empty sky, or anywhere while one galaxy is open, for play and pause, previous and next song, volume, and exit. The song and galaxy names sit in a corner. While music plays, everything fades away after a few seconds. Turn on **Keep names** to leave the names showing.
 
 - **Play** or **Pause** controls the music.
-- **View** switches between all three galaxies and one at a time.
-- **Exit** returns to the controls. Escape works too.
+- The four dots show which view you are on. Tap one to go there.
+- **Exit Visualizer** returns to the controls. Escape works too.
 
 Planets can't be moved here, so a stray touch won't change your song. The screen stays on while you watch, where the phone allows it, which uses more battery than listening with it locked.
 

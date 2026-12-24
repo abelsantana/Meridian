@@ -70,6 +70,7 @@ Abel then played each build on his iPhone and directed the redesign from what he
 | Visualizer | Abel proposed the mode, the carousel and what it shows | Tap, swipe and fade controls with the names in a corner |
 | Main page songs | Abel wanted favorites to move through while listening | Starred songs with arrows and swipes |
 | Song scenes | Abel asked for a mood for each song without boilerplate | Scenes and galaxy lines, written by Claude |
+| Wordmark | Abel and ChatGPT designed it, with a golden meridian running through the name | Placed in the header, Songs, Help, Celestials, Harmonies and the visualizer |
 | Help | Abel supplied the text and the brief | The guided Help page, with its facts checked against the code |
 
 Claude did not change how new songs are composed. That method comes from V3.
