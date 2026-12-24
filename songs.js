@@ -12,7 +12,7 @@ const scores=[
  ['Sun Dogs',7,'Major',114,[81,79,74,71,64,43],[2,3,4,5,6,8],[1,2.5,3,1.5,4,0]]
 ];
 export const PRESETS=scores.length;
-const note=(n,voice,period,start,chance=100)=>({n,voice,period,phase:1-((start%period)||1e-9)/period,on:true,chance,level:1});
+const note=(n,voice,period,start,chance=100)=>({n,voice,period,phase:1-((start%period)||1e-9)/period,on:true,chance,level:1,moved:0});
 const arrange=(title,home,bpm,parts)=>({v:VERSION,title,bpm,home,drift:0,beat:0,parts:parts.map((notes,i)=>({
  num:1,den:1,...home,arp:'0',octave:0,mute:false,level:LEVELS[i],beat:0,notes
 }))});
@@ -71,7 +71,7 @@ export function readSong(s){
    need(whole(p?.n,LOW,HIGH),'pitch');need(whole(p.period,1,64),'orbit');need(between(p.phase,0,1),'position');
    need(whole(p.voice,0,9999),'sound');need(p.chance===undefined||whole(p.chance,0,100),'hit chance');need(p.level===undefined||between(p.level,0,1.5),'planet volume');
    const known=p.voice<instruments.length;if(!known)replaced++;
-   return {n:p.n,voice:known?p.voice:0,period:p.period,phase:p.phase%1,on:p.on!==false,chance:p.chance??100,level:p.level??1}
+   return {n:p.n,voice:known?p.voice:0,period:p.period,phase:p.phase%1,on:p.on!==false,chance:p.chance??100,level:p.level??1,moved:whole(p.moved,-6,6)?p.moved:0}
   })}
  });
  const known=between(s.beat,0,48);

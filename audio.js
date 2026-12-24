@@ -133,7 +133,7 @@ export class Engine{
  }
  schedule(now,until){
   for(const h of this.clock.crossings(now,until,this.random))
-   if(shouldPlay(h.p,()=>h.r)&&h.p.tr.level>0&&h.p.level>0){this.ring(h.p,h.t,h.t,octaveShift(h.p,h.i,h.r));this.hits.push(h)}
+   if(shouldPlay(h.p,()=>h.r)&&h.p.tr.level>0&&h.p.level>0){h.shift=octaveShift(h.p,h.i,h.r);this.ring(h.p,h.t,h.t,h.shift);this.hits.push(h)}
  }
  // Applies a musical change at once: hits not yet due are withdrawn and planned again
  // with the same chance results. Arpeggios already under way finish.

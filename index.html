@@ -77,7 +77,7 @@ dialog button:disabled{opacity:.4;cursor:default}
 #chanceRows>div{border-top:var(--thin);padding:6px 0}
 .head,.line{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px;gap:6px;align-items:center;font-size:13px}.line{grid-template-columns:72px minmax(0,1fr) 44px;color:var(--dim)}
 .head button{font-size:13px;padding:0 6px}.head button:first-child{background:transparent;border:0;justify-content:flex-start;text-align:left;font-size:15px}
-.oct{grid-template-columns:72px 1fr 44px 1fr}.oct button{font-size:13px;padding:0 6px}#chanceRows .oct output{text-align:center;color:#fff}#octs{margin:0}
+.oct{grid-template-columns:72px 1fr 44px 1fr}.oct button{font-size:13px;padding:0 6px}#chanceRows .oct output{text-align:center;color:#fff}#octs{margin:0}.where{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;font-size:13px;color:var(--mint)}.where button,.began{min-height:36px;font-size:13px;color:var(--mint)}#chanceRows .began{width:100%;margin-top:4px}
 #chanceRows output{text-align:right;font:14px monospace;letter-spacing:0}
 #songSheet>button,#songSheet>label{width:100%;margin:4px 0}#songSheet>label{margin-top:16px}
 #songSheet input[type=text]{width:100%;border:var(--thin);background:#060c16;color:#fff;border-radius:12px;padding:12px;font-size:16px;margin:4px 0}
@@ -162,8 +162,9 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <div class=pair><span>Arpeggio</span><select id=arp aria-label=Arpeggio><option value=0>Off</option><option value=1>Up ↑</option><option value=2>Down ↓</option><option value=3>Up &amp; down</option></select></div>
 <div class=pair><span>Octave pattern</span><select id=octave aria-label="Octave pattern"></select></div>
 <div class=pair><span>All notes</span><div class=two id=octs><button id=octDown>▾ Octave</button><button id=octUp>Octave ▴</button></div></div>
+<div class=where><span id=octNow></span><button id=octHome>Back to start</button></div>
 <p id=rowTip role=status></p><div id=rows></div>
-<p>Set scale and Randomize change the planet notes and stay near the current register. The scale also guides arpeggios. An octave pattern moves each note up or down as it plays, so it stays in key. Drums are excluded from the key check.</p>
+<p>Set scale and Randomize change the planet notes and stay near the current register. The scale also guides arpeggios. An octave pattern moves each note up or down as it plays, so it stays in key. Arrows on the planets show each move. Drums are excluded from the key check.</p>
 <form method=dialog><button>Done</button></form></dialog>
 
 <dialog id=guide aria-label="How to play"><h2>Play the sky</h2>

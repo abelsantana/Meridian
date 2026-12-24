@@ -226,6 +226,15 @@ test('octave buttons and patterns change what is played, and are saved',async t=
  await p.click('#play');await wait(p,8000);const s=await p.evaluate(()=>shifts);assert.ok(s.length>=3);s.slice(1).forEach((x,i)=>assert.notEqual(x,s[i]));
  await p.reload();await wait(p,300);assert.equal(await p.evaluate(()=>meridian.tracks[0].octave),1);assert.deepEqual(p.problems,[])
 });
+test('the starting octave is remembered and patterns are visible',async t=>{
+ const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks[0].ps.map(q=>q.n)),a=await notes();await p.evaluate(()=>meridian.focusTrack(0));
+ await p.click('#mix');assert.match(await p.textContent('#octNow'),/as the song began/);await p.click('#octDown');await p.click('#octDown');assert.match(await p.textContent('#octNow'),/2 octaves below the start/);
+ await p.reload();await wait(p,300);await p.evaluate(()=>meridian.focusTrack(0));await p.click('#chanceBtn');assert.match(await p.textContent('.began'),/2 octaves below the start · back to F♯5/);await p.click('.began');await p.click('#chanceDialog form button');
+ await p.click('#mix');assert.match(await p.textContent('#octNow'),/Mixed/);await p.click('#octHome');assert.deepEqual(await notes(),a);assert.ok(await p.isHidden('#octHome'));
+ await p.selectOption('#octave','1');await p.click('#mixer form button');await p.click('#play');
+ await p.waitForFunction(()=>meridian.tracks[0].ps[0].heard===1,null,{timeout:9000});assert.equal(await p.textContent('#voices button'),'F♯6▴');
+ await p.waitForFunction(()=>meridian.tracks[0].ps[0].heard===0,null,{timeout:9000});assert.equal(await p.textContent('#voices button'),'F♯5');assert.deepEqual(p.problems,[])
+});
 test('the installed app fills an iPhone screen and keeps its header below the status bar',async t=>{
  const context=await browser.newContext({viewport:{width:402,height:812},...phone});t.after(()=>context.close());
  await context.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true}));const p=await context.newPage(),cdp=await context.newCDPSession(p);

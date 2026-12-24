@@ -55,6 +55,10 @@ Open **Notes & sounds**. Planet 1 is closest to the sun and planet 6 is farthest
 - **Wave** goes above the note, then below it.
 - **Random** plays the original note about half the time, and otherwise jumps up or down one octave.
 
+While a pattern plays, arrows show what you are hearing. ▴ above a planet means one octave up, ▴▴ two up and ▾ one down. The note names under the orbits change with it.
+
+If you move notes with the octave buttons, Meridian shows how far they are from where the song began, and **Back to start** returns them. Choosing a new note, scale or random set makes that the new starting point.
+
 Each planet follows its own pattern, and a full arpeggio moves together. Octaves never change the key. A jump that would leave C1–C7 is skipped, and drums are not affected.
 
 **Set scale** and **Randomize** stay near the octave the galaxy is already in. Deep bass, Pluck bass and Pulse bass sound an octave lower than the note shown.
