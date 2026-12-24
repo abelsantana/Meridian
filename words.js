@@ -1,81 +1,677 @@
 // A few words for every song. Each title Meridian can invent has its own scene, and each
 // galaxy's line starts from the sounds it is really playing.
-import {instruments,isDrum,preset,PRESETS} from './songs.js';
-const nouns=['Tide','Moon','Drift','Lake','Rain','Dawn','Dust','Glow','Haze','Sea'];
-export const scenes={
- Blue:['The harbor empties out and nobody tells the boats.','Someone left the porch light on for the moon.','A paper boat, a long gutter, no plans.','You can see all the way down, and something waves back.','The gutters are playing jazz again.','The sky forgets to be black before it remembers to be morning.','Chalk on your sleeves from drawing the whole night sky.','A television left on in an empty motel.','Smoke rings from a dragon who has retired.','A whale hums to itself, sure that no one is listening.'],
- Low:['The sea has gone out to think. It left its shells behind.','It hangs so near the rooftops you could knock on it.','Fog at ankle height, walking you home.','An old rowboat keeps the water company.','Rain that never quite lands, only leans on the windows.','First light, sneaking in under the door.','A pickup rolls through town with its engine off.','Coals at two in the morning, still telling stories.','Streetlights with their collars turned up.','The bell on the buoy knows one word and says it well.'],
- Soft:['Waves tiptoe in so they don’t wake the sand.','A night-light for the entire valley.','A feather takes the scenic route down.','Skipping stones that decide to float instead.','It rains the way a cat walks.','The curtains breathe in, and the day begins.','Sunbeams with nowhere to be, full of tiny planets.','Honey in the window, light on the floor.','A love letter left out in the steam.','The ocean, heard through a sleeping house.'],
- Pale:['The beach at five, before color is switched on.','The moon came to breakfast and stayed too long.','Snow that can’t decide which way is down.','Ice thin enough to read through.','Umbrellas bloom, one after another, all of them white.','The birds are up. The sun hits snooze.','Footprints across an attic no one admits to visiting.','A lighthouse seen from inside a cloud.','Milk poured slowly into the morning.','Salt, bone, driftwood, and one very patient gull.'],
- Red:['The sunset spills and the tide carries it off.','A lantern moon over a fair that has packed up and gone.','Autumn lets go of one leaf, for effect.','The mountains lean in to check their lipstick.','Brake lights in the wet, all the way to the bridge.','The sky blushes at something the night said.','A desert highway with one song left on the radio.','The last ember is holding a grudge.','Paprika, engine heat, somebody laughing two streets over.','Old sailors would have stayed in port. You didn’t.'],
- Cold:['The water dares you. Your toes say no.','A coin at the bottom of a very dark well.','The snow has taken the road and won’t say where.','Somewhere under the ice, a slow door closes.','Collar up, pockets full, eleven blocks to go.','Your breath gets there before you do.','Starlight that left before there were windows.','The refrigerator light at midnight, holy and humming.','Skyscrapers wade into the fog up to their shoulders.','Northern lights, rehearsing without an audience.'],
- Gold:['Every wave comes in carrying a little loose change.','The harvest moon is showing off again.','Pollen on a warm wind, late for everything.','The whole sun, folded once and floating.','Sun shower. Nobody runs.','The rooster is wrong, but he’s wrong beautifully.','They sweep up after the parade and keep what sparkles.','Last call in the kindest bar in town.','Summer, seen through the bottom of a glass of tea.','A treasure map where the X keeps moving.'],
- Deep:['Something big turns over in its sleep.','The far side finally gets to tell its story.','A submarine with the lights off, just listening.','They say it has no bottom. They say it kindly.','It rained so long the river learned your name.','Miners come up into birdsong.','An old library where the books read each other.','Lanternfish hold a festival. Everyone brings their own light.','The temple bell stopped ringing an hour ago. Mostly.','Down where the maps just say good luck.'],
- Slow:['The moon pulls. The sea takes its time answering.','A snail sets off to see it. She’ll make it, too.','Continents, waving goodbye.','A ripple crosses the whole afternoon.','One drop, then a long think, then another.','The sun stretches first, one hill at a time.','Sunday settles on the piano nobody plays.','A candle outlasts the conversation, and then the wine.','The heat makes even the shadows lie down.','A message in a bottle, enjoying the trip.'],
- Still:['High water, holding its breath.','The pond has caught the moon and isn’t telling.','Adrift, and strangely fine about it.','A heron pretends to be a reed. The reeds play along.','The storm is over. The trees finish the sentence.','Even the kettle waits.','A clock shop, one minute before noon.','The city from the hill, too far away to worry you.','Morning hasn’t picked a shape yet.','Flat as glass from here to the edge of the story.']
+import { instruments, isDrum, preset, PRESETS } from './songs.js';
+const nouns = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'];
+export const scenes = {
+  Blue: [
+    'The harbor empties out and nobody tells the boats.',
+    'Someone left the porch light on for the moon.',
+    'A paper boat, a long gutter, no plans.',
+    'You can see all the way down, and something waves back.',
+    'The gutters are playing jazz again.',
+    'The sky forgets to be black before it remembers to be morning.',
+    'Chalk on your sleeves from drawing the whole night sky.',
+    'A television left on in an empty motel.',
+    'Smoke rings from a dragon who has retired.',
+    'A whale hums to itself, sure that no one is listening.',
+  ],
+  Low: [
+    'The sea has gone out to think. It left its shells behind.',
+    'It hangs so near the rooftops you could knock on it.',
+    'Fog at ankle height, walking you home.',
+    'An old rowboat keeps the water company.',
+    'Rain that never quite lands, only leans on the windows.',
+    'First light, sneaking in under the door.',
+    'A pickup rolls through town with its engine off.',
+    'Coals at two in the morning, still telling stories.',
+    'Streetlights with their collars turned up.',
+    'The bell on the buoy knows one word and says it well.',
+  ],
+  Soft: [
+    'Waves tiptoe in so they don’t wake the sand.',
+    'A night-light for the entire valley.',
+    'A feather takes the scenic route down.',
+    'Skipping stones that decide to float instead.',
+    'It rains the way a cat walks.',
+    'The curtains breathe in, and the day begins.',
+    'Sunbeams with nowhere to be, full of tiny planets.',
+    'Honey in the window, light on the floor.',
+    'A love letter left out in the steam.',
+    'The ocean, heard through a sleeping house.',
+  ],
+  Pale: [
+    'The beach at five, before color is switched on.',
+    'The moon came to breakfast and stayed too long.',
+    'Snow that can’t decide which way is down.',
+    'Ice thin enough to read through.',
+    'Umbrellas bloom, one after another, all of them white.',
+    'The birds are up. The sun hits snooze.',
+    'Footprints across an attic no one admits to visiting.',
+    'A lighthouse seen from inside a cloud.',
+    'Milk poured slowly into the morning.',
+    'Salt, bone, driftwood, and one very patient gull.',
+  ],
+  Red: [
+    'The sunset spills and the tide carries it off.',
+    'A lantern moon over a fair that has packed up and gone.',
+    'Autumn lets go of one leaf, for effect.',
+    'The mountains lean in to check their lipstick.',
+    'Brake lights in the wet, all the way to the bridge.',
+    'The sky blushes at something the night said.',
+    'A desert highway with one song left on the radio.',
+    'The last ember is holding a grudge.',
+    'Paprika, engine heat, somebody laughing two streets over.',
+    'Old sailors would have stayed in port. You didn’t.',
+  ],
+  Cold: [
+    'The water dares you. Your toes say no.',
+    'A coin at the bottom of a very dark well.',
+    'The snow has taken the road and won’t say where.',
+    'Somewhere under the ice, a slow door closes.',
+    'Collar up, pockets full, eleven blocks to go.',
+    'Your breath gets there before you do.',
+    'Starlight that left before there were windows.',
+    'The refrigerator light at midnight, holy and humming.',
+    'Skyscrapers wade into the fog up to their shoulders.',
+    'Northern lights, rehearsing without an audience.',
+  ],
+  Gold: [
+    'Every wave comes in carrying a little loose change.',
+    'The harvest moon is showing off again.',
+    'Pollen on a warm wind, late for everything.',
+    'The whole sun, folded once and floating.',
+    'Sun shower. Nobody runs.',
+    'The rooster is wrong, but he’s wrong beautifully.',
+    'They sweep up after the parade and keep what sparkles.',
+    'Last call in the kindest bar in town.',
+    'Summer, seen through the bottom of a glass of tea.',
+    'A treasure map where the X keeps moving.',
+  ],
+  Deep: [
+    'Something big turns over in its sleep.',
+    'The far side finally gets to tell its story.',
+    'A submarine with the lights off, just listening.',
+    'They say it has no bottom. They say it kindly.',
+    'It rained so long the river learned your name.',
+    'Miners come up into birdsong.',
+    'An old library where the books read each other.',
+    'Lanternfish hold a festival. Everyone brings their own light.',
+    'The temple bell stopped ringing an hour ago. Mostly.',
+    'Down where the maps just say good luck.',
+  ],
+  Slow: [
+    'The moon pulls. The sea takes its time answering.',
+    'A snail sets off to see it. She’ll make it, too.',
+    'Continents, waving goodbye.',
+    'A ripple crosses the whole afternoon.',
+    'One drop, then a long think, then another.',
+    'The sun stretches first, one hill at a time.',
+    'Sunday settles on the piano nobody plays.',
+    'A candle outlasts the conversation, and then the wine.',
+    'The heat makes even the shadows lie down.',
+    'A message in a bottle, enjoying the trip.',
+  ],
+  Still: [
+    'High water, holding its breath.',
+    'The pond has caught the moon and isn’t telling.',
+    'Adrift, and strangely fine about it.',
+    'A heron pretends to be a reed. The reeds play along.',
+    'The storm is over. The trees finish the sentence.',
+    'Even the kettle waits.',
+    'A clock shop, one minute before noon.',
+    'The city from the hill, too far away to worry you.',
+    'Morning hasn’t picked a shape yet.',
+    'Flat as glass from here to the edge of the story.',
+  ],
 };
 // The built-in songs: a scene, then a line for each galaxy.
-const written={
- 'Slow Bloom':['A garden opens one flower at a time and doesn’t check who’s watching.','Marimba and vibraphone trade petals, never in a hurry to finish the bouquet.','Roots. Organ and flute breathe underneath while the bass finds water.','Small rain on big leaves, with a kick drum for a heartbeat.'],
- 'Night Ferry':['The last boat out, and the city shrinks to a string of beads.','Someone on deck is humming a tune they’ve half forgotten.','Engine room below, foghorn far off. The water does most of the talking.','Ropes creak, chains tick, and the hull keeps slow time.'],
- 'Sun Dogs':['Three suns in a winter sky, and all of them want to race.','Bright notes chase each other around the ice and refuse to be caught.','The long shadow behind the runners, warm and steady.','Boots on packed snow, faster than is strictly wise.']
+const written = {
+  'Slow Bloom': [
+    'A garden opens one flower at a time and doesn’t check who’s watching.',
+    'Marimba and vibraphone trade petals, never in a hurry to finish the bouquet.',
+    'Roots. Organ and flute breathe underneath while the bass finds water.',
+    'Small rain on big leaves, with a kick drum for a heartbeat.',
+  ],
+  'Night Ferry': [
+    'The last boat out, and the city shrinks to a string of beads.',
+    'Someone on deck is humming a tune they’ve half forgotten.',
+    'Engine room below, foghorn far off. The water does most of the talking.',
+    'Ropes creak, chains tick, and the hull keeps slow time.',
+  ],
+  'Sun Dogs': [
+    'Three suns in a winter sky, and all of them want to race.',
+    'Bright notes chase each other around the ice and refuse to be caught.',
+    'The long shadow behind the runners, warm and steady.',
+    'Boots on packed snow, faster than is strictly wise.',
+  ],
 };
-const leads={
- 0:['These chimes belong to Meridian alone. They ring like a thought you almost had.','Meridian’s own voice, somewhere between a bell and a wink.','Meridian chimes, the sound a wish makes on the way up.','A chime for every wish that was only half serious.','Meridian’s chimes, dropped like coins into a fountain of dark.','The chimes arrive early and pretend they just got here.','Small silver sounds, looking for their constellation.','Meridian rings once, and the quiet leans in to listen.','Chimes, like a gate swinging open on nothing but sky.','Meridian’s chime, a spoon against the rim of the moon.','Bright little bells, handing out directions to nowhere.','The chimes set the table for company that glows.','A chime, and the dark rearranges its furniture.','Meridian sings in dots and lets you draw the lines.','The chimes fall like keys to houses you haven’t dreamed yet.','Something chimes, and a window lights up across the valley.','Meridian’s chimes, rain that learned to count.','Clear notes, set out on the sill to cool.','The chimes blink on, one by one, like a town at dusk.','A chime with starlight still wet on it.','Meridian’s voice, thin as frost and twice as warm.','The chimes keep finding pennies on the path.','Bells for a wedding between two comets.','A chime rings, and the echo decides to stay.','Meridian’s chimes, breadcrumbs for a wandering moon.','The chimes spin like saucers and never once fall.','Tiny suns, tapped gently with a pencil.','Meridian tells the night a joke and waits.','The chimes wander off, then wave from the hilltop.','A chime, round and bright as a dropped pearl.','Meridian’s own bells, rung by nobody in particular.','The chimes are lamps, and the melody is whoever walks by.','Notes like fireflies that agreed on a key.','A chime taps the glass, and the whole sky looks up.','Meridian’s chimes, small doors in a very large wall.','The chimes shake the snow globe and watch it settle.','Starlight, translated by something with good handwriting.','A chime goes out ahead with the lantern.'],
- 1:['Marimba, all knuckles and good humor.','The marimba tumbles downstairs and lands on its feet.','Marimba, warm wood and quick feet.','The marimba is making soup and everyone is invited.','Wooden keys, bare feet, a floor that remembers dancing.','Marimba, polite at first, then not at all.','The marimba skips rope with its own shadow.','Marimba notes, round and brown as chestnuts.'],
- 2:['The organ leaves a light on in every room.','Warm organ, like bread you can hear.','The organ breathes in and the walls lean closer.','An organ in an empty chapel, practicing being kind.','The organ hums the way old houses do.','Warm organ, slippers on, going nowhere.','The organ spreads a quilt over the whole valley.','A sleepy organ with one eye on the stars.'],
- 3:['A flute, talking to itself on a rooftop.','The flute draws one long line and signs it.','A flute follows a bird and gets pleasantly lost.','A flute, light as a rumor.','The flute climbs a ladder made of breath.','Someone taught the wind manners, and it became a flute.','The flute writes its name on a cold window.','A flute, folded into a paper bird.'],
- 4:['Glass bells, one careless elbow from disaster.','Glass bells, like ice remembering it was water.','Glass bells, frost with perfect pitch.'],
- 5:['A bass with its hands in its pockets.','The deep bass is mostly a feeling in the floor.','Deep bass, the ground clearing its throat.','The deep bass speaks last and gets the most nods.','A bass so low the fish look up.','Deep bass, the slow turning of a very large key.','The bass moves furniture in the basement of the world.','Something large and gentle is keeping the floor in place.'],
- 6:['The vibraphone shimmers like a hotel lobby at 3 a.m.','Vibraphone, cool to the touch.','The vibraphone leaves rings on the water.','Vibraphone, moonlight with a slight wobble.','The vibraphone thinks out loud in silver.','A vibraphone, blinking slowly like a cat that trusts you.','Vibraphone, an elevator going somewhere lovely.','The vibraphone hangs its notes out to dry.'],
- 11:['Electric piano, wearing sunglasses indoors.','The electric piano has a secret and excellent timing.','Electric piano, headlights sliding across the ceiling.','The electric piano stirs its coffee clockwise.','Electric piano, velvet with a little static.','The electric piano knows this street by heart.','An electric piano, half jukebox, half lullaby.','The electric piano leans back and lets the night drive.'],
- 12:['Felt piano, played so the neighbors dream better.','A piano in slippers.','Felt piano, a secret told through a sweater.','The felt piano is trying not to wake the cat.','Soft hammers, soft shoes, soft goodbye.','Felt piano, heard from the top of the stairs.','A piano with snow on its shoulders.','The felt piano thinks twice, then says it gently.'],
- 13:['Kalimba, like raindrops with thumbs.','A kalimba counts its blessings out loud.','A kalimba, small enough to fit in a daydream.','Kalimba, a music box that learned to improvise.','The kalimba tiptoes over the stepping stones.','Tin petals, falling upward.','A kalimba tells the campfire a small, true story.','The kalimba has a pocket full of buttons and a plan.'],
- 14:['The handpan rolls a moon around in its palm.','Handpan, round as a held breath.','The handpan skips a warm stone across the dark.','The handpan holds a whole lagoon in its lap.','Handpan, sunlight finding the bottom of a bowl.','The handpan asks a question and doesn’t need an answer.','A handpan, somewhere between a drum and a daydream.','The handpan opens like an eye in the dark.'],
- 15:['A harp lets a handful of light slip through its fingers.','The harp opens a door that wasn’t there.','The harp unspools a ribbon and lets the wind have it.','The harp combs the night until it shines.','A harp, spilling carefully.','The harp climbs its own staircase just for the view.','Harp strings, spider silk with ambition.','The harp folds a river into smaller rivers.'],
- 16:['Strings lean on each other like old friends at a station.','Bowed strings, one long exhale.','Strings pull the horizon a little closer.','The strings arrive like weather over a wheat field.','Bowed strings, a long road seen from a slow train.','The strings hold the door for the feeling behind them.','Bowed strings, pulling taffy out of the twilight.','The strings remember something you haven’t told them.'],
- 17:['The pad is less a sound than a kind of weather.','Dusk, held down with both hands.','A slow pad, like clouds with good intentions.','The pad rolls in and forgets to leave.','A soft wash of dusk, poured to the brim.','The pad paints the ceiling, then the sky behind it.','A pad, wide as a yawn and twice as honest.','Fog with a heartbeat, more or less in tune.'],
- 18:['Plucked bass, springy as a good sofa.','The bass walks in like it knows the owner.','A plucked bass hops the puddles.','Plucked bass, a frog with excellent rhythm.','The bass taps you on the shoulder and looks the other way.','A plucked bass, strolling downhill with its hat tipped.','The bass bounces once, for luck.','Plucked bass, rubber boots on a wooden dock.'],
- 19:['Pulse bass, a neon sign that’s about to say something.','The bass hums like a power line with ambitions.','Pulse bass, the city’s heartbeat through the wall.','Pulse bass, a night train under the kitchen.','The bass idles at the curb with the headlights on.','Pulse bass, a dragon purring through a tin roof.','The bass keeps the arcade open past closing.','A pulse bass, drawing square circles in the dirt.'],
- 25:['An acoustic piano, lid open, window open.','The piano says it plainly and lets it hang.','Piano, one lamp, no audience.','The piano leaves its shoes by the door and sits down.','A piano, telling the truth in small words.','The piano crosses the room without spilling a drop.','Piano, rain on the inside of the window.','An old piano remembers every hand it ever held.'],
- 26:['Xylophone, a skeleton in very good spirits.','The xylophone skips every other stair.','A xylophone, all elbows and sunshine.','The xylophone found the good marbles.','Xylophone, popcorn with a sense of direction.','The xylophone runs a stick along every fence in town.','A xylophone, arguing cheerfully with gravity.','The xylophone has never once taken the elevator.']
+const leads = {
+  0: [
+    'These chimes belong to Meridian alone. They ring like a thought you almost had.',
+    'Meridian’s own voice, somewhere between a bell and a wink.',
+    'Meridian chimes, the sound a wish makes on the way up.',
+    'A chime for every wish that was only half serious.',
+    'Meridian’s chimes, dropped like coins into a fountain of dark.',
+    'The chimes arrive early and pretend they just got here.',
+    'Small silver sounds, looking for their constellation.',
+    'Meridian rings once, and the quiet leans in to listen.',
+    'Chimes, like a gate swinging open on nothing but sky.',
+    'Meridian’s chime, a spoon against the rim of the moon.',
+    'Bright little bells, handing out directions to nowhere.',
+    'The chimes set the table for company that glows.',
+    'A chime, and the dark rearranges its furniture.',
+    'Meridian sings in dots and lets you draw the lines.',
+    'The chimes fall like keys to houses you haven’t dreamed yet.',
+    'Something chimes, and a window lights up across the valley.',
+    'Meridian’s chimes, rain that learned to count.',
+    'Clear notes, set out on the sill to cool.',
+    'The chimes blink on, one by one, like a town at dusk.',
+    'A chime with starlight still wet on it.',
+    'Meridian’s voice, thin as frost and twice as warm.',
+    'The chimes keep finding pennies on the path.',
+    'Bells for a wedding between two comets.',
+    'A chime rings, and the echo decides to stay.',
+    'Meridian’s chimes, breadcrumbs for a wandering moon.',
+    'The chimes spin like saucers and never once fall.',
+    'Tiny suns, tapped gently with a pencil.',
+    'Meridian tells the night a joke and waits.',
+    'The chimes wander off, then wave from the hilltop.',
+    'A chime, round and bright as a dropped pearl.',
+    'Meridian’s own bells, rung by nobody in particular.',
+    'The chimes are lamps, and the melody is whoever walks by.',
+    'Notes like fireflies that agreed on a key.',
+    'A chime taps the glass, and the whole sky looks up.',
+    'Meridian’s chimes, small doors in a very large wall.',
+    'The chimes shake the snow globe and watch it settle.',
+    'Starlight, translated by something with good handwriting.',
+    'A chime goes out ahead with the lantern.',
+  ],
+  1: [
+    'Marimba, all knuckles and good humor.',
+    'The marimba tumbles downstairs and lands on its feet.',
+    'Marimba, warm wood and quick feet.',
+    'The marimba is making soup and everyone is invited.',
+    'Wooden keys, bare feet, a floor that remembers dancing.',
+    'Marimba, polite at first, then not at all.',
+    'The marimba skips rope with its own shadow.',
+    'Marimba notes, round and brown as chestnuts.',
+  ],
+  2: [
+    'The organ leaves a light on in every room.',
+    'Warm organ, like bread you can hear.',
+    'The organ breathes in and the walls lean closer.',
+    'An organ in an empty chapel, practicing being kind.',
+    'The organ hums the way old houses do.',
+    'Warm organ, slippers on, going nowhere.',
+    'The organ spreads a quilt over the whole valley.',
+    'A sleepy organ with one eye on the stars.',
+  ],
+  3: [
+    'A flute, talking to itself on a rooftop.',
+    'The flute draws one long line and signs it.',
+    'A flute follows a bird and gets pleasantly lost.',
+    'A flute, light as a rumor.',
+    'The flute climbs a ladder made of breath.',
+    'Someone taught the wind manners, and it became a flute.',
+    'The flute writes its name on a cold window.',
+    'A flute, folded into a paper bird.',
+  ],
+  4: [
+    'Glass bells, one careless elbow from disaster.',
+    'Glass bells, like ice remembering it was water.',
+    'Glass bells, frost with perfect pitch.',
+  ],
+  5: [
+    'A bass with its hands in its pockets.',
+    'The deep bass is mostly a feeling in the floor.',
+    'Deep bass, the ground clearing its throat.',
+    'The deep bass speaks last and gets the most nods.',
+    'A bass so low the fish look up.',
+    'Deep bass, the slow turning of a very large key.',
+    'The bass moves furniture in the basement of the world.',
+    'Something large and gentle is keeping the floor in place.',
+  ],
+  6: [
+    'The vibraphone shimmers like a hotel lobby at 3 a.m.',
+    'Vibraphone, cool to the touch.',
+    'The vibraphone leaves rings on the water.',
+    'Vibraphone, moonlight with a slight wobble.',
+    'The vibraphone thinks out loud in silver.',
+    'A vibraphone, blinking slowly like a cat that trusts you.',
+    'Vibraphone, an elevator going somewhere lovely.',
+    'The vibraphone hangs its notes out to dry.',
+  ],
+  11: [
+    'Electric piano, wearing sunglasses indoors.',
+    'The electric piano has a secret and excellent timing.',
+    'Electric piano, headlights sliding across the ceiling.',
+    'The electric piano stirs its coffee clockwise.',
+    'Electric piano, velvet with a little static.',
+    'The electric piano knows this street by heart.',
+    'An electric piano, half jukebox, half lullaby.',
+    'The electric piano leans back and lets the night drive.',
+  ],
+  12: [
+    'Felt piano, played so the neighbors dream better.',
+    'A piano in slippers.',
+    'Felt piano, a secret told through a sweater.',
+    'The felt piano is trying not to wake the cat.',
+    'Soft hammers, soft shoes, soft goodbye.',
+    'Felt piano, heard from the top of the stairs.',
+    'A piano with snow on its shoulders.',
+    'The felt piano thinks twice, then says it gently.',
+  ],
+  13: [
+    'Kalimba, like raindrops with thumbs.',
+    'A kalimba counts its blessings out loud.',
+    'A kalimba, small enough to fit in a daydream.',
+    'Kalimba, a music box that learned to improvise.',
+    'The kalimba tiptoes over the stepping stones.',
+    'Tin petals, falling upward.',
+    'A kalimba tells the campfire a small, true story.',
+    'The kalimba has a pocket full of buttons and a plan.',
+  ],
+  14: [
+    'The handpan rolls a moon around in its palm.',
+    'Handpan, round as a held breath.',
+    'The handpan skips a warm stone across the dark.',
+    'The handpan holds a whole lagoon in its lap.',
+    'Handpan, sunlight finding the bottom of a bowl.',
+    'The handpan asks a question and doesn’t need an answer.',
+    'A handpan, somewhere between a drum and a daydream.',
+    'The handpan opens like an eye in the dark.',
+  ],
+  15: [
+    'A harp lets a handful of light slip through its fingers.',
+    'The harp opens a door that wasn’t there.',
+    'The harp unspools a ribbon and lets the wind have it.',
+    'The harp combs the night until it shines.',
+    'A harp, spilling carefully.',
+    'The harp climbs its own staircase just for the view.',
+    'Harp strings, spider silk with ambition.',
+    'The harp folds a river into smaller rivers.',
+  ],
+  16: [
+    'Strings lean on each other like old friends at a station.',
+    'Bowed strings, one long exhale.',
+    'Strings pull the horizon a little closer.',
+    'The strings arrive like weather over a wheat field.',
+    'Bowed strings, a long road seen from a slow train.',
+    'The strings hold the door for the feeling behind them.',
+    'Bowed strings, pulling taffy out of the twilight.',
+    'The strings remember something you haven’t told them.',
+  ],
+  17: [
+    'The pad is less a sound than a kind of weather.',
+    'Dusk, held down with both hands.',
+    'A slow pad, like clouds with good intentions.',
+    'The pad rolls in and forgets to leave.',
+    'A soft wash of dusk, poured to the brim.',
+    'The pad paints the ceiling, then the sky behind it.',
+    'A pad, wide as a yawn and twice as honest.',
+    'Fog with a heartbeat, more or less in tune.',
+  ],
+  18: [
+    'Plucked bass, springy as a good sofa.',
+    'The bass walks in like it knows the owner.',
+    'A plucked bass hops the puddles.',
+    'Plucked bass, a frog with excellent rhythm.',
+    'The bass taps you on the shoulder and looks the other way.',
+    'A plucked bass, strolling downhill with its hat tipped.',
+    'The bass bounces once, for luck.',
+    'Plucked bass, rubber boots on a wooden dock.',
+  ],
+  19: [
+    'Pulse bass, a neon sign that’s about to say something.',
+    'The bass hums like a power line with ambitions.',
+    'Pulse bass, the city’s heartbeat through the wall.',
+    'Pulse bass, a night train under the kitchen.',
+    'The bass idles at the curb with the headlights on.',
+    'Pulse bass, a dragon purring through a tin roof.',
+    'The bass keeps the arcade open past closing.',
+    'A pulse bass, drawing square circles in the dirt.',
+  ],
+  25: [
+    'An acoustic piano, lid open, window open.',
+    'The piano says it plainly and lets it hang.',
+    'Piano, one lamp, no audience.',
+    'The piano leaves its shoes by the door and sits down.',
+    'A piano, telling the truth in small words.',
+    'The piano crosses the room without spilling a drop.',
+    'Piano, rain on the inside of the window.',
+    'An old piano remembers every hand it ever held.',
+  ],
+  26: [
+    'Xylophone, a skeleton in very good spirits.',
+    'The xylophone skips every other stair.',
+    'A xylophone, all elbows and sunshine.',
+    'The xylophone found the good marbles.',
+    'Xylophone, popcorn with a sense of direction.',
+    'The xylophone runs a stick along every fence in town.',
+    'A xylophone, arguing cheerfully with gravity.',
+    'The xylophone has never once taken the elevator.',
+  ],
 };
-const partners=['{} keeps it company.','{} answers from across the room.','{} fills in the dark corners.','{} finishes its sentences.','{} pretends not to listen.','{} waves from the far shore.','{} leaves the door open.','{} remembers the old way home.','{} walks half a step behind.','{} hums along from the kitchen.','{} knows a shortcut.','{} sends postcards.','{} rows quietly alongside.','{} keeps the lantern lit.','{} adds a footnote.','{} watches the weather.','{} laughs at all the right moments.','{} drops by without calling.','{} draws the outline in pencil.','{} counts the stars twice.','{} saves everyone a seat.','{} tells the same story backwards.','{} drifts in with the fog.','{} has the window seat.','{} brings a spare umbrella.','{} signs the guest book.','{} trades secrets with the tide.','{} sweeps the stars into a corner.','{} leans on the fence and listens.','{} takes the scenic route.','{} folds the map wrong on purpose.','{} winks from the balcony.','{} borrows a cup of sugar.','{} turns the page.','{} ties a ribbon around it.','{} stays for one more song.','{} throws pebbles at the window.','{} checks on the garden.','{} paints the shadows blue.','{} holds the ladder steady.','{} arrives by bicycle.','{} feeds the fire.','{} plays hide and seek with the moon.','{} feels its way along the wall.','{} blows on the embers.','{} makes a wish and won’t say what.','{} pours another cup.','{} collects the echoes in a jar.','{} skips a stone and counts the rings.','{} sets an extra place at the table.','{} whistles on the way home.','{} peeks through the curtains.','{} lets the kite string out.','{} warms its hands on the melody.','{} stamps the tickets.','{} tunes the crickets.','{} forgets its hat and comes back for it.','{} nods from the far end of the bar.','{} keeps one foot in the water.','{} writes it all down in the margins.','{} holds up the far end of the sky.','{} follows the footprints.','{} walks the dog around the block.','{} rings the doorbell and runs.','{} looks after the lighthouse.','{} sleeps in the back seat.','{} packs a sandwich for the journey.','{} stirs the pot.','{} reads over its shoulder.','{} opens a window.','{} trails its fingers in the stream.','{} minds the shop.','{} goes looking for the moon’s other shoe.','{} circles once, then lands.','{} catches whatever falls.','{} stacks the chairs at closing time.','{} tends the lamps along the path.','{} agrees, but quietly.','{} raises an eyebrow.','{} drives the getaway car.','{} floats by on its back.','{} wraps it all in brown paper.','{} hangs a lantern in the doorway.','{} dances with the broom.','{} climbs up for a better view.','{} unties the boat.','{} tosses a coin and keeps the answer.','{} takes the long way around the lake.','{} naps in the hammock between notes.','{} sketches a horizon.','{} warms up the engine.','{} buttons up against the wind.','{} gathers driftwood.','{} lets the cat in.','{} whispers the ending.','{} finds the light switch.','{} picks blackberries along the fence.','{} salutes from the next hill.','{} irons out the creases.','{} waits at the station with flowers.','{} polishes the brass.','{} shares its umbrella with a stranger.','{} plants something and walks away.','{} keeps the change.'];
-// Each kit line can only be used when its drums are really playing.
-const kits=[
- [[7],['The kick keeps walking. Everything else gets to wander.','One steady heart, and a pocketful of loose change.','The kick is the only one here with a job.','The kick is a lighthouse. Steer by it.','A big soft boot comes down, right where you hoped.','The kick knocks from inside the hill.','The kick lays the stones, and the night crosses over.']],
- [[9],['The hi-hat ticks like a clock that’s having fun.','Hats whisper gossip between the beats.','The hi-hat sprinkles salt on everything.','Tiny cymbals, busy as sparrows.','The hi-hat sews the seconds together.']],
- [[22],['The shaker has sand in its shoes and isn’t sorry.','A shaker, scattering seeds.','The shaker is mostly beach.','A shaker, dry leaves with a schedule.','The shaker sweeps the porch, then sweeps it again.','A pocketful of seeds, dancing before they’re planted.']],
- [[23],['Hands clap in a room just down the hall.','Somebody claps like they’ve heard good news.','The clap lands like a book shut on a happy ending.','A clap, and the pigeons rearrange themselves.','Two hands meet and agree on everything.','The clap is applause for the silence before it.']],
- [[20],['A woodblock knocks. It never waits for the door.','Wood on wood, like a polite woodpecker.','The woodblock has one opinion and good timing.','A woodblock, a small horse crossing a small bridge.','The woodblock cracks walnuts for the whole table.','Someone is building a very tiny boat out of woodblock.']],
- [[21],['The rim clicks its tongue and moves along.','A rim click, dry as a good joke.','The rim taps out directions for the lost.','Click goes the rim, like a latch on a garden gate.','The rim snaps its twigs and watches the fire.']],
- [[24],['The ride cymbal rains gently on everyone.','The ride cymbal draws one long shining line.','A ride cymbal, streetlight on wet pavement.','The ride goes around the lake and comes back glowing.','Bronze dust, settling for as long as it likes.']],
- [[8,10],['Snare and tom argue about directions and enjoy every minute.','The snare tells jokes, and the tom gets them a beat later.','Snare and tom, two neighbors with one long porch.','The tom rolls the barrel. The snare counts them in.']],
- [[],['Things that go bump in the night, bumping in time.','The machinery of the sky, recently oiled.','Small feet on a roof made of stars.','The clocks have formed a band.','Someone is tapping on the hull of the evening.','Loose change in the dryer of the universe.','The night drums its fingers on the table.','A parade of ants, perfectly in step.','Everything that ticks has been invited.','A train crosses the far side of the dream.','Someone upstairs is learning to tap dance.','The planets drop their spoons in excellent order.','Footsteps on gravel, headed somewhere good.','The engine of the evening turns over and catches.','A pocket watch, a puddle, a very small storm.','The rain has been practicing.','Knuckles on an old oak door, friendly ones.','The stars play dominoes and slap the table.']]
+const partners = [
+  '{} keeps it company.',
+  '{} answers from across the room.',
+  '{} fills in the dark corners.',
+  '{} finishes its sentences.',
+  '{} pretends not to listen.',
+  '{} waves from the far shore.',
+  '{} leaves the door open.',
+  '{} remembers the old way home.',
+  '{} walks half a step behind.',
+  '{} hums along from the kitchen.',
+  '{} knows a shortcut.',
+  '{} sends postcards.',
+  '{} rows quietly alongside.',
+  '{} keeps the lantern lit.',
+  '{} adds a footnote.',
+  '{} watches the weather.',
+  '{} laughs at all the right moments.',
+  '{} drops by without calling.',
+  '{} draws the outline in pencil.',
+  '{} counts the stars twice.',
+  '{} saves everyone a seat.',
+  '{} tells the same story backwards.',
+  '{} drifts in with the fog.',
+  '{} has the window seat.',
+  '{} brings a spare umbrella.',
+  '{} signs the guest book.',
+  '{} trades secrets with the tide.',
+  '{} sweeps the stars into a corner.',
+  '{} leans on the fence and listens.',
+  '{} takes the scenic route.',
+  '{} folds the map wrong on purpose.',
+  '{} winks from the balcony.',
+  '{} borrows a cup of sugar.',
+  '{} turns the page.',
+  '{} ties a ribbon around it.',
+  '{} stays for one more song.',
+  '{} throws pebbles at the window.',
+  '{} checks on the garden.',
+  '{} paints the shadows blue.',
+  '{} holds the ladder steady.',
+  '{} arrives by bicycle.',
+  '{} feeds the fire.',
+  '{} plays hide and seek with the moon.',
+  '{} feels its way along the wall.',
+  '{} blows on the embers.',
+  '{} makes a wish and won’t say what.',
+  '{} pours another cup.',
+  '{} collects the echoes in a jar.',
+  '{} skips a stone and counts the rings.',
+  '{} sets an extra place at the table.',
+  '{} whistles on the way home.',
+  '{} peeks through the curtains.',
+  '{} lets the kite string out.',
+  '{} warms its hands on the melody.',
+  '{} stamps the tickets.',
+  '{} tunes the crickets.',
+  '{} forgets its hat and comes back for it.',
+  '{} nods from the far end of the bar.',
+  '{} keeps one foot in the water.',
+  '{} writes it all down in the margins.',
+  '{} holds up the far end of the sky.',
+  '{} follows the footprints.',
+  '{} walks the dog around the block.',
+  '{} rings the doorbell and runs.',
+  '{} looks after the lighthouse.',
+  '{} sleeps in the back seat.',
+  '{} packs a sandwich for the journey.',
+  '{} stirs the pot.',
+  '{} reads over its shoulder.',
+  '{} opens a window.',
+  '{} trails its fingers in the stream.',
+  '{} minds the shop.',
+  '{} goes looking for the moon’s other shoe.',
+  '{} circles once, then lands.',
+  '{} catches whatever falls.',
+  '{} stacks the chairs at closing time.',
+  '{} tends the lamps along the path.',
+  '{} agrees, but quietly.',
+  '{} raises an eyebrow.',
+  '{} drives the getaway car.',
+  '{} floats by on its back.',
+  '{} wraps it all in brown paper.',
+  '{} hangs a lantern in the doorway.',
+  '{} dances with the broom.',
+  '{} climbs up for a better view.',
+  '{} unties the boat.',
+  '{} tosses a coin and keeps the answer.',
+  '{} takes the long way around the lake.',
+  '{} naps in the hammock between notes.',
+  '{} sketches a horizon.',
+  '{} warms up the engine.',
+  '{} buttons up against the wind.',
+  '{} gathers driftwood.',
+  '{} lets the cat in.',
+  '{} whispers the ending.',
+  '{} finds the light switch.',
+  '{} picks blackberries along the fence.',
+  '{} salutes from the next hill.',
+  '{} irons out the creases.',
+  '{} waits at the station with flowers.',
+  '{} polishes the brass.',
+  '{} shares its umbrella with a stranger.',
+  '{} plants something and walks away.',
+  '{} keeps the change.',
 ];
-const turns={chance:['It never tells it the same way twice.','Some notes only show up when they feel like it.','A few notes are left to luck.','Ask again and you’ll get another answer.','It rolls the dice and likes every answer.','Some of these notes are only passing through.','Luck has a seat in this band.','It leaves gaps for the starlight.'],arp:['Every note unfolds into a chord, like a map.','Each note brings friends.','Single notes climb into little staircases.','Every note arrives with its family.','One tap, and a string of lanterns lights up.','The notes travel in small flocks.','Each note takes the stairs, two at a time.'],octave:['Now and then it leaps up a flight of stairs.','It keeps changing floors.','Sometimes it answers from the attic.','It waves from the roof, then from the street.','Now and then it stands on a chair.','It dives, and surfaces somewhere brighter.','The same tune, on taller and shorter legs.']};
-const hash=text=>[...text].reduce((n,c)=>Math.imul(n^c.codePointAt(0),16777619),2166136261)>>>0,pick=(list,n)=>list[n%list.length];
-const heard=tr=>tr.mute||!tr.level?[]:tr.ps.filter(p=>p.on&&p.chance&&p.level);
-const voices=notes=>notes.map(p=>p.voice).join(),own=Object.fromEntries(Array.from({length:PRESETS},(_,i)=>{const s=preset(i);return [s.title,s.parts.map(t=>voices(t.notes))]}));
-const called=v=>v===0?'A Meridian chime':v===16?'A string section':'The '+(v===11?'electric piano':instruments[v].toLowerCase());
+// Each kit line can only be used when its drums are really playing.
+const kits = [
+  [
+    [7],
+    [
+      'The kick keeps walking. Everything else gets to wander.',
+      'One steady heart, and a pocketful of loose change.',
+      'The kick is the only one here with a job.',
+      'The kick is a lighthouse. Steer by it.',
+      'A big soft boot comes down, right where you hoped.',
+      'The kick knocks from inside the hill.',
+      'The kick lays the stones, and the night crosses over.',
+    ],
+  ],
+  [
+    [9],
+    [
+      'The hi-hat ticks like a clock that’s having fun.',
+      'Hats whisper gossip between the beats.',
+      'The hi-hat sprinkles salt on everything.',
+      'Tiny cymbals, busy as sparrows.',
+      'The hi-hat sews the seconds together.',
+    ],
+  ],
+  [
+    [22],
+    [
+      'The shaker has sand in its shoes and isn’t sorry.',
+      'A shaker, scattering seeds.',
+      'The shaker is mostly beach.',
+      'A shaker, dry leaves with a schedule.',
+      'The shaker sweeps the porch, then sweeps it again.',
+      'A pocketful of seeds, dancing before they’re planted.',
+    ],
+  ],
+  [
+    [23],
+    [
+      'Hands clap in a room just down the hall.',
+      'Somebody claps like they’ve heard good news.',
+      'The clap lands like a book shut on a happy ending.',
+      'A clap, and the pigeons rearrange themselves.',
+      'Two hands meet and agree on everything.',
+      'The clap is applause for the silence before it.',
+    ],
+  ],
+  [
+    [20],
+    [
+      'A woodblock knocks. It never waits for the door.',
+      'Wood on wood, like a polite woodpecker.',
+      'The woodblock has one opinion and good timing.',
+      'A woodblock, a small horse crossing a small bridge.',
+      'The woodblock cracks walnuts for the whole table.',
+      'Someone is building a very tiny boat out of woodblock.',
+    ],
+  ],
+  [
+    [21],
+    [
+      'The rim clicks its tongue and moves along.',
+      'A rim click, dry as a good joke.',
+      'The rim taps out directions for the lost.',
+      'Click goes the rim, like a latch on a garden gate.',
+      'The rim snaps its twigs and watches the fire.',
+    ],
+  ],
+  [
+    [24],
+    [
+      'The ride cymbal rains gently on everyone.',
+      'The ride cymbal draws one long shining line.',
+      'A ride cymbal, streetlight on wet pavement.',
+      'The ride goes around the lake and comes back glowing.',
+      'Bronze dust, settling for as long as it likes.',
+    ],
+  ],
+  [
+    [8, 10],
+    [
+      'Snare and tom argue about directions and enjoy every minute.',
+      'The snare tells jokes, and the tom gets them a beat later.',
+      'Snare and tom, two neighbors with one long porch.',
+      'The tom rolls the barrel. The snare counts them in.',
+    ],
+  ],
+  [
+    [],
+    [
+      'Things that go bump in the night, bumping in time.',
+      'The machinery of the sky, recently oiled.',
+      'Small feet on a roof made of stars.',
+      'The clocks have formed a band.',
+      'Someone is tapping on the hull of the evening.',
+      'Loose change in the dryer of the universe.',
+      'The night drums its fingers on the table.',
+      'A parade of ants, perfectly in step.',
+      'Everything that ticks has been invited.',
+      'A train crosses the far side of the dream.',
+      'Someone upstairs is learning to tap dance.',
+      'The planets drop their spoons in excellent order.',
+      'Footsteps on gravel, headed somewhere good.',
+      'The engine of the evening turns over and catches.',
+      'A pocket watch, a puddle, a very small storm.',
+      'The rain has been practicing.',
+      'Knuckles on an old oak door, friendly ones.',
+      'The stars play dominoes and slap the table.',
+    ],
+  ],
+];
+const turns = {
+  chance: [
+    'It never tells it the same way twice.',
+    'Some notes only show up when they feel like it.',
+    'A few notes are left to luck.',
+    'Ask again and you’ll get another answer.',
+    'It rolls the dice and likes every answer.',
+    'Some of these notes are only passing through.',
+    'Luck has a seat in this band.',
+    'It leaves gaps for the starlight.',
+  ],
+  arp: [
+    'Every note unfolds into a chord, like a map.',
+    'Each note brings friends.',
+    'Single notes climb into little staircases.',
+    'Every note arrives with its family.',
+    'One tap, and a string of lanterns lights up.',
+    'The notes travel in small flocks.',
+    'Each note takes the stairs, two at a time.',
+  ],
+  octave: [
+    'Now and then it leaps up a flight of stairs.',
+    'It keeps changing floors.',
+    'Sometimes it answers from the attic.',
+    'It waves from the roof, then from the street.',
+    'Now and then it stands on a chair.',
+    'It dives, and surfaces somewhere brighter.',
+    'The same tune, on taller and shorter legs.',
+  ],
+};
+const hash = text =>
+    [...text].reduce((n, c) => Math.imul(n ^ c.codePointAt(0), 16777619), 2166136261) >>> 0,
+  pick = (list, n) => list[n % list.length];
+const heard = tr => (tr.mute || !tr.level ? [] : tr.ps.filter(p => p.on && p.chance && p.level));
+const voices = notes => notes.map(p => p.voice).join(),
+  own = Object.fromEntries(
+    Array.from({ length: PRESETS }, (_, i) => {
+      const s = preset(i);
+      return [s.title, s.parts.map(t => voices(t.notes))];
+    }),
+  );
+const called = v =>
+  v === 0
+    ? 'A Meridian chime'
+    : v === 16
+      ? 'A string section'
+      : 'The ' + (v === 11 ? 'electric piano' : instruments[v].toLowerCase());
 
 // `tale` is the title the song was born with, so renaming a song keeps its story.
-export function scene(tale,home){
- if(Object.hasOwn(written,tale))return written[tale][0];
- // "Still Sea2" and "Still Sea (2)" are versions of "Still Sea".
- const [first,second]=tale.replace(/[\s\d()]+$/,'').split(' '),at=nouns.indexOf(second);
- if(Object.hasOwn(scenes,first)&&at>=0)return scenes[first][at];
- const n=hash(tale);return pick(scenes[pick(home.scale.startsWith('Major')?['Gold','Soft','Slow','Still']:['Blue','Low','Cold','Deep','Red','Pale'],n)],Math.floor(n/7))
+export function scene(tale, home) {
+  if (Object.hasOwn(written, tale)) return written[tale][0];
+  // "Still Sea2" and "Still Sea (2)" are versions of "Still Sea".
+  const [first, second] = tale.replace(/[\s\d()]+$/, '').split(' '),
+    at = nouns.indexOf(second);
+  if (Object.hasOwn(scenes, first) && at >= 0) return scenes[first][at];
+  const n = hash(tale);
+  return pick(
+    scenes[
+      pick(
+        home.scale.startsWith('Major')
+          ? ['Gold', 'Soft', 'Slow', 'Still']
+          : ['Blue', 'Low', 'Cold', 'Deep', 'Red', 'Pale'],
+        n,
+      )
+    ],
+    Math.floor(n / 7),
+  );
 }
-export function piece(tale,i,tr,home){
- const ps=heard(tr);if(!ps.length)return tr.mute||!tr.level?'Muted. It’s biding its time.':'Silent. Even planets take a day off.';
- // Galaxies step through each list together, so a song never repeats a line.
- const born=home?tale+home.root+home.scale:tale,at=(list,use)=>pick(list,hash(use+born)%9973+i),weight={};for(const p of ps)weight[p.voice]=(weight[p.voice]??0)+p.chance/p.period;
- const order=Object.keys(weight).map(Number).sort((a,b)=>weight[b]-weight[a]),tuned=order.filter(v=>!isDrum(v)),said=[];
- if(own[tale]?.[i]===voices(tr.ps)&&ps.length===6)said.push(written[tale][i+1]);
- else if(tuned.length){said.push(at(leads[tuned[0]],'lead'));const next=order.find(v=>v!==tuned[0]);if(next!==undefined)said.push(at(partners,'partner').replace('{}',called(next)))}
- else said.push(at(kits.flatMap(([need,lines])=>need.every(v=>order.includes(v))?lines:[]),'kit'));
- const extra=tr.arp!=='0'?turns.arp:tr.octave?turns.octave:tuned.length&&ps.some(p=>p.chance<100)?turns.chance:null;
- if(extra)said.push(at(extra,'turn'));
- return said.join(' ')
+export function piece(tale, i, tr, home) {
+  const ps = heard(tr);
+  if (!ps.length)
+    return tr.mute || !tr.level
+      ? 'Muted. It’s biding its time.'
+      : 'Silent. Even planets take a day off.';
+  // Galaxies step through each list together, so a song never repeats a line.
+  const born = home ? tale + home.root + home.scale : tale,
+    at = (list, use) => pick(list, (hash(use + born) % 9973) + i),
+    weight = {};
+  for (const p of ps) weight[p.voice] = (weight[p.voice] ?? 0) + p.chance / p.period;
+  const order = Object.keys(weight)
+      .map(Number)
+      .sort((a, b) => weight[b] - weight[a]),
+    tuned = order.filter(v => !isDrum(v)),
+    said = [];
+  if (own[tale]?.[i] === voices(tr.ps) && ps.length === 6) said.push(written[tale][i + 1]);
+  else if (tuned.length) {
+    said.push(at(leads[tuned[0]], 'lead'));
+    const next = order.find(v => v !== tuned[0]);
+    if (next !== undefined) said.push(at(partners, 'partner').replace('{}', called(next)));
+  } else
+    said.push(
+      at(
+        kits.flatMap(([need, lines]) => (need.every(v => order.includes(v)) ? lines : [])),
+        'kit',
+      ),
+    );
+  const extra =
+    tr.arp !== '0'
+      ? turns.arp
+      : tr.octave
+        ? turns.octave
+        : tuned.length && ps.some(p => p.chance < 100)
+          ? turns.chance
+          : null;
+  if (extra) said.push(at(extra, 'turn'));
+  return said.join(' ');
 }
