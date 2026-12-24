@@ -147,6 +147,7 @@ test('every main control is on screen with a usable touch area at 15 sizes',asyn
    });
    assert.deepEqual([r.out,r.small,r.hits],[[],[],[]],w+'×'+h+(wide?' wide font':'')+' view '+i);assert.ok(r.R>=28,w+'×'+h+' radius '+r.R)
   }
+  await p.context().close()
  }
 });
 test('tap auditions without moving; drag keeps the finger offset',chromiumOnly,async t=>{
@@ -224,7 +225,7 @@ test('the main page uses the space it has without overlaps',async t=>{
  for(const [w,h] of [[320,568],[375,667],[402,755],[402,874],[768,1024],[844,390],[1280,800],[1920,1080]]){
   const p=await open(t,{w,h}),r=await p.evaluate(()=>{const {W,places,row}=meridian.layout(),s=document.getElementById('stage').getBoundingClientRect(),D=places[0].R*1.08;
    return {D,row,left:Math.min(...places.map(q=>q.x))-D,right:W-Math.max(...places.map(q=>q.x))-D,top:places[0].y-D-s.top,bottom:s.bottom-places[2].y-D,gap:Math.min(...places.flatMap((a,i)=>places.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y))))-2*D}});
-  const says=w+'×'+h+' '+JSON.stringify(r);t.diagnostic(says);assert.ok(r.left>=0&&r.right>=0&&r.top>=0&&r.bottom>=0&&r.gap>0,says);assert.ok(r.gap<4||Math.min(r.left,r.right)<16||r.top<10,'room to grow '+says);await p.close()
+  const says=w+'×'+h+' '+JSON.stringify(r);t.diagnostic(says);assert.ok(r.left>=0&&r.right>=0&&r.top>=0&&r.bottom>=0&&r.gap>0,says);assert.ok(r.gap<4||Math.min(r.left,r.right)<16||r.top<10,'room to grow '+says);await p.context().close()
  }
 });
 test('the galaxy turns with the tempo, stars follow notes, and the sky can be turned off',async t=>{
@@ -339,7 +340,7 @@ test('held sideways, the visualizer puts the wordmark diagonally opposite the so
    await p.evaluate(()=>app.classList.remove('bar'));await wait(p,1100);const r=await look();
    assert.ok(r.right>=0&&r.right<70&&r.bottom>=14&&r.bottom<40&&r.name[0]<70&&r.name[1]<40&&r.shown===1&&!r.over,w+' '+world+' '+JSON.stringify(r))
   }
-  await p.close()
+  await p.context().close()
  }
 });
 test('no menu opens a picker or the keyboard by itself',async t=>{
@@ -419,7 +420,7 @@ test('visualizer controls work, fade away, and never change the notes',async t=>
   await p.click('#views button:nth-child(4)');await lands('Whirlpool');await p.click('#songNext');assert.deepEqual(await now(),['Whirlpool','Night Ferry','View Whirlpool']);await p.click('#songPrev');await p.keyboard.press('ArrowRight');await lands('Slow Bloom');
   await p.fill('#showVolume','25');assert.equal(await p.inputValue('#volume'),'25');
   await p.check('#pin');await reaches('showBar',0);assert.equal(await p.evaluate(()=>getComputedStyle(showInfo).opacity),'1');await p.mouse.click(w-4,4);await reaches('showBar',1);
-  await p.click('#showPlay');assert.equal(await p.getAttribute('#showPlay','aria-label'),'Play');await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('.track'));assert.deepEqual(p.problems,[])
+  await p.click('#showPlay');assert.equal(await p.getAttribute('#showPlay','aria-label'),'Play');await p.click('#showExit');await wait(p,200);assert.ok(await p.isVisible('.track'));assert.deepEqual(p.problems,[]);await p.context().close()
  }
 });
 test('the installed app fills an iPhone screen and keeps its header below the status bar',chromiumOnly,async t=>{
