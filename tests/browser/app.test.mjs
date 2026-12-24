@@ -269,12 +269,15 @@ test('Help opens section by section, fits every screen and never touches the mus
   await p.click('#help');assert.equal(await p.locator('#guide details[open]').count(),0);assert.deepEqual(p.problems,[]);await p.context().close()
  }
 });
-test('in landscape the controls spread evenly over the full height',async t=>{
- for(const [w,h] of [[667,375],[844,390],[874,402],[932,430],[956,440]]){
+test('landscape spreads the controls, and keeps a galaxy tempo and loop on top of the player',async t=>{
+ for(const [w,h] of [[568,320],[667,375],[844,390],[874,402],[932,430],[956,440]]){
   const p=await open(t,{w,h,...phone});
-  for(const world of [-1,0,2]){
-   const r=await p.evaluate(i=>{meridian.focusTrack(i);const b=[...document.querySelectorAll('.title,aside,.track,.count,footer')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return {gaps:b.slice(1).map((x,i)=>x.top-b[i].bottom),top:b[0].top,end:innerHeight-b.at(-1).bottom}},world),says=w+'×'+h+' '+world+' '+JSON.stringify(r);
-   assert.ok(Math.max(...r.gaps)-Math.min(...r.gaps)<1.5,says);assert.ok(Math.min(...r.gaps)>=3&&r.top<20&&r.end>=0&&r.end<24,says)
+  const read=i=>p.evaluate(i=>{meridian.focusTrack(i);const b=[...document.querySelectorAll('.title,.edit,#voices,.track,.count,footer')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return {gaps:b.slice(1).map((x,i)=>x.top-b[i].bottom),top:b[0].top,end:innerHeight-b.at(-1).bottom,menu:document.querySelector('header').getBoundingClientRect().top}},i);
+  const wide=await read(-1),says=r=>w+'×'+h+' '+JSON.stringify(r);
+  if(h>330){assert.ok(Math.max(...wide.gaps)-Math.min(...wide.gaps)<1.5,says(wide));assert.ok(Math.min(...wide.gaps)>=3,says(wide))}
+  for(const world of [0,2]){
+   const r=await read(world),[menus,planets,tempo,loop,player]=r.gaps;assert.ok(Math.abs(loop)<6&&Math.abs(player)<6,says(r));assert.ok(r.end>=0&&r.end<24&&r.top>=0,says(r));
+   if(h>=375)assert.ok(r.top>20&&menus>12&&planets>10&&tempo>14,says(r));assert.ok(Math.abs(r.menu-wide.menu)<8,says([r.menu,wide.menu]))
   }
   await p.context().close()
  }
