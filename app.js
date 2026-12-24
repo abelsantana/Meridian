@@ -10,6 +10,8 @@ const make=(tag,props={},...kids)=>{
  e.append(...kids);return e
 };
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+const fill=e=>e.style.setProperty('--at',(e.value-e.min)/(e.max-e.min)*100+'%');
+document.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target)});
 const memory={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 const WORKING='meridian.v3.working',ROUTE='meridian.v3.route';
 
@@ -48,7 +50,7 @@ function load(song,origin){
    tr.ps.forEach((p,j)=>Object.assign(p,notes[j]))
   })
  });
- for(const tr of tracks){tr.slider.value=tr.level*100;showMute(tr);tr.ps.forEach(showPlanet)}
+ for(const tr of tracks){tr.slider.value=tr.level*100;fill(tr.slider);showMute(tr);tr.ps.forEach(showPlanet)}
  el.title.textContent=title;describe();showRates();focusTrack(wide?-1:world);remember()
 }
 // Keeps one step back. Browsing untouched presets does not push out an edited mix.
@@ -73,7 +75,7 @@ function recall(){
   const {song}=book.readSong(w.song);let from=0;
   try{from=safeStart(w.start)}catch{}
   try{if(w.previous)previous={song:book.readSong(w.previous.song).song,start:safeStart(w.previous.start)}}catch{}
-  if(w.volume>=0&&w.volume<=100){el.volume.value=w.volume;engine.setVolume(w.volume/100)}
+  if(w.volume>=0&&w.volume<=100){el.volume.value=w.volume;fill(el.volume);engine.setVolume(w.volume/100)}
   load(song,from);edited=!!w.edited;return true
  }catch{return false}
 }
@@ -144,7 +146,7 @@ function countdown(t){
  const s=Math.ceil(clock.remaining(t));if(s===counted)return;counted=s;
  const pad=v=>String(v).padStart(2,'0');
  el.loop.textContent=(s>=86400?Math.floor(s/86400)+'d ':'')+(s>=3600?pad(Math.floor(s/3600)%24)+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60);
- const label=clock.cycle*60/clock.bpm>=3600?'Different tempos · realigns in':'Loop in';
+ const label=clock.cycle*60/clock.bpm>=3600?'Tempos realign in':'Loop in';
  if(el.loopLabel.textContent!==label)el.loopLabel.textContent=label
 }
 
@@ -250,7 +252,7 @@ el.chanceBtn.onclick=()=>{
  });
  el.chanceRows.replaceChildren(...rows.map(r=>r.row));
  function refresh(){
-  rows.forEach(({slider,value},i)=>{slider.value=ps[i].chance;value.textContent=ps[i].chance+'%';slider.setAttribute('aria-valuetext',value.textContent)});
+  rows.forEach(({slider,value},i)=>{slider.value=ps[i].chance;fill(slider);value.textContent=ps[i].chance+'%';slider.setAttribute('aria-valuetext',value.textContent)});
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',ps.every((p,i)=>p.chance===presets[j][i])))
  }
  buttons.forEach((b,j)=>b.onclick=()=>{edit(()=>ps.forEach((p,i)=>{p.chance=presets[j][i]}));refresh()});
@@ -368,7 +370,7 @@ el.backupFile.onchange=async()=>{
 
 // ---- Drawing ------------------------------------------------------------
 const cv=el.sky,c=cv.getContext('2d'),back=el.backdrop,still=matchMedia('(prefers-reduced-motion:reduce)');
-let view,later,frame=0,stale=true,seen=null;
+let view,frame=0,stale=true,seen=null;
 // Phones report audio time in coarse steps. Glide between them so motion stays even.
 function glide(wall){
  const t=engine.now();
@@ -407,7 +409,10 @@ function paintBackdrop(){
    }g.restore()
   }
  }
- for(let i=0;i<W*H/520;i++){const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25;g.globalAlpha=rnd()*.7+.15;dot(x,y,r,'#d5eaff',g);if(r>1.34)glow(x,y,7,'#84bbff66',g)}
+ for(let i=0;i<W*H/520;i++){
+  // Stars fade out behind the controls so text stays clear.
+  const x=rnd()*W,y=rnd()*H,r=rnd()**5*1.15+.25,dim=y>area.y+area.h-20&&W<900?.25:1;g.globalAlpha=(rnd()*.7+.15)*dim;dot(x,y,r,'#d5eaff',g);if(r>1.34&&dim===1)glow(x,y,7,'#84bbff66',g)
+ }
  g.globalAlpha=1;
  for(const {tr,x,y,R} of places){
   if(wide){
@@ -459,7 +464,7 @@ function draw(){
   c.clearRect(view.area.x,view.area.y,view.area.w,view.area.h);
   for(const {tr,x,y,R} of view.places)for(const p of tr.ps)lit=drawPlanet(p,x,y,R,t,wall)||lit;
   countdown(t);
-  if(engine.live||lit)if(still.matches){clearTimeout(later);later=setTimeout(draw,400)}else draw()
+  if(engine.live||lit)draw()
  })
 }
 function relayout(){stale=true;draw()}
@@ -519,7 +524,7 @@ el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).t
 
 el.prev.innerHTML=icon('M15 6l-6 6 6 6');el.next.innerHTML=icon('M9 6l6 6-6 6');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
 if(!recall())load(book.preset(0),0);
-showState();
+fill(el.volume);showState();
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 // For the console and the browser tests.
 globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,applyKey,layout,get state(){return {title,home,drift,start,previous,edited,wide,world}}};

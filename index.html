@@ -12,11 +12,13 @@ main>:not(canvas,dialog){position:relative;pointer-events:none}
 main :is(button,input,select){pointer-events:auto}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer;border:var(--thin);border-radius:40px;background:#101b29a6;display:inline-flex;gap:8px;justify-content:center;align-items:center;min-height:44px;min-width:44px;padding:0 15px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button:hover,button:focus-visible{background:#26374b;border-color:#ffda94}
+button:active,button:focus-visible{background:#26374b;border-color:#ffda94}@media(hover:hover){button:hover{background:#26374b;border-color:#ffda94}#play:hover{background:#ffebba}}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 small,output{font:11px monospace;letter-spacing:.16em;text-transform:uppercase;color:#a5b8cb}
-input[type=range]{accent-color:var(--ink,var(--gold));cursor:pointer;margin:0;height:44px;min-width:0}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;color:var(--ink,var(--gold));cursor:pointer;margin:0;height:44px;min-width:0;--bar:linear-gradient(90deg,currentColor var(--at,50%),#ffffff24 0)}
+::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--bar)}::-moz-range-track{height:4px;border-radius:4px;background:var(--bar)}
+::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #0c1624}::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #0c1624}
 select{border:var(--thin);border-radius:24px;padding:6px 9px;background:#111d2d;color:#fff;font:14px system-ui;cursor:pointer;min-height:44px;min-width:0;width:100%}
 h1,h2{font-family:Georgia;font-weight:400}h1{font-size:30px;letter-spacing:-.04em;margin:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}h2{font-size:28px;margin:0}
 p{color:#cad7e4;font-size:14px;line-height:1.45;margin:10px 0}b{color:var(--gold)}
@@ -36,7 +38,7 @@ header>:last-child{justify-self:end}
 aside,.edit,#voices,.count,.steps,footer,label{display:flex;align-items:center}
 aside{gap:12px}.edit{gap:7px}.edit button{white-space:nowrap}
 #voices button{background:transparent;border-color:transparent;gap:6px;padding:0 9px;font:13px monospace}
-#voices button:hover{border:var(--thin)}#voices button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#voices button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 i{display:block;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%;width:10px;height:10px}
 #rack{display:flex;gap:24px;width:min(100%,960px)}
 .track{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(50px,99px) 44px;gap:2px 8px;justify-content:center;align-items:center;justify-items:center}
@@ -51,7 +53,7 @@ i{display:block;background:currentColor;box-shadow:0 0 10px currentColor;border-
 time{font:18px monospace;color:var(--gold)}
 #status{color:var(--gold)}#status:not(:empty)~*{display:none}
 footer{gap:16px;border:var(--thin);background:#101a29e8;border-radius:56px;padding:6px 19px 6px 8px;box-shadow:0 16px 45px #0004}
-#play{background:var(--gold);color:#111824;border:none;width:50px;height:50px;padding:0}#play:hover{background:#ffebba}#play svg{fill:currentColor;stroke:none;width:25px;height:25px}
+#play{background:var(--gold);color:#111824;border:none;width:50px;height:50px;padding:0}#play:active{background:#ffebba}#play svg{fill:currentColor;stroke:none;width:25px;height:25px}
 #play.wait{animation:wait 1.2s infinite alternate}@keyframes wait{to{opacity:.45}}
 #reset{border:none;padding:0}label{gap:10px}#volume{width:80px}
 #ensemble{display:grid;justify-items:center}#ensemble:before{content:'ENSEMBLE';font:9px monospace;color:var(--dim);letter-spacing:.14em;margin-bottom:-5px}
@@ -122,7 +124,7 @@ header{grid-area:1/1}.title{grid-area:1/2;width:100%}#stage{grid-area:2/1/7/2;he
 <aside aria-label="Galaxy editor"><div class=edit><button id=mix>♫ Notes &amp; sounds</button><button id=chanceBtn>Chance &amp; timing</button></div><div id=voices role=group aria-label=Voices></div></aside>
 <div id=rack></div>
 <div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time></div>
-<footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume value=60></label></footer>
+<footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
 
 <dialog id=keyGuide aria-label="Ensemble key"><small>Ensemble key</small><h2 id=homeTitle></h2>
 <div class=pair><select id=targetRoot aria-label="Ensemble root"></select><select id=targetMode aria-label="Ensemble mode"></select></div>

@@ -178,9 +178,9 @@ test('edits do not pile up audio nodes, and everything is released after pausing
  await wait(p,1000);const edited=await count();assert.ok(edited<normal*2+60,normal+' → '+edited);
  await p.click('#play');await wait(p,10500);assert.equal(await count(),0);assert.equal(await p.evaluate(()=>meridian.engine.ctx.state),'suspended')
 });
-test('paused screens stop drawing and reduced motion slows it',async t=>{
+test('paused screens stop drawing; reduced motion keeps orbits smooth without pulses',async t=>{
  const frames=async p=>p.evaluate(()=>new Promise(ok=>{let n=0;const d=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){n++;return d.apply(this,a)};setTimeout(()=>ok(n),2000)}));
- assert.equal(await frames(await open(t)),0);const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>2&&n<8,String(n))
+ assert.equal(await frames(await open(t)),0);const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>60,n+' frames in 2 s')
 });
 test('planets move evenly when the audio clock advances in coarse steps',async t=>{
  const p=await open(t);await p.click('#play');await wait(p,400);
@@ -193,12 +193,16 @@ test('planets move evenly when the audio clock advances in coarse steps',async t
 test('blocked ensemble tempo names the galaxy, and long loops say why',async t=>{
  const p=await open(t);await p.evaluate(()=>{const {engine:e,tracks}=meridian;e.edit(()=>{tracks[2].num=320;tracks[2].den=78})});
  await p.click('[aria-label="Increase Ensemble BPM"]');assert.match(await p.textContent('#status'),/Whirlpool is already at 320 BPM/);
- const q=await open(t);await q.click('[aria-label="Increase Milky Way BPM"]');await wait(q,100);assert.match(await q.textContent('#loopLabel'),/realigns in/);assert.equal(await q.textContent('#loop'),'02:00:00')
+ const q=await open(t);await q.click('[aria-label="Increase Milky Way BPM"]');await wait(q,100);assert.match(await q.textContent('#loopLabel'),/realign in/);assert.equal(await q.textContent('#loop'),'02:00:00')
 });
 test('works offline after one visit and keeps songs through an update',async t=>{
  const p=await open(t,{path:'?offline'});await p.evaluate(()=>navigator.serviceWorker.ready);await p.click('#songs');await p.fill('#songName','Kept');await p.click('#saveSong');
  await p.evaluate(()=>caches.open('meridian-0.0.0-old'));await p.context().setOffline(true);await p.goto(base+'?offline');await wait(p,300);await p.click('#play');await wait(p,500);
  assert.deepEqual(await p.evaluate(()=>[meridian.engine.status,meridian.library.list()[0].song.title]),['playing','Kept'])
+});
+test('every slider shows its level',async t=>{
+ const p=await open(t);await p.evaluate(()=>meridian.focusTrack(0));await p.click('#chanceBtn');
+ assert.ok(await p.evaluate(()=>[...document.querySelectorAll('input[type=range]')].every(e=>parseFloat(e.style.getPropertyValue('--at'))===+e.value)))
 });
 test('installable',async t=>{
  const p=await open(t),cdp=await p.context().newCDPSession(p),{errors}=await cdp.send('Page.getAppManifest');assert.deepEqual(errors,[]);
