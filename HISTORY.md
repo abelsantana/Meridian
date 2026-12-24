@@ -54,6 +54,26 @@ Two independent audits of V3, one by Dot and one by Claude, found timing, storag
 | Harmony | Diatonic arpeggio chords, reversible transposition and flats where the key calls for them |
 | Phones | A layout that fits short and landscape screens, larger touch areas and an installable offline app |
 
+## V3.1 · A living sky
+
+Abel then played each build on his iPhone and directed the redesign from what he saw and heard. Claude designed the details and wrote the code.
+
+| Addition | Idea and direction | What Claude built |
+| --- | --- | --- |
+| Visual style | Abel supplied a mockup, then asked for quieter controls and a distant background | Painted galaxies, new typography, slimmer controls and drawn icons |
+| Six planets | Abel asked for six distinct planets shared by every galaxy, colored to suit each sun | Six drawn worlds with a palette for each galaxy |
+| Beat Lock | Abel wanted galaxy tempos that fit together, and kept the in-between speeds | Musical ratios lined up on a shared bar |
+| Planet volume and octaves | Abel asked for both, with patterns, random moves and a way to see them | Per-planet volume, octave patterns and fading arrows |
+| Celestials and Harmonies | Abel named the pages and divided sound from harmony | Two reorganized pages, with a duplicate key menu removed |
+| Moving sky | Abel asked for a galaxy that spirals to the tempo, twinkling stars and a rare comet | A sky driven by the same hits and beat as the orbits |
+| Dials | Abel asked what the rims could teach. Claude proposed a rhythm dial and a ring of notes. Abel chose the circle of fifths | A one-bar rhythm trail and a circle of fifths that lights as it plays |
+| Visualizer | Abel proposed the mode, the carousel and what it shows | Tap, swipe and fade controls with the names in a corner |
+| Main page songs | Abel wanted favorites to move through while listening | Starred songs with arrows and swipes |
+| Song scenes | Abel asked for a mood for each song without boilerplate | Scenes and galaxy lines, written by Claude |
+| Help | Abel supplied the text and the brief | The guided Help page, with its facts checked against the code |
+
+Claude did not change how new songs are composed. That method comes from V3.
+
 ## Why the randomizer works this way
 
 Abel wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.
