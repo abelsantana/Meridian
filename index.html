@@ -33,10 +33,12 @@ header{display:flex;align-items:center;justify-content:space-between;width:100%;
 .title{display:flex;align-items:center;justify-content:space-between;width:min(100%,320px);text-align:center}
 .title>div{pointer-events:auto!important;touch-action:pan-y;min-width:0;flex:1;display:grid;justify-items:center}
 .title>button{padding:0;background:none;border-color:transparent}.title>button svg{width:28px;height:28px}
+.title>button{position:relative;overflow:visible}.title>button span{position:absolute;top:calc(100% - 7px);left:9px;width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:10px;font-weight:500;letter-spacing:.02em;color:#a9abc9a6}.title>#next span{left:auto;right:9px;text-align:right}
+#song{letter-spacing:.06em;text-transform:none;font-size:13px;color:#b9b2dc;margin-bottom:-3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#song:empty{display:none}main:not(.over) h1{background:none;color:var(--ink);filter:none}
 #keyInfo{color:#b9b2dcb8;background:none;border-color:transparent;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;min-height:28px;padding:0 11px;line-height:1.15}
 #scaleFit[data-extra=true]{color:var(--gold)}
 #stage{flex:1;width:100%;min-height:0}
-#hint{color:var(--dim);font-size:14px;font-style:italic;text-align:center;max-width:480px;padding:0 8px;line-height:1.3;text-wrap:balance}.over aside,main:not(.over) #show,#showBar{display:none}
+#hint{color:#a9abc9b3;font-size:12.5px;font-style:italic;text-align:center;max-width:480px;padding:0 8px;line-height:1.3;text-wrap:balance}.over aside,main:not(.over) #show,#showBar{display:none}
 /* Visualizer: only the sky, plus a small bar that fades away. */
 .show>:not(canvas,#galaxy,.drift,#stage,#showBar,dialog){display:none!important}.show canvas{touch-action:none}
 main.show{display:flex;padding:max(14px,env(safe-area-inset-top)) 8px max(14px,env(safe-area-inset-bottom))}
@@ -99,10 +101,12 @@ main{gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(
 header{gap:0}h1{font-size:33px}
 aside{flex-direction:column;gap:4px;width:100%}.edit,#voices{width:100%;max-width:520px;justify-content:space-between}.edit button{flex:1}
 #voices button{flex:1;padding:0;flex-direction:column;gap:3px;font-size:12px}
+
 /* One row per galaxy, and only the open galaxy while editing. */
 #rack{display:grid;gap:5px;max-width:520px;padding:0 4px}
 .track{grid-template-columns:86px auto minmax(36px,1fr) 44px;gap:0 6px;justify-content:stretch}
-main:not(.over) .track:not(.chosen){display:none}
+main:not(.over) .track:not(.chosen){display:none}main:not(.over) #rack .track{grid-template-columns:auto minmax(36px,1fr) 44px;gap:0 14px}
+main:not(.over) #rack .track>button:first-child{display:none}main:not(.over) #rack .track .steps{grid-column:1}main:not(.over) #rack .track input{grid-column:2}main:not(.over) #rack .track>button:last-child{grid-column:3}
 #rack .track>button:first-child{width:100%;justify-content:flex-start;padding:0 0 0 6px;border-color:transparent;background:transparent}
 .track>*,.track .steps,.track>button:first-child{grid-row:1;grid-column:auto}.track>button:first-child{grid-column:1}.track .steps{grid-column:2}.track input{grid-column:3}.track>button:last-child{grid-column:4}.track>button:last-child{border-color:transparent;background:transparent}
 .track .steps button,footer .steps button{background:transparent;border-color:transparent;font-size:22px}
@@ -130,7 +134,7 @@ h1{font-size:23px}main{gap:4px 10px}
 </style></head><body>
 <main class=over id=app><div id=galaxy aria-hidden=true></div><div id=far class=drift aria-hidden=true></div><canvas id=backdrop aria-hidden=true></canvas><div id=near class=drift aria-hidden=true></div><canvas id=sky aria-hidden=true></canvas>
 <header><div class=brand>Meridian <sup>V3.1</sup></div><div class=bar><button id=songs>Songs</button><button id=show>Visualizer</button><button id=view>Edit Milky Way</button></div><button id=help><span class=long>How to play</span><span class=short>Help</span></button></header>
-<section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><h1 id=title title="About this song"></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
+<section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><small id=song></small><h1 id=title title="About this song"></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
 <div id=stage></div>
 <div id=hint></div>
 <aside aria-label="Galaxy editor"><div class=edit><button id=mix>Harmonies</button><button id=chanceBtn>Celestials</button></div><div id=voices role=group aria-label=Voices></div></aside>
@@ -186,7 +190,7 @@ h1{font-size:23px}main{gap:4px 10px}
 <p>The timer counts down until all 18 planets return to their places. Small tempo differences can make that take hours. The music keeps playing either way.</p>
 <p>Tap the song's <b>name</b> to read about its mood and each galaxy's part, or to move the whole song higher or lower.</p>
 <p><b>Visualizer</b> hides the controls and leaves only the galaxies. Tap the screen to bring up play, view and exit.</p>
-<p>The arrows move through the songs on your main page. Star songs in <b>Songs</b> to choose them. The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
+<p>On the main page, the arrows move through your songs. Inside a galaxy, they move to the next galaxy. Star songs in <b>Songs</b> to choose them. The arrows and the circular arrow replace your mix. <b>Songs</b> can bring back your last edited one.</p>
 <p><label class=switch><input type=checkbox id=moving> <span><b>Moving sky</b><br>The galaxy turns with the tempo and the stars twinkle with the notes.</span></label></p>
 <details id=reportBox><summary>Playback report</summary><p>If music stops on a locked phone, open this and share it. Nothing is sent anywhere.</p>
 <label><input type=checkbox id=route> Play through a media element (try this if the lock screen stops the music)</label>

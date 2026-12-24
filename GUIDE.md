@@ -89,7 +89,7 @@ Open a melody or bass galaxy to see its notes around the edge. They follow the *
 
 ## Read about a song
 
-Tap the song's title. You'll see its mood and what each galaxy plays. Both come from the notes, sounds and speed, so they change when you edit. The mood also appears on the main page, and each galaxy's line appears when you open it.
+Tap the song's title. You'll see a short scene for the song and a line for each galaxy. Every name Meridian can invent has its own scene, and a renamed song keeps the one it was born with. The galaxy lines follow the sounds: swap the marimba for a harp and the line changes too. The scene also appears on the main page, and each galaxy's line appears when you open it.
 
 ## Read the key
 

@@ -4,7 +4,7 @@ import * as book from './songs.js';
 import {Engine} from './audio.js';
 import {paintGalaxy,paints,paintPlanet,paintShade,planetSizes,BODY} from './art.js';
 import {makeSky} from './sky.js';
-import {mood,piece} from './words.js';
+import {scene,piece} from './words.js';
 const {scales,noteName,pitchName,keyName,compareNotes,pitchSet,arpeggio,chancePatterns}=core,{instruments,drumLabels,isDrum,lowVoices}=book;
 const el=new Proxy({},{get:(_,id)=>document.getElementById(id)}),tau=2*Math.PI;
 const make=(tag,props={},...kids)=>{
@@ -33,14 +33,14 @@ const engine=new Engine(tracks,{onstate:showState}),clock=engine.clock,library=n
  getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)
 });
 engine.element=memory.get(ROUTE)==='element';
-let title='',home={root:2,scale:'Major'},drift=0,start=0,previous=null,edited=false;
+let title='',tale='',home={root:2,scale:'Major'},drift=0,start=0,previous=null,edited=false;
 let showing=false,wide=true,world=0,drag=null,matched=true;
 const track=()=>tracks[world],planets=()=>track().ps;
 
 // ---- Arrangements -------------------------------------------------------
 function capture(name=title){
  const t=engine.now();
- return {v:book.VERSION,title:name,bpm:clock.bpm,home:{...home},drift,beat:core.wrap(clock.total+(t-clock.t0)*clock.bpm/60,48),parts:tracks.map(tr=>({
+ return {v:book.VERSION,title:name,...tale!==name&&{tale},bpm:clock.bpm,home:{...home},drift,beat:core.wrap(clock.total+(t-clock.t0)*clock.bpm/60,48),parts:tracks.map(tr=>({
   num:tr.num,den:tr.den,root:tr.root,scale:tr.scale,arp:tr.arp,octave:tr.octave,mute:tr.mute,level:tr.level,beat:core.wrap(tr.beat+(t-clock.t0)*clock.rate(tr)/60,4),
   notes:tr.ps.map(p=>({n:p.n,voice:p.voice,period:p.period,phase:core.frac(clock.at(p,t)),on:p.on,chance:p.chance,level:p.level,moved:p.moved}))
  }))}
@@ -49,7 +49,7 @@ function capture(name=title){
 function load(song,origin){
  drag=null;start=origin;edited=false;
  engine.replace(()=>{
-  title=song.title;home={...song.home};drift=song.drift;clock.bpm=song.bpm;clock.total=song.beat;
+  title=song.title;tale=song.tale??title;home={...song.home};drift=song.drift;clock.bpm=song.bpm;clock.total=song.beat;
   tracks.forEach((tr,i)=>{
    const {notes,...settings}=song.parts[i];Object.assign(tr,settings,{register:null});
    tr.ps.forEach((p,j)=>Object.assign(p,notes[j],{heard:0}))
@@ -58,7 +58,7 @@ function load(song,origin){
  for(const tr of tracks){tr.slider.value=tr.level*100;fill(tr.slider);showMute(tr);tr.ps.forEach(showPlanet)}
  matched=tracks.every(core.ratioOf);
  for(const tr of tracks)tr.marks=[];
- el.title.textContent=title;describe();showRates();focusTrack(wide?-1:world);remember()
+ describe();showRates();focusTrack(wide?-1:world);remember()
 }
 // Keeps one step back. Browsing untouched presets does not push out an edited mix.
 function change(song,origin,unsaved=false){
@@ -80,11 +80,20 @@ function mainSongs(){
 }
 const near=()=>typeof start==='number'?'p'+start:start.near;
 const origin=song=>({song,near:'s:'+song.title});
-function browse(step){
- const list=mainSongs(),n=list.length;if(!n)return;
- const at=list.findIndex(s=>s.key===near()),to=at<0?step>0?0:n-1:(at+step+n)%n;
- list[to].open();say((to+1)+' of '+n)
+// On the main page the arrows and swipes change the song. Inside a galaxy they change the galaxy.
+function neighbor(step){
+ if(!wide){const i=(world+step+3)%3;return {name:tracks[i].name,go:()=>focusTrack(i)}}
+ const list=mainSongs(),n=list.length;if(!n)return null;
+ const at=list.findIndex(s=>s.key===near()),to=at<0?step>0?0:n-1:(at+step+n)%n,key=list[to].key;
+ return {name:key[0]==='p'?book.titles[key.slice(1)]:key.slice(2),go:()=>{list[to].open();say((to+1)+' of '+n)}}
 }
+const browse=step=>neighbor(step)?.go();
+function showTitle(){
+ el.title.textContent=wide?title:track().name;el.song.textContent=wide?'':title;el.title.style.setProperty('--ink',track().ink);
+ for(const [b,step] of [[el.prev,-1],[el.next,1]]){const name=neighbor(step)?.name??'';b.lastChild.textContent=name;b.setAttribute('aria-label',(step<0?'Previous ':'Next ')+(wide?'song: ':'galaxy: ')+name)}
+}
+// The lock screen's own buttons always change the song.
+function skip(step){const inside=!wide;wide=true;const to=neighbor(step);wide=!inside;to?.go()}
 el.prev.onclick=()=>browse(-1);el.next.onclick=()=>browse(1);
 el.reset.onclick=()=>change(typeof start==='number'?book.preset(start):start.song,start);
 // Swiping the title works like the arrows.
@@ -132,7 +141,7 @@ el.play.onclick=()=>{engine.status==='playing'?engine.stop():engine.start()};
 function describe(){
  if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Meridian',artwork:[{src:'icons/512.png',sizes:'512x512',type:'image/png'}]})
 }
-for(const [action,fn] of [['play',()=>engine.start()],['pause',()=>engine.stop()],['stop',()=>engine.stop()],['previoustrack',()=>browse(-1)],['nexttrack',()=>browse(1)]])
+for(const [action,fn] of [['play',()=>engine.start()],['pause',()=>engine.stop()],['stop',()=>engine.stop()],['previoustrack',()=>skip(-1)],['nexttrack',()=>skip(1)]])
  try{navigator.mediaSession.setActionHandler(action,fn)}catch{}
 document.addEventListener('visibilitychange',()=>{
  engine.note(document.hidden?'page hidden':'page visible');
@@ -219,7 +228,7 @@ function focusTrack(i){
  el.app.classList.toggle('over',wide);tracks.forEach(t=>t.box.classList.toggle('chosen',t.i===i));
  el.rootNote.value=tr.root;el.mode.value=tr.scale;el.arp.value=tr.arp;el.octave.value=tr.octave;
  el.view.replaceChildren(wide?'Edit Milky Way':'Galaxies');el.view.setAttribute('aria-label',wide?'Edit Milky Way':'All galaxies');
- el.voices.replaceChildren(...tr.ps.map(p=>p.b));harmony();relayout()
+ el.voices.replaceChildren(...tr.ps.map(p=>p.b));showTitle();harmony();relayout()
 }
 el.view.onclick=()=>focusTrack(wide?0:-1);
 
@@ -406,12 +415,12 @@ el.moveDown.onclick=()=>moveSong(-1);el.moveUp.onclick=()=>moveSong(1);el.moveHo
 const FOUND='meridian.v3.found';
 function tell(){
  if(!wide)memory.set(FOUND,'yes');
- el.hint.textContent=!wide?piece(track(),clock.bpm):memory.get(FOUND)?mood(title,home,clock.bpm,tracks):'Tap a galaxy to edit its six planets'
+ el.hint.textContent=!wide?piece(tale,world,track()):memory.get(FOUND)?scene(tale,home):'Tap a galaxy to edit its six planets'
 }
 el.title.onclick=el.keyInfo.onclick=()=>{
  if(titleBar.swiped)return;
- harmony();el.aboutTitle.textContent=title;el.aboutMood.textContent=mood(title,home,clock.bpm,tracks);
- el.pieces.replaceChildren(...tracks.map(tr=>{const b=make('b',{textContent:tr.name+' · '+tr.role});b.style.color=tr.ink;return make('p',{},b,piece(tr,clock.bpm))}));
+ harmony();el.aboutTitle.textContent=title;el.aboutMood.textContent=scene(tale,home);
+ el.pieces.replaceChildren(...tracks.map(tr=>{const b=make('b',{textContent:tr.name+' · '+tr.role});b.style.color=tr.ink;return make('p',{},b,piece(tale,tr.i,tr))}));
  el.keyGuide.showModal();el.keyGuide.scrollTop=0
 };
 
@@ -469,7 +478,7 @@ el.createSong.onclick=()=>{
 };
 el.undoSong.onclick=()=>{const back=previous;previous={song:capture(),start};load(back.song,back.start);edited=true;remember();el.songSheet.close()};
 el.saveSong.onclick=()=>attempt(()=>{
- title=library.save(capture(),el.songName.value);el.title.textContent=el.songName.value=title;start=origin(capture());
+ title=library.save(capture(),el.songName.value);el.songName.value=title;showTitle();start=origin(capture());
  edited=false;describe();remember();listSongs();notice('Saved '+title+'.')
 });
 el.backup.onclick=()=>attempt(()=>{
@@ -623,7 +632,7 @@ function drawDial({tr,x,y,R,tuned},t,wall){
  if(tuned){
   const set=pitchSet(tr),size=Math.max(11,Math.min(19,R*.085));c.textAlign='center';c.textBaseline='middle';
   for(let i=0;i<12;i++){
-   const n=(tr.root+i*7)%12,a=i/12*tau-tau/4,u=x+R*1.14*Math.cos(a),v=y+R*1.14*Math.sin(a),on=tr.rung.findLast(k=>k.n===n&&k.wall<=wall),f=on?1-(wall-on.wall)/750:0;
+   const n=(tr.root+i*7)%12,a=i/12*tau-tau/4,far=R*1.14+(R<130?3:0),u=x+far*Math.cos(a),v=y+far*Math.sin(a),on=tr.rung.findLast(k=>k.n===n&&k.wall<=wall),f=on?1-(wall-on.wall)/750:0;
    if(f){c.globalAlpha=f*.8;glow(u,v,size*1.5,on.color)}
    c.globalAlpha=f?.85+.15*f:.85;
    if(set.includes(n)||f){c.font=(i?'600 ':'700 ')+(size*(1+.25*f)).toFixed(1)+'px '+SANS;c.fillStyle=f>.15?'#fff':i?'#e4e0fa':'#ffd27e';c.fillText(pitchName(n,tr),u,v)}
@@ -715,7 +724,7 @@ el.route.onchange=()=>{
 };
 el.copyReport.onclick=()=>navigator.clipboard.writeText(el.report.textContent).then(()=>{el.copyReport.textContent='Copied'},()=>getSelection().selectAllChildren(el.report));
 
-el.prev.innerHTML=icon('M15 6l-6 6 6 6');el.next.innerHTML=icon('M9 6l6 6-6 6');el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
+el.prev.innerHTML=icon('M15 6l-6 6 6 6')+'<span></span>';el.next.innerHTML=icon('M9 6l6 6-6 6')+'<span></span>';el.songSheet.addEventListener('close',showTitle);el.reset.innerHTML=icon('M4 10a8 8 0 1 1 1 7M4 4v6h6');
 if(!recall())load(book.preset(0),0);
 fill(el.volume);showState();moveSky(memory.get(SKY)!=='off');
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});

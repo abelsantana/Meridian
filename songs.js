@@ -11,7 +11,7 @@ const scores=[
  ['Night Ferry',9,'Natural minor',62,[79,76,72,67,57,45],[5,3,7,8,10,16],[3,1,4,6,2,0]],
  ['Sun Dogs',7,'Major',114,[81,79,74,71,64,43],[2,3,4,5,6,8],[1,2.5,3,1.5,4,0]]
 ];
-export const PRESETS=scores.length;
+export const PRESETS=scores.length,titles=scores.map(s=>s[0]);
 const note=(n,voice,period,start,chance=100)=>({n,voice,period,phase:1-((start%period)||1e-9)/period,on:true,chance,level:1,moved:0});
 const arrange=(title,home,bpm,parts)=>({v:VERSION,title,bpm,home,drift:0,beat:0,parts:parts.map((notes,i)=>({
  num:1,den:1,...home,arp:'0',octave:0,mute:false,level:LEVELS[i],beat:0,notes
@@ -77,7 +77,8 @@ export function readSong(s){
  const known=between(s.beat,0,48);
  for(const t of parts)t.beat=known?t.beat??0:findBeat(parts.filter(u=>u.num*t.den===t.num*u.den).flatMap(u=>u.notes));
  const beat=known?s.beat:(parts.find(t=>t.num===t.den)??parts[0]).beat;
- return {song:{v:VERSION,title:s.title.slice(0,60),bpm:s.bpm,home:{root:s.home.root,scale:s.home.scale},drift:whole(s.drift,-11,11)?s.drift:0,beat,parts},replaced}
+ const tale=typeof s.tale==='string'&&s.tale!==s.title?{tale:s.tale.slice(0,60)}:{};
+ return {song:{v:VERSION,title:s.title.slice(0,60),...tale,bpm:s.bpm,home:{root:s.home.root,scale:s.home.scale},drift:whole(s.drift,-11,11)?s.drift:0,beat,parts},replaced}
 }
 const attempt=raw=>{try{return {raw,...readSong(raw)}}catch(e){return {raw,why:e.message}}};
 // Two entries are the same song whether or not it is on the main page.
@@ -103,13 +104,13 @@ export class Library{
   let name=wanted,i=2;while(taken.has(name))name=wanted+' ('+(i++)+')';return name
  }
  save(song,wanted){
-  const list=this.raw(),title=this.title(wanted.trim()||song.title,list);
-  this.write([{...song,title},...list]);return title
+  const list=this.raw(),title=this.title(wanted.trim()||song.title,list),tale=song.tale??song.title;
+  this.write([{...song,title,...tale!==title&&{tale}},...list]);return title
  }
  rename(raw,wanted){
   const list=this.raw(),found=list.find(s=>same(s,raw));
   if(!found||!wanted.trim())return null;
-  found.title=this.title(wanted.trim().slice(0,40),list,found);this.write(list);return found.title
+  found.tale??=found.title;found.title=this.title(wanted.trim().slice(0,40),list,found);this.write(list);return found.title
  }
  // Puts a song at the end of the main page's list, or takes it off.
  feature(raw,on){

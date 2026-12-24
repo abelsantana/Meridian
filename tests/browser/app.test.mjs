@@ -121,7 +121,7 @@ test('damaged saves are explained and never block playing or saving',async t=>{
 });
 test('an edited mix can be brought back after browsing presets',async t=>{
  const p=await open(t);await p.evaluate(()=>{meridian.focusTrack(0)});await p.click('#mix');await p.selectOption('[aria-label="Planet 1 note"]','81');await p.click('#mixer form button');
- for(let i=0;i<4;i++)await p.click('#next');await p.click('#songs');await p.click('#undoSong');assert.equal(await p.evaluate(()=>meridian.tracks[0].ps[0].n),81)
+ await p.evaluate(()=>meridian.focusTrack(-1));for(let i=0;i<4;i++)await p.click('#next');await p.click('#songs');await p.click('#undoSong');assert.equal(await p.evaluate(()=>meridian.tracks[0].ps[0].n),81)
 });
 test('songs can be renamed, deleted, backed up and restored',async t=>{
  const p=await open(t,{storage:{[KEY]:fixture()}});let answer='Night two';p.on('dialog',d=>d.accept(answer));
@@ -209,7 +209,7 @@ test('planet volume changes the sound, applies to ringing notes and is saved',as
  await p.evaluate(()=>{const s=document.querySelector('[aria-label="Planet 1 Marimba volume"]');s.value=30;s.dispatchEvent(new Event('input',{bubbles:true}));s.oninput?.()});await wait(p,200);
  const r=await p.evaluate(()=>{const q=meridian.tracks[0].ps[0];return {level:q.level,gains:meridian.engine.notes.filter(n=>n.p===q).map(n=>n.out.gain.value),saved:meridian.capture().parts[0].notes[0].level}});
  assert.equal(r.level,.3);assert.equal(r.saved,.3);for(const g of r.gains)assert.ok(Math.abs(g-.3)<.02,String(g));
- await p.click('#chanceDialog form button');await p.click('#next');assert.equal(await p.evaluate(()=>meridian.tracks[0].ps[0].level),1)
+ await p.click('#chanceDialog form button');await p.evaluate(()=>meridian.focusTrack(-1));await p.click('#next');assert.equal(await p.evaluate(()=>meridian.tracks[0].ps[0].level),1)
 });
 test('tempo buttons use musical ratios until set free, and matching lines them up',async t=>{
  const p=await open(t),bpm=()=>p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[2]),meridian.tracks[2].readout.dataset.unit]),up='[aria-label="Increase Whirlpool BPM"]';
@@ -242,6 +242,15 @@ test('dial marks show where each note fell in the bar, and open galaxies light t
  await p.click('#chanceBtn');await p.click('#sets button:last-child');await p.click('#chanceDialog form button');await wait(p,200);assert.equal(await tuned(),false);
  await p.evaluate(()=>meridian.focusTrack(-1));await p.click('#show');await wait(p,2500);assert.ok(await p.evaluate(()=>meridian.tracks.some(x=>x.marks.length)));assert.deepEqual(p.problems,[])
 });
+test('inside a galaxy the arrows change the galaxy, and only the main page changes the song',async t=>{
+ const p=await open(t,{w:320,h:568,...phone}),text=id=>p.textContent(id),sides=async()=>[await text('#prev'),await text('#next')];
+ assert.deepEqual(await sides(),['Sun Dogs','Night Ferry']);assert.equal(await text('#song'),'');const wide=await p.evaluate(()=>meridian.tracks[0].slider.offsetWidth);
+ await p.evaluate(()=>meridian.focusTrack(0));assert.deepEqual([await text('#song'),await text('#title'),...await sides()],['Slow Bloom','Milky Way','Whirlpool','Andromeda']);
+ assert.ok(await p.isHidden('.chosen>button:first-child'));assert.ok(await p.evaluate(()=>meridian.tracks[0].slider.offsetWidth)>wide*1.3);
+ for(const name of ['Andromeda','Whirlpool','Milky Way']){await p.click('#next');assert.equal(await text('#title'),name);assert.equal(await text('#song'),'Slow Bloom')}
+ await p.click('#prev');assert.equal(await text('#title'),'Whirlpool');await p.click('#view');assert.equal(await text('#title'),'Slow Bloom');await p.click('#next');assert.equal(await text('#title'),'Night Ferry');
+ await p.click('#songs');await p.fill('#songName','Mine');await p.click('#saveSong');await p.click('#songSheet form button');assert.equal(await text('#title'),'Mine');assert.match(await p.evaluate(()=>meridian.capture().tale??''),/Night Ferry/);assert.deepEqual(p.problems,[])
+});
 test('no menu opens a picker or the keyboard by itself',async t=>{
  const p=await open(t,{w:402,h:812,...phone});
  for(const [opener,world] of [['#keyInfo',-1],['#title',-1],['#songs',-1],['#help',-1],['#mix',0],['#chanceBtn',0],['#mix',2],['#chanceBtn',2]]){
@@ -253,9 +262,9 @@ test('no menu opens a picker or the keyboard by itself',async t=>{
 });
 test('each song and galaxy has a description',async t=>{
  const p=await open(t,{w:402,h:812,...phone});assert.match(await p.textContent('#hint'),/Tap a galaxy/);
- await p.evaluate(()=>meridian.focusTrack(1));assert.match(await p.textContent('#hint'),/deep bass/i);await p.evaluate(()=>meridian.focusTrack(-1));assert.match(await p.textContent('#hint'),/^Warm and hopeful/);
+ await p.evaluate(()=>meridian.focusTrack(1));assert.match(await p.textContent('#hint'),/^Roots\./);await p.evaluate(()=>meridian.focusTrack(-1));assert.match(await p.textContent('#hint'),/^A garden opens/);
  await p.click('#title');assert.equal(await p.textContent('#aboutTitle'),'Slow Bloom');assert.equal(await p.locator('#pieces p').count(),3);await p.click('#keyGuide form button');
- await p.click('#next');assert.match(await p.textContent('#hint'),/night crossing/);assert.deepEqual(p.problems,[])
+ await p.click('#next');assert.match(await p.textContent('#hint'),/last boat out/);assert.deepEqual(p.problems,[])
 });
 test('the key follows the galaxies and the whole song can move and return',async t=>{
  const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks.flatMap(tr=>tr.ps.map(q=>q.n)).join()),key=()=>p.textContent('#keyInfo'),first=await notes();

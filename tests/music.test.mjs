@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../core.js';
-import {preset,composeSong,isDrum,instruments} from '../songs.js';
-import {mood,piece} from '../words.js';
+import {preset,composeSong,readSong,isDrum,instruments} from '../songs.js';
+import {scene,scenes,piece} from '../words.js';
 import {seeded} from './helpers.mjs';
 const names=(root,scale)=>m.pitchSet({root,scale}).map(n=>m.pitchName(n,{root,scale})).join(' ');
 const chord=(n,root,scale)=>[0,...m.triad(n,{root,scale})].map(s=>m.noteName(n+s,{root,scale})).join(' ');
@@ -102,13 +102,17 @@ test('octave patterns move by whole octaves and stay in range',()=>{
 test('octave arrows fade from 6 to 11 on the clock face',()=>{
  const at=hour=>m.arrowFade(3+hour/12);for(const h of [0,3,6])assert.equal(at(h),1);assert.ok(Math.abs(at(8.5)-.5)<1e-9);for(const h of [11,11.5,11.99])assert.ok(at(h)<1e-9)
 });
-test('descriptions follow the music',()=>{
- const build=s=>s.parts.map(t=>({...t,ps:t.notes})),say=s=>mood(s.title,s.home,s.bpm,build(s));
- const all=[0,1,2].map(i=>say(preset(i)));assert.equal(new Set(all).size,3);
- assert.equal(all[0],'Warm and hopeful, with an easy sway. Like flowers opening in the sun.');assert.match(all[1],/slow and spacious.*night crossing/);assert.match(all[2],/lively/);
- const s=preset(0),[melody,bass,drums]=build(s);
- assert.match(piece(melody,s.bpm),/^Marimba, vibraphone and Meridian chimes|^Marimba and vibraphone|^Vibraphone/);assert.match(piece(bass,s.bpm),/deep bass/i);assert.match(piece(drums,s.bpm),/hi-hat, kick/i);
- assert.match(piece({...melody,arp:'1',octave:2},s.bpm),/rising chord\. Notes leap/);assert.equal(piece({...melody,mute:true},s.bpm),'Muted for now.');
- assert.match(piece({...melody,ps:melody.ps.map(p=>({...p,chance:50}))},s.bpm),/left to chance/);
- const random=seeded(3);for(let k=0;k<500;k++){const s=composeSong(random);for(const text of [say(s),...build(s).map(t=>piece(t,s.bpm))])assert.ok(/^[A-Z].*\.$/.test(text)&&!/undefined|NaN/.test(text),text)}
+test('every song has its own words, and they match what is playing',()=>{
+ const build=s=>s.parts.map(t=>({...t,ps:t.notes})),all=Object.values(scenes).flat();assert.equal(all.length,100);assert.equal(new Set(all).size,100);
+ const s=preset(0),[melody,bass,drums]=build(s),say=(t,i=0,tale='Slow Bloom')=>piece(tale,i,t);
+ assert.match(scene('Slow Bloom',s.home),/garden/);assert.match(say(melody),/Marimba and vibraphone trade petals/);assert.match(say(drums,2),/kick drum/);
+ assert.doesNotMatch(say({...melody,ps:melody.ps.map(p=>({...p,voice:15}))}),/arimba/);assert.match(say({...melody,ps:melody.ps.map(p=>({...p,voice:15}))}),/harp/i);
+ assert.match(say({...melody,mute:true}),/^Muted/);assert.notEqual(say({...melody,arp:'1'}),say(melody));
+ const random=seeded(3),heard=new Set();for(let k=0;k<2000;k++){
+  const s=composeSong(random),t=scene(s.title,s.home);assert.ok(Object.values(scenes).flat().includes(t));heard.add(t);
+  build(s).forEach((tr,i)=>{const text=piece(s.title,i,tr);assert.ok(/[.!]$/.test(text)&&!/undefined|\{|NaN/.test(text)&&text.length<150,text);
+   for(const [word,v] of [['kick',7],['hi-hat',9],['woodblock',20],['marimba',1],['flute',3]])if(text.toLowerCase().includes(word))assert.ok(tr.ps.some(p=>p.voice===v),text)})
+ }
+ assert.equal(heard.size,100);
+ const {song}=readSong({...composeSong(random),title:'For Mum',tale:'Gold Rain'});assert.equal(scene(song.tale,song.home),'Sun shower. Nobody runs.')
 });
