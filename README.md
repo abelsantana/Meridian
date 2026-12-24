@@ -25,8 +25,8 @@ Open [Meridian V3.1](http://127.0.0.1:8000/) and press **Play**. The [V1 music b
 ## A first experiment
 
 1. Start *Night Ferry*. Leave Whirlpool on **Steady** so you can hear the pulse.
-2. Choose **Milky Way → Celesta → Loose**. The fastest notes now leave gaps.
-3. Choose **Andromeda → Celesta → Sparse**. The outer bass planet still plays on every pass.
+2. Choose **Milky Way → Celestials → Loose**. The fastest notes now leave gaps.
+3. Choose **Andromeda → Celestials → Sparse**. The outer bass planet still plays on every pass.
 4. Bring Whirlpool down to **Loose**. The kick stays steady while the hi-hat plays on roughly 55% of crossings.
 5. Open **Songs** and save the mix before changing pieces.
 
@@ -34,13 +34,13 @@ Each galaxy has six independent percentages. At 0% a planet skips every automati
 
 ## Controls
 
-- **Resonance** sets the scale, individual notes, arpeggios, octave shifts and octave patterns. Randomize picks new pitches within the chosen scale.
-- **Ensemble key** under the title opens the harmony guide. Set ensemble key changes the reference. Transpose all moves pitched planets together, preserving intervals and skipping percussion. Moving away and back always returns to the original octave.
-- **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own volume, mute and tempo. With **Beat lock** on, galaxies step through musical ratios from ¼× to 4× the ensemble tempo and stay lined up. With it off, any BPM is allowed.
+- **Harmonies** set the scale, individual notes, arpeggios, octave shifts and octave patterns. Randomize picks new pitches within the chosen scale.
+- **The key** under the title follows your galaxies. Tap it to move the whole song higher or lower. Every interval stays the same, drums are skipped, and one tap returns to where the song began.
+- **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own volume, mute and tempo. With **Beat Lock** on, galaxies step through musical ratios from ¼× to 4× the ensemble tempo and stay lined up. With it off, any BPM is allowed.
 - **Visualizer** hides every control and fills the screen with the galaxies. Tap to bring up play, view and exit.
 - **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Songs can be renamed, deleted, backed up to a file and restored. Meridian also remembers the mix you have open. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
 
-- **Celesta** sets each planet's sound (27 synthesized instruments), volume, octave and hit chance, and nudges its orbit by a quarter beat, including from the keyboard.
+- **Celestials** set each planet's sound (27 synthesized instruments), volume, octave and hit chance, and nudges its orbit by a quarter beat, including from the keyboard.
 
 Playback continues when the tab is hidden where the browser allows it. The static files use Canvas and Web Audio. The project does not upload songs or fetch recordings.
 

@@ -168,10 +168,10 @@ function showRates(){
  clock.readout.textContent=clock.bpm;
  for(const tr of tracks){tr.readout.textContent=Math.round(clock.rate(tr)*10)/10;tr.readout.dataset.unit=matched&&core.ratioOf(tr)?.[2]||'BPM';tr.readout.title=clock.rate(tr).toFixed(3)+' BPM'}
 }
-const showMatch=()=>{el.match.setAttribute('aria-pressed',matched);el.match.textContent='Beat lock '+(matched?'on':'off')};
+const showMatch=()=>{el.match.setAttribute('aria-pressed',matched);el.match.textContent='Beat Lock '+(matched?'on':'off')};
 el.match.onclick=()=>{
  matched=!matched;if(matched)edit(()=>clock.matchAll());
- showRates();say(matched?'Beat lock on. The galaxies are lined up.':'Beat lock off. − and + change 1 BPM.')
+ showRates();say(matched?'Beat Lock on. The galaxies are aligned.':'Beat Lock off. − and + change 1 BPM.')
 };
 let counted;
 function countdown(t){
@@ -215,7 +215,7 @@ function focusTrack(i){
  wide=i<0;world=Math.max(0,i);drag=null;const tr=track();
  el.app.classList.toggle('over',wide);tracks.forEach(t=>t.box.classList.toggle('chosen',t.i===i));
  el.rootNote.value=tr.root;el.mode.value=tr.scale;el.arp.value=tr.arp;el.octave.value=tr.octave;
- el.view.replaceChildren(wide?'Edit Milky Way':'↗ All',...wide?[]:[make('span',{className:'long',textContent:' galaxies'})]);el.view.setAttribute('aria-label',wide?'Edit Milky Way':'↗ All galaxies');
+ el.view.replaceChildren(wide?'Edit Milky Way':'Galaxies');el.view.setAttribute('aria-label',wide?'Edit Milky Way':'All galaxies');
  el.voices.replaceChildren(...tr.ps.map(p=>p.b));harmony();relayout()
 }
 el.view.onclick=()=>focusTrack(wide?0:-1);
@@ -252,8 +252,8 @@ document.addEventListener('visibilitychange',keepAwake);
 
 // ---- Notes and sounds ---------------------------------------------------
 const roots=Array.from({length:12},(_,i)=>{const s=pitchName(i),f=pitchName(i,{root:5,scale:'Major'});return s===f?s:s+' / '+f});
-for(const s of [el.rootNote,el.targetRoot])roots.forEach((n,i)=>s.add(new Option(n,i)));
-for(const s of [el.mode,el.targetMode])for(const n in scales)s.add(new Option(n,n));
+roots.forEach((n,i)=>el.rootNote.add(new Option(n,i)));
+for(const n in scales)el.mode.add(new Option(n,n));
 core.octaves.forEach(([name],i)=>el.octave.add(new Option(name,i)));
 const groups=[
  ['Piano & melody',[11,25,12,6,26,1,13,0,14,4]],['Strings, winds & pads',[15,16,17,2,3]],
@@ -277,7 +277,7 @@ function setScale(random){
  // Repeated rolls keep aiming at the register the galaxy had before the first one.
  const center=tr.register?.mark===mark?tr.register.center:used.reduce((a,b)=>a+b)/used.length;
  const notes=core.scaleNotes(tr,center,random);
- edit(()=>tr.ps.forEach((p,i)=>{p.n=notes[i];p.moved=0}));tr.register={center,mark:notes.join()};
+ edit(()=>{tr.ps.forEach((p,i)=>{p.n=notes[i];p.moved=0});followKey()});tr.register={center,mark:notes.join()};
  tr.ps.forEach(showPlanet);buildRows();engine.preview(tr.ps[2]);draw()
 }
 el.scaleBtn.onclick=()=>setScale();el.roll.onclick=()=>setScale(Math.random);
@@ -368,51 +368,37 @@ function movePlanet(p,phase){edit(()=>{p.held=false;clock.place(p,phase);clock.n
 const heard=tr=>tr.mute||!tr.level?[]:tr.ps.filter(p=>p.on&&p.chance&&p.level);
 const active=tr=>heard(tr).filter(p=>!isDrum(p.voice)).flatMap(p=>arpeggio(p.n,tr).map(s=>p.n+s));
 const listed=ns=>ns.map(n=>pitchName(n,home)).join(' · ');
-const summary=r=>!r.count?'No pitched notes':r.outside.length?'Outside key: '+listed(r.outside):'All in key';
 function harmony(){
  const set=pitchSet(home),name=keyName(home),all=compareNotes(tracks.flatMap(active),set);
- el.keyInfo.textContent=name.replace('pentatonic','pent.').replace('harmonic minor','harm. min.')+' · '+(all.outside.length?all.outside.length+' outside':all.count?'In key':'No pitches');
- el.keyInfo.setAttribute('aria-label','Ensemble key: '+el.keyInfo.textContent);el.keyInfo.dataset.extra=!!all.outside.length;
+ el.keyInfo.textContent=name.replace('pentatonic','pent.').replace('harmonic minor','harm. min.')+(all.outside.length?' · mixed':'');
+ el.keyInfo.setAttribute('aria-label','Song key: '+el.keyInfo.textContent);
  const picked=compareNotes(pitchSet(track()),set);
  el.scaleFit.dataset.extra=!!picked.outside.length;
- el.scaleFit.textContent=name+' · '+picked.shared+'/'+picked.count+' scale notes in key'+(picked.outside.length?' · Outside: '+listed(picked.outside):' ✓');
- el.nowFit.textContent='Ensemble · '+summary(all);
- if(!el.keyGuide.open)return;
- el.homeTitle.textContent=name;el.homeNotes.textContent=listed(set);
- const minor=home.scale==='Natural minor',relative={root:(home.root+(minor?3:9))%12,scale:minor?'Major':'Natural minor'};
- el.homeTip.textContent=minor||home.scale==='Major'?keyName(relative)+' uses the same seven notes. Try '+keyName({...home,scale:minor?'Minor pentatonic':'Major pentatonic'})+' for a five-note option.':'';
- el.trackNotes.replaceChildren(...tracks.map(tr=>{
-  const b=make('b',{textContent:tr.name+' · '+tr.role}),r=compareNotes(active(tr),set);b.style.color=tr.ink;
-  return make('p',{},b,make('span',{textContent:!heard(tr).length?'Muted':!r.count?'Percussion only':summary(r)}))
- }))
+ el.scaleFit.textContent=picked.outside.length?'Adds '+listed(picked.outside)+' to the song’s key, '+name:'Fits the song’s key, '+name;
+ el.homeTitle.textContent=name;showMoves()
 }
-const target=()=>({root:+el.targetRoot.value,scale:el.targetMode.value}),pitched=()=>tracks.flatMap(tr=>tr.ps.filter(p=>!isDrum(p.voice)));
-const amount=n=>(n>0?'up ':'down ')+Math.abs(n)+' semitone'+(Math.abs(n)===1?'':'s');
-const shiftTo=key=>core.planShift(home.root,key.root,pitched().map(p=>p.n),drift);
-function previewKey(){
- const key=target(),count=pitched().length,shift=shiftTo(key);
- el.setHome.disabled=key.root===home.root&&key.scale===home.scale;el.moveAll.disabled=!shift||!count;
- el.moveHint.dataset.blocked=shift===undefined;
- el.moveHint.textContent='Set changes only the guide. '+(!count?'All planets are percussion.':shift===undefined?'No shared shift fits C1–C7. Move the highest or lowest notes inward first.':
-  !shift?'Pick a different root to transpose.':'Transpose to '+keyName(key)+' moves '+count+' pitched planets '+amount(shift)+'.')
+// The song's key follows its galaxies: once every pitched one shares a scale, that is the key.
+function followKey(){
+ const [first,...rest]=tracks.filter(tr=>tr.ps.some(p=>!isDrum(p.voice)));
+ if(first&&rest.every(tr=>tr.root===first.root&&tr.scale===first.scale))home={root:first.root,scale:first.scale}
 }
-function applyKey(move){
- const key=target(),moving=pitched(),shift=shiftTo(key);
- if(move&&(!shift||!moving.length))return;
+const pitched=()=>tracks.flatMap(tr=>tr.ps.filter(p=>!isDrum(p.voice)));
+const canMove=by=>core.canShift(pitched().map(p=>p.n),by,drift);
+function showMoves(){
+ el.moveDown.disabled=!canMove(-1);el.moveUp.disabled=!canMove(1);el.moveHome.hidden=!drift||!canMove(-drift);
+ el.moveHint.textContent=!pitched().length?'All planets are percussion.':drift?Math.abs(drift)+' semitone'+(Math.abs(drift)===1?'':'s')+(drift>0?' above':' below')+' where the song began':'Where the song began'
+}
+function moveSong(by){
+ if(!canMove(by))return;
  edit(()=>{
-  if(move){
-   for(const p of moving)p.n+=shift;
-   for(const tr of tracks)if(tr.ps.some(p=>!isDrum(p.voice)))tr.root=(tr.root+shift+12)%12;
-   drift+=shift
-  }
-  home=key
+  for(const p of pitched())p.n+=by;
+  for(const tr of tracks)if(tr.ps.some(p=>!isDrum(p.voice)))tr.root=core.wrap(tr.root+by,12);
+  home={...home,root:core.wrap(home.root+by,12)};drift+=by
  });
- el.rootNote.value=track().root;tracks.forEach(tr=>tr.ps.forEach(showPlanet));harmony();previewKey();
- el.moveHint.textContent=move?'Moved '+moving.length+' pitched planets '+amount(shift)+'. Drums unchanged.':'Guide set to '+keyName(key)+'. All notes unchanged.'
+ el.rootNote.value=track().root;tracks.forEach(tr=>tr.ps.forEach(showPlanet));harmony()
 }
-el.targetRoot.onchange=el.targetMode.onchange=previewKey;
-el.setHome.onclick=()=>applyKey(false);el.moveAll.onclick=()=>applyKey(true);
-el.keyInfo.onclick=()=>{if(titleBar.swiped)return;el.targetRoot.value=home.root;el.targetMode.value=home.scale;previewKey();el.keyGuide.showModal();harmony();el.keyGuide.scrollTop=0};
+el.moveDown.onclick=()=>moveSong(-1);el.moveUp.onclick=()=>moveSong(1);el.moveHome.onclick=()=>moveSong(-drift);
+el.keyInfo.onclick=()=>{if(titleBar.swiped)return;harmony();el.keyGuide.showModal()};
 
 // ---- Song library -------------------------------------------------------
 const notice=(text,bad=false)=>{el.notice.textContent=text;el.notice.dataset.bad=bad};
@@ -502,22 +488,34 @@ function layout(){
  const box=back.getBoundingClientRect(),s=el.stage.getBoundingClientRect(),W=box.width,H=box.height,x=s.left-box.left,y=s.top-box.top,w=s.width,h=s.height,PAD=26;
  // Only this area is repainted while the planets move.
  const area={x:Math.max(0,x-PAD),y:Math.max(0,y-PAD)};area.w=Math.min(W,x+w+PAD)-area.x;area.h=Math.min(H,y+h+PAD)-area.y;
- if(!wide)return {W,H,area,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.43,h*.445))}]};
+ if(!wide)return {W,H,area,places:[{tr:track(),x:x+w/2,y:y+h/2,R:Math.max(20,Math.min(w*.455,h*.455))}]};
  if(showing&&h>w*1.25){const at=[[.36,.18],[.64,.5],[.36,.82]],R=Math.min(w*.33,h*.165);return {W,H,area,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}}
- // Side by side when that makes the galaxies bigger, otherwise one above two.
- const across=Math.min(w*(showing?.15:.143),h*(showing?.45:.375)),stacked=Math.min(w*.21,h*.225,h*.24-20),row=across>stacked||w>h*1.75,R=Math.max(16,row?across:stacked);
- const at=row?showing?[[.17,.5],[.5,.5],[.83,.5]]:[[.18,.44],[.5,.44],[.82,.44]]:[[.5,.24],[.255,.74],[.745,.74]];
- return {W,H,area,row,places:tracks.map((tr,i)=>({tr,x:x+w*at[i][0],y:y+h*at[i][1],R}))}
+ // As big as they fit, D being the edge of the glass: side by side, or one above two.
+ const span=Math.min(W-8,w+12),mid=x+w/2,name=showing?0:W>700?H>600?54:34:22,half=W>700?70:44;
+ let D=Math.max(16,Math.min((span-8)/6,(h-6-name)/2));
+ const step=Math.min(span/3,D*2.6),flat=y+(h-2*D-6-name)/2+D+6;
+ const row={W,H,area,row:true,places:tracks.map((tr,i)=>({tr,x:mid+(i-1)*step,y:flat,R:D/1.08}))};
+ for(let E=(span-3)/4;E>D;E-=.5){
+  const out=Math.min(span/2-E,E*1.4),room=E*E-(out-half)**2;
+  // Far enough down to clear the top disc and its name.
+  const drop=Math.max(Math.sqrt(Math.max(0,(2*E+3)**2-out*out)),name&&room>0?E+name-2+Math.sqrt(room):0),spare=h-6-2*E-drop-name;
+  if(spare<0)continue;
+  const top=y+6+E+spare/2;
+  return {W,H,area,places:tracks.map((tr,i)=>({tr,x:mid+[0,-out,out][i],y:i?top+drop:top,R:E/1.08}))}
+ }
+ return row
 }
 const orbit=(R,j)=>R*(.25+.15*j);
 const SANS='"Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif',art={};
 // Centers the galaxy for this view on the orbits. Each is painted the first time it is seen.
 function placeGalaxy(){
- const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?Math.min(Math.max(s.width*1.75,s.height*1.5),1500):Math.min(view.places[0].R*5.6,1500);
- const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=wide?s.top-b.top+s.height*(view.row||showing?.5:.56):view.places[0].y;
+ const kind=wide?'all':world,s=el.stage.getBoundingClientRect(),b=back.getBoundingClientRect(),size=wide?view.row?Math.min(s.width*1.4,s.height*(showing?1.6:1.75)):Math.min(s.width*1.75,1500):Math.min(view.places[0].R*5.6,1500);
+ const x=wide?s.left-b.left+s.width/2:view.places[0].x,y=!wide?view.places[0].y:view.row||showing?s.top-b.top+s.height/2:view.places[0].y*.35+view.places[1].y*.65;
  Object.assign(el.galaxy.style,{width:size+'px',height:size+'px',left:x-size/2+'px',top:y-size/2+'px',opacity:wide?.95:.75});
  if(el.galaxy.firstChild!==(art[kind]??=paintGalaxy(kind)))el.galaxy.replaceChildren(art[kind])
 }
+// Paint the other galaxies while nothing is playing, so opening one is instant.
+(function ahead(){setTimeout(()=>{const next=['all',0,1,2].find(k=>!art[k]);if(next===undefined)return;if(!engine.wanted&&!engine.live&&!document.hidden)art[next]=paintGalaxy(next);ahead()},1800)})();
 function paintBackdrop(){
  const {W,H,area,places,row}=view,big=row&&W>700,d=Math.min(devicePixelRatio,2);
  back.width=Math.max(1,W*d);back.height=Math.max(1,H*d);cv.width=Math.max(1,area.w*d);cv.height=Math.max(1,area.h*d);
@@ -536,6 +534,7 @@ function paintBackdrop(){
   const disc=g.createRadialGradient(x,y,R*.1,x,y,R*1.08);disc.addColorStop(0,tr.sky+'59');disc.addColorStop(.75,'#0d0c2459');disc.addColorStop(1,tr.sky+'33');dot(x,y,R*1.08,'#07071a80',g);dot(x,y,R*1.08,disc,g);
   if(wide&&!showing){
    g.textAlign='center';g.fillStyle=tr.ink;g.shadowColor='#050816';g.shadowBlur=12*d;g.font='500 '+(big?17:Math.min(14,Math.max(10,W/36)))+'px '+SANS;
+   const ty=y+R*1.08+(big?21:12);g.save();g.translate(x,ty);g.scale(3.2,1);g.shadowBlur=0;glow(0,0,big?30:17,'#07071ad9',g);g.restore();g.fillStyle=tr.ink;
    for(let i=0;i<2;i++)g.fillText([...tr.name.toUpperCase()].join('\u200A'),x,y+R*1.08+(big?26:16));
    if(big&&H>600){g.font='500 13px '+SANS;g.fillStyle='#b9b8d6';g.fillText(tr.role,x,y+R*1.08+46)}
    g.shadowBlur=0
@@ -656,4 +655,4 @@ if(!recall())load(book.preset(0),0);
 fill(el.volume);showState();
 if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)||location.search==='?offline')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 // For the console and the browser tests.
-globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,applyKey,layout,get state(){return {title,home,drift,start,previous,edited,wide,world}}};
+globalThis.meridian={engine,tracks,core,book,library,capture,load,change,focusTrack,setScale,moveSong,layout,get state(){return {title,home,drift,start,previous,edited,wide,world}}};

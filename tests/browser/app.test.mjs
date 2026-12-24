@@ -180,7 +180,7 @@ test('edits do not pile up audio nodes, and everything is released after pausing
 });
 test('paused screens stop drawing; reduced motion keeps orbits smooth without pulses',async t=>{
  const frames=async p=>p.evaluate(()=>new Promise(ok=>{let n=0;const d=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){n++;return d.apply(this,a)};setTimeout(()=>ok(n),2000)}));
- assert.equal(await frames(await open(t)),0);const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>60,n+' frames in 2 s')
+ const idle=await open(t);assert.equal(await frames(idle),0);await idle.close();const p=await open(t,{reducedMotion:'reduce'});await p.click('#play');const n=await frames(p);assert.ok(n>60,n+' frames in 2 s')
 });
 test('planets move evenly when the audio clock advances in coarse steps',async t=>{
  const p=await open(t);await p.click('#play');await wait(p,400);
@@ -215,7 +215,24 @@ test('tempo buttons use musical ratios until set free, and matching lines them u
  const p=await open(t),bpm=()=>p.evaluate(()=>[meridian.engine.clock.rate(meridian.tracks[2]),meridian.tracks[2].readout.dataset.unit]),up='[aria-label="Increase Whirlpool BPM"]';
  await p.click('#play');await wait(p,900);await p.click(up);await p.click(up);assert.deepEqual(await bpm(),[117,'1½×']);
  await p.click('#match');await p.click(up);assert.deepEqual(await bpm(),[118,'BPM']);
- await p.click('#match');assert.equal((await bpm())[1],'2×');assert.equal(await p.textContent('#match'),'Beat lock on');assert.deepEqual(p.problems,[])
+ await p.click('#match');assert.equal((await bpm())[1],'2×');assert.equal(await p.textContent('#match'),'Beat Lock on');assert.deepEqual(p.problems,[])
+});
+test('the main page uses the space it has without overlaps',async t=>{
+ for(const [w,h] of [[320,568],[375,667],[402,755],[402,874],[768,1024],[844,390],[1280,800],[1920,1080]]){
+  const p=await open(t,{w,h}),r=await p.evaluate(()=>{const {W,places,row}=meridian.layout(),s=document.getElementById('stage').getBoundingClientRect(),D=places[0].R*1.08;
+   return {D,row,left:Math.min(...places.map(q=>q.x))-D,right:W-Math.max(...places.map(q=>q.x))-D,top:places[0].y-D-s.top,bottom:s.bottom-places[2].y-D,gap:Math.min(...places.flatMap((a,i)=>places.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y))))-2*D}});
+  const says=w+'×'+h+' '+JSON.stringify(r);t.diagnostic(says);assert.ok(r.left>=0&&r.right>=0&&r.top>=0&&r.bottom>=0&&r.gap>0,says);assert.ok(r.gap<4||Math.min(r.left,r.right)<16||r.top<10,'room to grow '+says);await p.close()
+ }
+});
+test('the key follows the galaxies and the whole song can move and return',async t=>{
+ const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks.flatMap(tr=>tr.ps.map(q=>q.n)).join()),key=()=>p.textContent('#keyInfo'),first=await notes();
+ assert.equal(await key(),'D major');await p.click('#keyInfo');assert.ok(await p.isHidden('#moveHome'));
+ await p.click('#moveUp');await p.click('#moveUp');assert.equal(await key(),'E major');assert.notEqual(await notes(),first);assert.match(await p.textContent('#moveHint'),/2 semitones above/);
+ await p.click('#moveHome');assert.equal(await key(),'D major');assert.equal(await notes(),first);
+ for(let i=0;i<14&&await p.isEnabled('#moveUp');i++)await p.click('#moveUp');assert.ok(await p.isDisabled('#moveUp'));await p.click('#moveHome');await p.click('#keyGuide form button');
+ const set=i=>p.evaluate(i=>{meridian.focusTrack(i);const m=document.getElementById('mode');m.value='Natural minor';m.onchange();meridian.setScale()},i);
+ await set(0);assert.match(await key(),/^D major · mixed$/);await set(1);assert.equal(await key(),'D minor');
+ assert.equal(await p.evaluate(()=>meridian.state.home.scale),'Natural minor');assert.deepEqual(p.problems,[])
 });
 test('octave buttons and patterns change what is played, and are saved',async t=>{
  const p=await open(t),notes=()=>p.evaluate(()=>meridian.tracks[0].ps.map(q=>q.n));await p.evaluate(()=>meridian.focusTrack(0));
@@ -253,7 +270,7 @@ test('visualizer shows only the galaxies and never changes the song',async t=>{
   const p=await open(t,{w,h,...(w<900?phone:{})}),small=await p.evaluate(()=>meridian.layout().places[0].R);await p.click('#play');await p.click('#show');await wait(p,300);
   const seen=()=>p.evaluate(()=>[...document.querySelectorAll('main>:not(canvas,dialog,#galaxy)')].filter(e=>e.offsetParent&&e.id!=='stage').map(e=>e.id));assert.deepEqual(await seen(),['showBar']);
   const r=await p.evaluate(()=>{const {W,H,places}=meridian.layout();return {R:places[0].R,fits:places.every(q=>q.x-q.R*1.08>=0&&q.x+q.R*1.08<=W&&q.y-q.R*1.08>=0&&q.y+q.R*1.08<=H),apart:places.every((a,i)=>places.slice(i+1).every(b=>Math.hypot(a.x-b.x,a.y-b.y)>a.R*2.1))}});
-  assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>small*1.02,small+' → '+r.R);
+  assert.ok(r.fits&&r.apart,w+'×'+h);assert.ok(r.R>=small*.999,small+' → '+r.R);
   const opacity=()=>p.evaluate(()=>+getComputedStyle(showBar).opacity),song=()=>p.evaluate(()=>JSON.stringify(meridian.capture().parts.map(t=>[t.num,t.den,t.notes.map(n=>[n.n,n.on])])));
   const before=await song();await wait(p,4400);assert.equal(await opacity(),0);await p.mouse.click(w/2,h/3);await wait(p,700);assert.equal(await opacity(),1);assert.equal(await song(),before);
   await p.click('#showView');assert.equal(await p.textContent('#showView'),'View: Milky Way');await p.click('#showPlay');assert.equal(await p.textContent('#showPlay'),'Play');

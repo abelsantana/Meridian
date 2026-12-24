@@ -67,20 +67,9 @@ test('randomize covers the scale evenly',()=>{
  const random=seeded(9),seen={};for(let i=0;i<15000;i++)for(const n of m.scaleNotes({root:0,scale:'Major'},60,random))seen[n]=(seen[n]??0)+1;
  const counts=Object.values(seen);assert.equal(counts.length,15);for(const c of counts)assert.ok(Math.abs(c/6000-1)<.05)
 });
-test('every transposition round trip returns to the original register',()=>{
- for(let i=0;i<3;i++){
-  const song=preset(i),notes=song.parts.flatMap(t=>t.notes).filter(p=>!isDrum(p.voice)).map(p=>p.n),home=song.home.root;
-  for(let a=0;a<12;a++)for(let b=0;b<12;b++){
-   let now=notes,at=home,drift=0;
-   for(const to of [a,b,home]){const d=m.planShift(at,to,now,drift);now=now.map(n=>n+d);drift+=d;at=to;assert.ok(Math.abs(d)<12)}
-   assert.deepEqual(now,notes,song.title+' via '+a+','+b)
-  }
- }
-});
-test('transposition at the pitch limits',()=>{
- assert.equal(m.planShift(0,6,[60]),6);assert.equal(m.planShift(6,0,[66],6),-6);
- assert.equal(m.planShift(0,1,[96]),-11);assert.equal(m.planShift(0,11,[24]),11);
- assert.equal(m.planShift(0,1,[24,96]),undefined);assert.equal(m.planShift(0,0,[24,96]),0)
+test('the whole song moves only while every note stays in range',()=>{
+ assert.ok(m.canShift([60],1));assert.ok(!m.canShift([96],1));assert.ok(m.canShift([96],-1));assert.ok(!m.canShift([24,60],-1));
+ assert.ok(m.canShift([60],1,10));assert.ok(!m.canShift([60],1,11));assert.ok(!m.canShift([],1))
 });
 test('generated songs are in key, in range and playable',()=>{
  const random=seeded(5);

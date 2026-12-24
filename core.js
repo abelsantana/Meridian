@@ -83,13 +83,8 @@ export function scaleNotes({root,scale},center,random){
   :Array.from({length:6},(_,i)=>pool[Math.round((5-i)*(pool.length-1)/5)])
 }
 
-// Transposition. `drift` is the net shift since the arrangement loaded. Preferring the
-// smallest net shift makes every round trip return to its original register.
-export function planShift(from,to,notes,drift=0){
- const up=mod(to-from,12);
- return [up,up-12].filter(d=>notes.every(n=>n+d>=LOW&&n+d<=HIGH))
-  .sort((a,b)=>Math.abs(drift+a)-Math.abs(drift+b)||b-a)[0]
-}
+// Whether every pitch can move together. `drift` is how far the song is from where it began.
+export const canShift=(notes,by,drift=0)=>notes.length>0&&Math.abs(drift+by)<12&&notes.every(n=>n+by>=LOW&&n+by<=HIGH);
 export function compareNotes(notes,home){
  const unique=[...new Set(notes.map(n=>mod(n,12)))],outside=unique.filter(n=>!home.includes(n));
  return {outside,count:unique.length,shared:unique.length-outside.length}
