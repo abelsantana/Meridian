@@ -2134,3 +2134,34 @@ test('pausing while the sound is lost stays paused, and returning to the page as
   assert.equal(await p.evaluate(() => meridian.engine.status), 'playing');
   assert.deepEqual(p.problems, []);
 });
+test('the lock screen is offered every button again when music starts', async t => {
+  const p = await open(t);
+  await p.evaluate(() => {
+    const { mediaSession } = navigator,
+      set = mediaSession.setActionHandler;
+    window.offered = {};
+    mediaSession.setActionHandler = (action, handler) => {
+      offered[action] = handler;
+      return set.call(mediaSession, action, handler);
+    };
+  });
+  await p.click('#play');
+  await p.waitForFunction(() => meridian.engine.live);
+  assert.deepEqual(
+    await p.evaluate(() =>
+      Object.keys(offered)
+        .filter(k => offered[k])
+        .sort(),
+    ),
+    ['nexttrack', 'pause', 'play', 'previoustrack', 'stop'],
+  );
+  const press = action => p.evaluate(action => offered[action](), action);
+  await press('nexttrack');
+  assert.equal(await p.textContent('#title'), 'Night Ferry');
+  await press('previoustrack');
+  assert.equal(await p.textContent('#title'), 'Slow Bloom');
+  assert.match(await p.evaluate(() => meridian.engine.log.map(x => x[1]).join()), /next song/);
+  await press('pause');
+  assert.equal(await p.evaluate(() => meridian.engine.status), 'paused');
+  assert.deepEqual(p.problems, []);
+});

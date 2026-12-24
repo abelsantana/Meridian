@@ -33,6 +33,7 @@ export function showState(state = engine.status) {
   el.showPlay.setAttribute('aria-label', wanted && !waiting ? 'Pause' : 'Play');
   if (page.showing) revealBar(!wanted || waiting);
   if (navigator.mediaSession) navigator.mediaSession.playbackState = wanted ? 'playing' : 'paused';
+  if (state === 'playing') offerLockScreen();
   if (!wanted) remember();
   draw();
 }
@@ -43,13 +44,23 @@ const lockScreen = {
   play: () => engine.start(),
   pause: () => engine.stop(),
   stop: () => engine.stop(),
-  previoustrack: () => skipSong(-1),
-  nexttrack: () => skipSong(1),
+  previoustrack: () => skipFromLockScreen(-1),
+  nexttrack: () => skipFromLockScreen(1),
 };
-for (const action in lockScreen)
-  try {
-    navigator.mediaSession.setActionHandler(action, lockScreen[action]);
-  } catch {}
+function skipFromLockScreen(step) {
+  engine.note('lock screen: ' + (step < 0 ? 'previous' : 'next') + ' song');
+  skipSong(step);
+}
+// iPhone grays out next and previous if they are only set before any sound exists, so this runs
+// again whenever music starts. Clearing each one first makes it count as new.
+function offerLockScreen() {
+  for (const action in lockScreen)
+    try {
+      navigator.mediaSession.setActionHandler(action, null);
+      navigator.mediaSession.setActionHandler(action, lockScreen[action]);
+    } catch {}
+}
+offerLockScreen();
 
 document.addEventListener('visibilitychange', () => {
   engine.note(document.hidden ? 'page hidden' : 'page visible');
