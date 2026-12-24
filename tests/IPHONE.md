@@ -11,7 +11,8 @@ One early test on a real iPhone passed: music kept playing for 2 minutes with th
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 2 | Passed, turned sideways and back |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, step 3 | Passed, tapping and dragging planets |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 1, steps 4 to 6 | Passed, locked and in another app, up to 4 minutes at a time. A normal song and the heavy arrangement both played throughout, with no burst of notes on return |
-| 24 December 2026 | iPhone 17, Safari 27.2 | 2 | Bluetooth disconnecting paused the music, and a timer paused and resumed it, both as expected. After Siri it stayed silent until Play was pressed. Siri to be repeated |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 2 | Bluetooth disconnecting paused the music, and a timer paused and resumed it, both as expected. After Siri it stayed silent until Play was pressed. |
+| 24 December 2026 | iPhone 17, Safari 27.2 | 2, step 2 | Passed, repeated with Siri. The music resumed by itself within a second, three times. iOS announced each interruption, so the check for a silent freeze was not needed |
 | 24 December 2026 | iPhone 17, Safari 27.2 | 2, step 1 and all of 3 | Passed. Opened, played and opened a saved song in Airplane Mode, and resumed by itself 3 seconds after a timer, in the background |
 
 If anything fails, open **Help → Playback report → Copy report** straight away and send it. The report stays on the phone unless you share it.
