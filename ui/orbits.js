@@ -1,5 +1,6 @@
 // Everything on the stage that moves: planets on their orbits, and the dial around them.
-import { arpeggio, arrowFade, pitchName, pitchSet, wrap } from '../core.js';
+import { pitchName, pitchSet, wrap } from '../core.js';
+import { arrowFade } from '../movement.js';
 import { isPitched } from '../songs.js';
 import { BODY, paintShade } from '../art.js';
 import { calm } from './dom.js';
@@ -15,6 +16,12 @@ const GLOW = 750;
 // Beats since the song began, at a galaxy's own tempo.
 const beatsAt = (track, now) => track.beat + ((now - clock.t0) * clock.rate(track)) / 60;
 
+// A planet that is off is faint, and one that the arrangement holds back is dimmed. Changes fade.
+function lit(p, own, now) {
+  const wanted = engine.playing(p, now) ? 1 : p.on ? 0.5 : 0.29;
+  return engine.live ? own.light + (wanted - own.light) * 0.12 : wanted;
+}
+
 // Each of these returns whether something is still fading and needs another frame.
 export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
   const own = look(p),
@@ -23,7 +30,7 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
     angle = clock.seen(p, now) * TAU - TAU / 4,
     x = (own.x = cx + r * Math.cos(angle)),
     y = (own.y = cy + r * Math.sin(angle));
-  g.globalAlpha = p.on ? 1 : 0.29;
+  g.globalAlpha = own.light = lit(p, own, now);
   g.strokeStyle = '#d5d0ff3d';
   g.lineWidth = 1;
   g.beginPath();
@@ -46,7 +53,7 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
     const up = heard > 0 ? -1 : 1,
       wing = Math.max(3.4, size * 0.62);
     g.fillStyle = color;
-    g.globalAlpha = fade * (p.on ? 1 : 0.38);
+    g.globalAlpha = fade * own.light;
     for (let i = 0; i < Math.abs(heard); i++) {
       const base = y + up * (size + 3 + i * (wing + 2.5));
       g.beginPath();
@@ -72,20 +79,17 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
   return flash > 0;
 }
 
-// Notes a hit on the dial. `named` says whether its galaxy is showing note names, so that
-// others do not collect them unseen.
-export function mark(p, time, shift, wall, named) {
-  const { track } = p,
-    { marks, lit } = look(track),
-    { color } = look(p),
-    beat = beatsAt(track, time);
-  marks.push({ at: wrap(beat, 4) / 4, beat, color });
+// Notes a hit on the dial.
+export function mark(p, time) {
+  const { marks } = look(p.track),
+    beat = beatsAt(p.track, time);
+  marks.push({ at: wrap(beat, 4) / 4, beat, color: look(p).color });
   if (marks.length > 60) marks.shift();
-  if (!named || !isPitched(p)) return;
-  const gap = 15000 / clock.rate(track);
-  arpeggio(p.n, track).forEach((step, i) =>
-    lit.push({ n: wrap(p.n + shift + step, 12), color, wall: wall + i * gap }),
-  );
+}
+// Lights the names of the notes that a planet just played.
+export function light(p, pitches, wall) {
+  const { color } = look(p);
+  look(p.track).lit.push(...pitches.map(pitch => ({ n: wrap(pitch, 12), color, wall })));
 }
 
 // The dial. A light goes around once a bar at the galaxy's own tempo, and every note leaves a

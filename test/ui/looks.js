@@ -36,7 +36,7 @@ for (const track of tracks) {
     const color = planets[p.index],
       body = paintPlanet(p.index, color);
     // `flash` is when it last played, and `heard` the octave step its pattern gave that note.
-    looks.set(p, { color, body, icon: body.toDataURL(), flash: -1e9, heard: 0 });
+    looks.set(p, { color, body, icon: body.toDataURL(), flash: -1e9, light: 1, heard: 0 });
   }
 }
 

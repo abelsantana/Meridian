@@ -136,7 +136,7 @@ function restPlanets(song, room, carriers, { pick, some }) {
       );
   let resting = 0;
   const rest = p => {
-    p.on = false;
+    Object.assign(p, { on: false, rests: true });
     resting++;
   };
   // Most songs hold a planet or two back, however quiet they are.

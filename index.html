@@ -5,8 +5,11 @@
 <link rel=stylesheet href=style.css>
 <!-- Fetch every module at once, instead of one import at a time. -->
 <link rel=modulepreload href=core.js>
+<link rel=modulepreload href=form.js>
+<link rel=modulepreload href=movement.js>
 <link rel=modulepreload href=presets.js>
 <link rel=modulepreload href=songs.js>
+<link rel=modulepreload href=balance.js>
 <link rel=modulepreload href=compose.js>
 <link rel=modulepreload href=words.js>
 <link rel=modulepreload href=audio.js>
@@ -27,6 +30,7 @@
 <link rel=modulepreload href=ui/layout.js>
 <link rel=modulepreload href=ui/looks.js>
 <link rel=modulepreload href=ui/menus.js>
+<link rel=modulepreload href=ui/movement.js>
 <link rel=modulepreload href=ui/names.js>
 <link rel=modulepreload href=ui/octaves.js>
 <link rel=modulepreload href=ui/orbits.js>
@@ -41,6 +45,7 @@
 <link rel=modulepreload href=ui/stage.js>
 <link rel=modulepreload href=ui/status.js>
 <link rel=modulepreload href=ui/storage.js>
+<link rel=modulepreload href=ui/timing.js>
 <link rel=modulepreload href=ui/touch.js>
 <link rel=modulepreload href=ui/visualizer.js>
 <link rel=modulepreload href=ui/working.js>
@@ -52,7 +57,7 @@
 <div id=hint></div>
 <aside aria-label="Galaxy editor"><div class=edit><button id=mix>Harmonies</button><button id=chanceBtn>Celestials</button></div><div id=voices role=group aria-label=Voices></div></aside>
 <div id=rack></div>
-<div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
+<div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=arrange></button><button id=match></button></div>
 <footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
 <div id=showBrand aria-hidden=true><svg class="signature" aria-hidden="true" viewBox="20 32 920 88"><use href="#wordmark"/></svg></div><div id=showInfo><small id=showSong></small><div id=showName></div><small id=showPart></small></div>
 <div id=showBar role=group aria-label="Visualizer controls"><div><div id=views role=group aria-label=View></div><label><input type=checkbox class=toggle id=pin>Keep names</label><button id=showExit aria-label="Exit Visualizer">Exit<span> Visualizer</span></button></div>
@@ -87,13 +92,15 @@
 <div class=pair><select id=rootNote aria-label="Root note"></select><select id=mode aria-label=Scale></select></div>
 <div id=scaleFit aria-live=polite></div><div class=two><button id=scaleBtn>Set scale</button><button id=roll>Randomize</button></div>
 <h3>Movement</h3>
-<div class=pair><span>Arpeggio</span><select id=arp aria-label=Arpeggio><option value=0>Off</option><option value=1>Up ↑</option><option value=2>Down ↓</option><option value=3>Up &amp; down</option></select></div>
+<div class=pair><span>Arpeggio</span><select id=arp aria-label=Arpeggio></select></div>
 <div class=pair><span>Octave pattern</span><select id=octave aria-label="Octave pattern"></select></div>
+<div class=pair id=movesRow><span>Moves with</span><select id=moves aria-label="Pattern moves with"></select></div>
+<p id=ownMoves></p>
 <div class=pair><span>Octave shift</span><div class=two id=octs><button id=octDown>▾ Lower</button><button id=octUp>Higher ▴</button></div></div>
 <div class=where><span id=octNow></span><button id=octHome>Back to start</button></div>
 <p id=rowTip role=status></p>
 <h3>Notes</h3><div id=rows></div>
-<p>Set scale and Randomize choose new notes near the current octave. Arpeggios follow the scale. Octave patterns keep every note in key, and arrows on the planets show each move.</p>
+<p>Set scale and Randomize choose new notes near the current octave. Arpeggios follow the scale, and <b>Instrument default</b> picks one that suits each sound. Octave patterns keep every note in key, and arrows on the planets show each move. <b>Celestials</b> can give a planet its own.</p>
 <form method=dialog><button>Done</button></form></dialog>
 
 <dialog id=guide aria-label=Help><h2 tabindex=-1 autofocus class="helpBrand"><svg class="signature" role="img" aria-label="Meridian · Play the sky" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg></h2>
@@ -107,13 +114,14 @@
 <div class=switches role=group aria-label="Background and battery"><label><input type=checkbox class=toggle id=bgGalaxy>Galaxy</label><label><input type=checkbox class=toggle id=bgStars>Stars</label><label><input type=checkbox class=toggle id=saver>Battery saver</label><p>Galaxy and Stars show the background while you compose. The Visualizer always shows both. Battery saver draws half as many frames.</p></div>
 <h3>Explore the controls</h3>
 <details><summary>Discover a new sky</summary><p>Open <b>Songs</b> and tap <b>New sky</b> to generate an entirely new composition.</p>
-<p>Some are calm, some steady and some quick. Meridian chooses the key, scale, tempo, instruments and orbits, then may add movement to any galaxy: its own speed, octave patterns, notes left to chance or, now and then, arpeggios.</p>
+<p>Some are calm, some steady and some quick. Meridian chooses the key, scale, tempo, instruments and orbits, then may add movement to a galaxy or a single planet: its own speed, any of the arpeggios and octave patterns, or notes left to chance. Some planets may start switched off to leave room. Tap one below its galaxy to bring it in.</p>
+<p>New skies are <b>arranged</b>: planets come and go through intros, builds, breakdowns and drops, and every time through is different. The countdown shows what comes next. Tap <b>Arrange</b> at the bottom to switch this off, or to try it on any other song.</p>
 <p>Save the compositions you enjoy, or make them your own by changing the planets, harmonies and rhythms.</p></details>
 <details><summary>Explore the galaxies</summary><p>Tap a galaxy or its name to explore and edit it while the others continue playing.</p>
 <p>Each galaxy has its own musical role:</p>
 <ul><li><b>Milky Way</b> — Melody and musical movement.</li><li><b>Andromeda</b> — Bass, harmony and depth.</li><li><b>Whirlpool</b> — Percussion and rhythmic foundations.</li></ul>
 <p>Tap <b>Galaxies</b> to return to the full sky.</p></details>
-<details><summary>Celestials</summary><p>Customize each planet’s sound, volume, octave, timing and how often it plays.</p>
+<details><summary>Celestials</summary><p>Customize each planet’s sound, volume, octave, timing and how often it plays. Open <b>More</b> for its timing, octave, arpeggio and octave pattern.</p>
 <p>Drag a planet to change when its next note plays, or tap it to hear its sound.</p>
 <p>Experiment with different instruments and hit probabilities to create anything from a steady rhythm to an unpredictable, evolving soundscape.</p></details>
 <details><summary>Harmonies</summary><p>Choose your musical scale and individual notes, create arpeggios (notes played in sequence), and explore octave patterns.</p>

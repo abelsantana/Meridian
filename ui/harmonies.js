@@ -1,5 +1,6 @@
 // The Harmonies page: scale, notes, arpeggios and octaves of the open galaxy.
-import { HIGH, LOW, noteName, octaves, pitchName, scaleNotes, scales } from '../core.js';
+import { HIGH, LOW, noteName, pitchName, scaleNotes, scales } from '../core.js';
+import { canMoveEachNote } from '../movement.js';
 import { drumLabels, isPitched } from '../songs.js';
 import { el, make } from './dom.js';
 import { engine, openPlanets, openTrack } from './session.js';
@@ -7,6 +8,7 @@ import { look, portrait, showPlanet } from './looks.js';
 import { draw, flash } from './stage.js';
 import { edit } from './editing.js';
 import { followKey, showKey } from './key.js';
+import { fillArps, fillMoves, fillOctaves } from './movement.js';
 import { fromStart, moveOctave, restoreOctave } from './octaves.js';
 
 for (let n = 0; n < 12; n++) {
@@ -15,7 +17,9 @@ for (let n = 0; n < 12; n++) {
   el.rootNote.add(new Option(sharp === flat ? sharp : sharp + ' / ' + flat, n));
 }
 for (const name in scales) el.mode.add(new Option(name, name));
-octaves.forEach(([name], i) => el.octave.add(new Option(name, i)));
+fillArps(el.arp);
+fillOctaves(el.octave);
+fillMoves(el.moves);
 
 el.mix.onclick = () => {
   const track = openTrack();
@@ -65,6 +69,21 @@ el.octave.onchange = () => {
   for (const p of openPlanets()) look(p).heard = 0;
   choose('octave', +el.octave.value);
 };
+el.moves.onchange = () => choose('eachNote', el.moves.value === 'note');
+function showMovement() {
+  const planets = openPlanets().filter(isPitched),
+    own = planets.filter(p => p.arp !== null || p.octave !== null).map(p => p.index + 1);
+  el.movesRow.hidden = !planets.some(p => p.octave === null && canMoveEachNote(p));
+  el.ownMoves.textContent = !own.length
+    ? ''
+    : own.length > 1
+      ? 'Planets ' +
+        own.slice(0, -1).join(', ') +
+        ' and ' +
+        own.at(-1) +
+        ' move in their own way, set in Celestials.'
+      : 'Planet ' + own[0] + ' moves in its own way, set in Celestials.';
+}
 
 el.octDown.onclick = () => shift(-12);
 el.octUp.onclick = () => shift(12);
@@ -89,6 +108,7 @@ function showOctave() {
 // A preview button and a note menu for each planet.
 function showNotes() {
   showOctave();
+  showMovement();
   el.rows.replaceChildren(...openPlanets().map(noteRow));
 }
 function noteRow(p) {

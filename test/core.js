@@ -117,8 +117,8 @@ export function compareNotes(notes, home) {
 export const heardPlanets = track =>
   track.mute || !track.level ? [] : track.planets.filter(p => p.on && p.chance && p.level);
 
-export function shouldPlay(p, random = Math.random) {
-  if (!p.on || p.track.mute) return false;
+export const shouldPlay = (p, random) => p.on && !p.track.mute && isLucky(p, random);
+export function isLucky(p, random = Math.random) {
   if (p.chance === 100) return true;
   return p.chance > 0 && random() * 100 < p.chance;
 }
@@ -195,6 +195,13 @@ export class Transport {
   }
   at(p, t) {
     return p.held ? p.pos : p.pos + Math.max(0, t - this.t0) * this.speed(p);
+  }
+  // Ensemble beats since the song began, and when a beat falls.
+  beatAt(t) {
+    return this.total + ((t - this.t0) * this.bpm) / 60;
+  }
+  timeOf(beat) {
+    return this.t0 + ((beat - this.total) * 60) / this.bpm;
   }
   // When a planet reaches a position, at the present tempo.
   when(p, pos) {

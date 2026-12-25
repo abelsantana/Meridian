@@ -49,8 +49,7 @@ export function draw() {
       fading = drawDial(g, place, now, wall) || fading;
       for (const p of place.track.planets) fading = drawPlanet(g, p, place, now, wall) || fading;
     }
-    if (showsStars() || showsGalaxy())
-      sky.frame(clock.total + ((now - clock.t0) * clock.bpm) / 60, since);
+    if (showsStars() || showsGalaxy()) sky.frame(clock.beatAt(now), since);
     countdown(now);
     if (engine.live || fading || engine.slowing) draw();
     else drawnAt = 0;

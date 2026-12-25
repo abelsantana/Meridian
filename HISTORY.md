@@ -78,6 +78,21 @@ The developer then played each build on his iPhone and directed the redesign fro
 | Desktop | The developer tested on a large screen over AirPlay and asked for the phone’s layout and a bigger galaxy | One set of controls for every screen, faster drawing in wide windows and planets that wait for late speakers |
 | App icon | The developer supplied the artwork | Full-size versions for iPhone and Android |
 
+## After V3.1 · Movement
+
+The developer supplied the octave patterns, the arpeggio orders, the settings for each instrument and the rules for notes that overlap. Claude worked out the details with the developer and wrote the code.
+
+| Addition | Idea and direction | What Claude built |
+| --- | --- | --- |
+| Octave patterns | The developer supplied eight more | Patterns that move with each crossing or, as the developer asked, with each note |
+| Arpeggios | The developer supplied the orders and a default for every instrument | Seven new orders and an Instrument default, planned from the orbit so they follow the tempo and carry on after a pause |
+| Movement for each planet | The developer asked for arpeggios and patterns on single planets | A choice on each planet that follows its galaxy until it is changed |
+| A shorter Celestials page | The developer asked to see only volume and hit chance at first | A More section for each planet that names what was changed inside |
+| New sky uses everything | The developer wanted casual listeners to hear every feature without setting it up | New songs that draw on every instrument, arpeggio and octave pattern |
+| Songs with room to breathe | The developer heard that too much at once sounds busy, and suggested starting with some planets muted | One main feature for each song, a limit on its fullest bar and planets that start switched off |
+| Arrangements | The developer proposed automatic muting with intros, breakdowns, builds and drops, and asked for a switch | Song forms worked out from the beat, drops that land together, and an Arrange switch saved with each song |
+| Timing marker | The developer wanted to see where a moved planet started | The distance from its start, and a way back |
+
 ## Why the randomizer works this way
 
 The developer wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.

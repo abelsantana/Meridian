@@ -1,6 +1,8 @@
 // Writes new songs. The rules pick a mood first, and everything else follows from it.
-import { chancePatterns, octaves, scaleNotes, scales } from './core.js';
-import { arrange, instruments, LEVELS, lowVoices, note, titles } from './songs.js';
+import { chancePatterns, scaleNotes, scales } from './core.js';
+import { balance } from './balance.js';
+import { newSeed } from './form.js';
+import { arrange, instruments, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
 // Each row lists the choices for one planet. Orbits are in beats, chances in percent.
@@ -138,6 +140,7 @@ const duets = [
   ['Marimba', 'Kalimba'],
   ['Acoustic piano', 'Rhodes-style'],
   ['Xylophone', 'Vibraphone'],
+  ['Glass bells', 'Felt piano'],
 ];
 const beginnings = ['Blue', 'Low', 'Soft', 'Pale', 'Red', 'Cold', 'Gold', 'Deep', 'Slow', 'Still'],
   endings = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'],
@@ -245,13 +248,6 @@ export function composeSong(random = Math.random) {
       Object.assign(song.parts[i], { num, den });
       if (num > den) fast.push(i);
     }
-  // Arpeggios are a treat, and at a faster speed they would be a blur.
-  const calm = [0, 1].filter(i => !fast.includes(i));
-  if (calm.length && often(20)) {
-    const i = pick(calm);
-    song.parts[i].arp = choose('1', '2', '3');
-    song.parts[i].level = LEVELS[i] * 0.8;
-  }
-  if (often(40)) song.parts[choose(0, 1)].octave = 1 + int(octaves.length - 1);
-  return song;
+  Object.assign(song, { arranged: true, seed: newSeed(random) });
+  return balance(song, { mood, fast, chooser: { often, pick, some } });
 }

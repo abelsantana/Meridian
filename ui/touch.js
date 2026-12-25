@@ -84,6 +84,8 @@ function dragPlanet(e) {
     press.offset = clock.seen(p, engine.shown()) - turnAt(x, y);
     canvas.style.cursor = 'grabbing';
     engine.edit(() => (p.held = true));
+    // It would have gone on from here by itself.
+    press.from = { pos: p.pos, now: engine.now() };
   }
   p.pos = p.done + frac(turnAt(x, y) + press.offset);
   draw();
@@ -92,13 +94,17 @@ function dragPlanet(e) {
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = endPress;
 function endPress(e) {
   if (press?.id !== e.pointerId) return;
-  const { p, moved, x, y } = press;
+  const { p, moved, from, x, y } = press;
   press = null;
   canvas.style.cursor = 'default';
   if (page.drag) {
     // Placed where it is seen, which the engine reached a moment ago if the speakers are late.
     const late = engine.now() - engine.shown();
-    movePlanet(page.drag, page.drag.pos + late * clock.speed(page.drag));
+    movePlanet(
+      p,
+      p.pos + late * clock.speed(p),
+      from.pos + (engine.now() - from.now) * clock.speed(p),
+    );
     page.drag = null;
   } else if (page.wide && !moved && !p && e.type === 'pointerup') {
     const far = place => Math.hypot(place.x - x, place.y - y),

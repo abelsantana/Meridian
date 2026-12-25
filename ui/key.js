@@ -1,13 +1,6 @@
 // The song's key: how it is shown, and how it follows the galaxies.
-import {
-  arpeggio,
-  canShift,
-  compareNotes,
-  heardPlanets,
-  keyName,
-  pitchName,
-  pitchSet,
-} from '../core.js';
+import { canShift, compareNotes, heardPlanets, keyName, pitchName, pitchSet } from '../core.js';
+import { reach } from '../movement.js';
 import { isPitched } from '../songs.js';
 import { el } from './dom.js';
 import { memory, KEYS } from './storage.js';
@@ -26,7 +19,7 @@ export const canMove = by =>
 const sounding = track =>
   heardPlanets(track)
     .filter(isPitched)
-    .flatMap(p => arpeggio(p.n, track).map(step => p.n + step));
+    .flatMap(p => reach(p).map(step => p.n + step));
 
 export function showKey() {
   const { home } = mix,

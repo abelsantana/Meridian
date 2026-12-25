@@ -1,5 +1,5 @@
 // Synthesis and playback. Every sound starts at an explicit time on the audio clock.
-import { SNAP, Transport, frequency, heardPlanets, shouldPlay } from './core.js';
+import { SNAP, Transport, frequency, heardPlanets, isLucky } from './core.js';
 import { advances, phrase, pitchesOf } from './movement.js';
 import { isDrum, isPitched, lowVoices } from './songs.js';
 import { NoteStore } from './notestore.js';
@@ -331,6 +331,10 @@ export class Engine {
       ctx: null,
       fixed: ctx,
       clock: new Transport(tracks),
+      // Which planets play when, for a song that is arranged. See form.js.
+      form: null,
+      // Drops and held breaths are planned up to here.
+      planned: 0,
       wanted: false,
       live: false,
       broken: false,
@@ -608,12 +612,19 @@ export class Engine {
     this.notes = this.notes.filter(n => n.end > t);
     while (this.hits[0]?.t < t - 1 - this.lag) this.hits.shift();
   }
+  // Whether a planet that is on, or called in, plays at a time. Hit chance comes after.
+  playing(p, t) {
+    return this.form ? this.form.includes(p, this.clock.beatAt(t)) : p.on;
+  }
+  isHeard(p, t) {
+    return p.level > 0 && !p.track.mute && p.track.level > 0 && this.playing(p, t);
+  }
   // A planet's `runs` are the crossings it is playing or about to play. Notes are planned a
   // little ahead from the orbit itself, so an arpeggio follows the tempo and survives a pause.
   schedule(now, until) {
     for (const h of this.clock.crossings(now, until, this.random)) {
       const { p, i, r, t } = h;
-      if (!shouldPlay(p, () => r) || !(p.track.level > 0 && p.level > 0)) continue;
+      if (!isLucky(p, () => r) || !this.isHeard(p, t)) continue;
       // Its last arpeggio gives way, even if it has more to play.
       this.unfold(p, now, t - SNAP);
       if (advances(p)) this.letGo(p, t);
@@ -621,13 +632,38 @@ export class Engine {
       p.runs = [...p.runs.slice(Math.max(0, begun)), { i, r, t, played: [] }];
     }
     for (const p of this.clock.planets) this.unfold(p, now, until);
+    if (this.form) this.shape(Math.max(now, this.planned), until);
     this.hits.sort((a, b) => a.t - b.t);
+  }
+  // Ends the sound for a held breath, and opens a drop or an intro together.
+  shape(from, until) {
+    const { clock, form } = this;
+    if (until <= from) return;
+    this.planned = until;
+    for (const { beat, strikes } of form.moments(clock.beatAt(from), clock.beatAt(until))) {
+      const t = clock.timeOf(beat);
+      if (!strikes) for (const p of clock.planets) this.letGo(p, t);
+      else
+        for (const p of form.strikers(strikes))
+          if (!p.held && this.isHeard(p, t)) this.strike(p, t);
+    }
+  }
+  // Plays a planet on a drop, wherever it is. One that is about to cross needs no help.
+  strike(p, t) {
+    const turns = this.clock.at(p, t),
+      wait = (Math.ceil(turns - 1e-6) - turns) / this.clock.speed(p);
+    if (wait < 30 / this.clock.bpm) return;
+    const steps = stepsOf(p, Math.floor(turns), 0.5),
+      [{ shift, pitches }] = steps;
+    this.letGo(p, t);
+    this.ring(p, t, t, steps[0], softness(steps));
+    this.hits.push({ p, t, first: true, shift, pitches });
   }
   // Plays the notes of a planet's latest crossing that fall due by `until`.
   unfold(p, now, until) {
     const { clock } = this,
       run = p.runs.at(-1);
-    if (!run || p.held || !p.on || !p.level || p.track.mute || !p.track.level) return;
+    if (!run || p.held) return;
     const earliest = Math.max(now, clock.t0) - SNAP,
       steps = stepsOf(p, run.i, run.r);
     for (const step of steps) {
@@ -637,13 +673,14 @@ export class Engine {
       if (t > until) return;
       run.played.push({ at: step.at, t });
       // Notes that passed in silence, such as while the orbits came to rest, are over.
-      if (t < earliest) continue;
+      if (t < earliest || !this.isHeard(p, t)) continue;
       this.ring(p, t, run.t, step, softness(steps));
       this.hits.push({ p, t, first, shift: step.shift, pitches: step.pitches });
     }
   }
   // Forgets every note after t, so that it can be planned again.
   rewind(t) {
+    this.planned = Math.min(this.planned, t);
     for (const p of this.clock.planets) {
       p.runs = p.runs.filter(run => run.t <= t);
       for (const run of p.runs) run.played = run.played.filter(note => note.t <= t);
@@ -671,6 +708,7 @@ export class Engine {
       this.cancel(t, () => true, 0.05);
     }
     this.hits = [];
+    this.planned = 0;
     this.coast = null;
     const live = this.live;
     this.live = false;
@@ -772,6 +810,7 @@ export class Engine {
   // Decides from the arrangement itself whether it is too busy to make every note live, and
   // if so has its notes prepared, busiest planets first.
   prepare() {
+    this.form?.follow(this.tracks);
     if (!this.live || this.fixed) return;
     const planets = this.tracks
       .flatMap(heardPlanets)

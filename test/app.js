@@ -1,5 +1,6 @@
 // Starts Meridian. Each part of the interface is a module in ui/, and importing it sets it up.
 import * as core from './core.js';
+import * as form from './form.js';
 import * as movement from './movement.js';
 import { composeSong } from './compose.js';
 import * as songs from './songs.js';
@@ -33,6 +34,7 @@ globalThis.meridian = {
   tracks,
   core,
   movement,
+  form,
   book: { ...songs, composeSong },
   library,
   capture,

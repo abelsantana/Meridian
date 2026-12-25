@@ -1,4 +1,5 @@
 // Each galaxy's row of controls, the ensemble tempo, Beat Lock and the master volume.
+import { Form, newSeed } from '../form.js';
 import { el, fill, icon, make } from './dom.js';
 import { clock, engine, mix, tracks } from './session.js';
 import { look, portrait, showPlanet } from './looks.js';
@@ -102,6 +103,27 @@ el.match.onclick = () => {
   );
 };
 
+// ---- Arrangement ---------------------------------------------------------
+export function showArranged() {
+  el.arrange.setAttribute('aria-pressed', mix.arranged);
+  el.arrange.textContent = 'Arrange ' + (mix.arranged ? 'on' : 'off');
+}
+el.arrange.onclick = () => {
+  mix.arranged = !mix.arranged;
+  mix.seed ||= newSeed();
+  edit(() => {
+    const { seed } = mix,
+      { bpm, total: beat } = clock;
+    engine.form = mix.arranged ? new Form({ seed, bpm, beat, midway: true }) : null;
+  });
+  showArranged();
+  say(
+    mix.arranged
+      ? 'Arrange on. Planets come and go, with builds and drops.'
+      : 'Arrange off. Every planet that is on plays throughout.',
+  );
+};
+
 // ---- Rows ---------------------------------------------------------------
 for (const track of tracks) {
   const own = look(track);
@@ -138,7 +160,7 @@ for (const track of tracks) {
       'button',
       {
         onclick() {
-          edit(() => (p.on = !p.on));
+          edit(() => Object.assign(p, { on: !p.on, rests: false }));
           showPlanet(p);
         },
       },

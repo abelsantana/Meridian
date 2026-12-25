@@ -1,7 +1,7 @@
 // The numbers: tempos, Beat Lock and the time until the loop repeats.
 import { ratioOf } from '../core.js';
 import { el } from './dom.js';
-import { clock, mix, tracks } from './session.js';
+import { clock, engine, mix, tracks } from './session.js';
 import { look } from './looks.js';
 
 export function showRates() {
@@ -23,15 +23,22 @@ const MINUTE = 60,
   pad = n => String(n).padStart(2, '0');
 let counted;
 export function countdown(now) {
-  const left = Math.ceil(clock.remaining(now));
-  if (left === counted) return;
-  counted = left;
+  // An arranged song counts down to its next part, and any other to where its loop repeats.
+  const next = engine.form?.at(clock.beatAt(now)).next,
+    left = Math.ceil(next ? clock.timeOf(next.start) - now : clock.remaining(now)),
+    showing = left + (next?.name ?? '');
+  if (showing === counted) return;
+  counted = showing;
   el.loop.textContent =
     (left >= DAY ? Math.floor(left / DAY) + 'd ' : '') +
     (left >= HOUR ? pad(Math.floor(left / HOUR) % 24) + ':' : '') +
     pad(Math.floor(left / MINUTE) % 60) +
     ':' +
     pad(left % 60);
-  const label = (clock.cycle * 60) / clock.bpm >= HOUR ? 'Realigns in' : 'Loop in';
+  const label = next
+    ? next.name + ' in'
+    : (clock.cycle * 60) / clock.bpm >= HOUR
+      ? 'Realigns in'
+      : 'Loop in';
   if (el.loopLabel.textContent !== label) el.loopLabel.textContent = label;
 }

@@ -17,8 +17,17 @@ test('songs saved by the real V3 app load unchanged', () => {
     assert.deepEqual(song.home, raw.home);
     raw.parts.forEach((t, i) => {
       const { label, ...part } = t,
-        { beat, octave, ...got } = song.parts[i];
-      part.notes = part.notes.map(n => ({ ...n, level: 1, moved: 0 }));
+        { beat, octave, eachNote, ...got } = song.parts[i];
+      part.notes = part.notes.map(n => ({
+        ...n,
+        level: 1,
+        moved: 0,
+        early: 0,
+        rests: false,
+        arp: null,
+        octave: null,
+        eachNote: false,
+      }));
       assert.deepEqual(got, part);
     });
   }
@@ -42,7 +51,9 @@ test('malformed values are rejected whole', () => {
     s => (s.parts[1].num = 1.5),
     s => (s.parts[2].num = 320),
     s => (s.parts[0].level = 2),
-    s => (s.parts[0].arp = '9'),
+    s => (s.parts[0].arp = '99'),
+    s => (s.parts[0].arp = 'length'),
+    s => (s.parts[0].notes[2].arp = 7),
     s => (s.parts[0].notes[2].n = 200),
     s => (s.parts[0].notes[2].period = 0),
     s => (s.parts[0].notes[2].phase = null),

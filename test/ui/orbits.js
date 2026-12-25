@@ -16,6 +16,12 @@ const GLOW = 750;
 // Beats since the song began, at a galaxy's own tempo.
 const beatsAt = (track, now) => track.beat + ((now - clock.t0) * clock.rate(track)) / 60;
 
+// A planet that is off is faint, and one that the arrangement holds back is dimmed. Changes fade.
+function lit(p, own, now) {
+  const wanted = engine.playing(p, now) ? 1 : p.on ? 0.5 : 0.29;
+  return engine.live ? own.light + (wanted - own.light) * 0.12 : wanted;
+}
+
 // Each of these returns whether something is still fading and needs another frame.
 export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
   const own = look(p),
@@ -24,7 +30,7 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
     angle = clock.seen(p, now) * TAU - TAU / 4,
     x = (own.x = cx + r * Math.cos(angle)),
     y = (own.y = cy + r * Math.sin(angle));
-  g.globalAlpha = p.on ? 1 : 0.29;
+  g.globalAlpha = own.light = lit(p, own, now);
   g.strokeStyle = '#d5d0ff3d';
   g.lineWidth = 1;
   g.beginPath();
@@ -47,7 +53,7 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
     const up = heard > 0 ? -1 : 1,
       wing = Math.max(3.4, size * 0.62);
     g.fillStyle = color;
-    g.globalAlpha = fade * (p.on ? 1 : 0.38);
+    g.globalAlpha = fade * own.light;
     for (let i = 0; i < Math.abs(heard); i++) {
       const base = y + up * (size + 3 + i * (wing + 2.5));
       g.beginPath();

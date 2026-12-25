@@ -92,11 +92,14 @@ const spy = page =>
     const e = meridian.engine,
       ring = e.ring;
     window.rung = [];
-    e.ring = function (p, t, hit) {
+    e.ring = function (p, t, ...rest) {
       rung.push({ p: p.track.index + ':' + p.index, t, now: this.ctx.currentTime });
-      return ring.call(this, p, t, hit);
+      return ring.call(this, p, t, ...rest);
     };
   });
+// Opens every planet's More section on the Celestials page.
+const more = page =>
+  page.evaluate(() => document.querySelectorAll('.more').forEach(fold => (fold.open = true)));
 const KEY = 'meridian.v3.saved.1',
   fixture = () => readFileSync('tests/fixtures/v3-saved.json', 'utf8');
 
@@ -240,14 +243,14 @@ test('pause, reset and song changes cancel notes that have not started', async t
       tracks: [a],
     } = meridian;
     e.edit(() => {
-      a.num = 10;
+      a.num = 320;
       a.den = 78;
       a.arp = '1';
     });
   });
   await p.click('#play');
   await wait(p, 700);
-  assert.ok((await pending()) > 2);
+  assert.ok((await pending()) > 0);
   await p.click('#play');
   assert.equal(await pending(), 0);
   await p.click('#play');
@@ -461,6 +464,8 @@ test('every main control is on screen with a usable touch area at 15 sizes', asy
     const p = await open(t, { w, h, ...(w < 1000 ? phone : {}) });
     if (wide)
       await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",Verdana,sans-serif!important}' });
+    // The longest part name an arranged song counts down to.
+    await p.evaluate(() => (document.querySelector('#loopLabel').textContent = 'Breakdown in'));
     for (const i of [-1, 1]) {
       await p.evaluate(i => meridian.focusTrack(i), i);
       await wait(p, 120);
@@ -558,6 +563,7 @@ test('timing can be nudged from the keyboard', async t => {
   const p = await open(t);
   await p.evaluate(() => meridian.focusTrack(0));
   await p.click('#chanceBtn');
+  await more(p);
   const at = () => p.evaluate(() => meridian.tracks[0].planets[0].pos),
     a = await at();
   await p.focus('[aria-label="◂ Earlier, Planet 1 Marimba, by ¼ beat"]');
@@ -1457,6 +1463,7 @@ test('octave buttons and patterns change what is played, and are saved', async t
   await p.selectOption('#octave', '1');
   await p.click('#mixer form button');
   await p.click('#chanceBtn');
+  await more(p);
   await p.click('[aria-label="▾ Lower octave, Planet 2 Vibraphone"]');
   assert.equal((await notes())[1], a[1] - 12);
   await p.click('#chanceDialog form button');
@@ -1464,9 +1471,9 @@ test('octave buttons and patterns change what is played, and are saved', async t
     const e = meridian.engine,
       ring = e.ring;
     window.shifts = [];
-    e.ring = function (q, t, h, s) {
-      if (q.track.index === 0 && q.index === 0) shifts.push(s);
-      return ring.call(this, q, t, h, s);
+    e.ring = function (q, t, h, step, ...rest) {
+      if (q.track.index === 0 && q.index === 0) shifts.push(step.shift);
+      return ring.call(this, q, t, h, step, ...rest);
     };
   });
   await p.click('#play');
@@ -1493,8 +1500,12 @@ test('the starting octave is remembered and patterns are visible', async t => {
   await wait(p, 300);
   await p.evaluate(() => meridian.focusTrack(0));
   await p.click('#chanceBtn');
-  assert.match(await p.textContent('.began'), /2 octaves below the start · back to F♯5/);
-  await p.click('.began');
+  await more(p);
+  assert.match(
+    await p.textContent('.began:not([hidden])'),
+    /2 octaves below the start · back to F♯5/,
+  );
+  await p.click('.began:not([hidden])');
   await p.click('#chanceDialog form button');
   await p.click('#mix');
   assert.match(await p.textContent('#octNow'), /Mixed/);
@@ -2503,4 +2514,281 @@ test('every menu closes from its top corner, even scrolled to the end', async t 
     assert.deepEqual(p.problems, []);
     await p.context().close();
   }
+});
+
+// Records the notes of one planet, with everything else silent.
+const solo = (page, change) =>
+  page.evaluate(change => {
+    const { engine: e, tracks } = meridian,
+      [q] = tracks[0].planets,
+      { ring } = e;
+    e.edit(() => {
+      for (const track of tracks) for (const p of track.planets) p.on = p === q;
+      Object.assign(q, { chance: 100, period: 8 }, change);
+      e.clock.place(q, 0.99);
+    });
+    window.played = [];
+    e.ring = function (p, t, hit, step, ...rest) {
+      played.push({ t, hit, at: step.at, shift: step.shift, pitches: step.pitches });
+      return ring.call(this, p, t, hit, step, ...rest);
+    };
+  }, change);
+const TOP_ANCHOR = '7',
+  INSTRUMENT = '11';
+test('a long arpeggio follows the tempo and carries on after a pause', async t => {
+  const p = await open(t);
+  // Glass bells play a note on each beat, for six beats.
+  await solo(p, { voice: 4, arp: INSTRUMENT });
+  await p.click('#play');
+  const count = n => p.waitForFunction(n => played.length >= n, n, { timeout: 9000 });
+  await count(2);
+  await p.evaluate(() => {
+    const { engine: e, tracks } = meridian;
+    e.edit(() => (tracks[0].num = 2));
+  });
+  // Pause once the third note has sounded.
+  await p.waitForFunction(
+    () => played.some(n => n.at === 8 && n.t < meridian.engine.ctx.currentTime),
+    null,
+    { timeout: 9000 },
+  );
+  await p.click('#play');
+  await wait(p, 400);
+  await p.click('#play');
+  await p.waitForFunction(() => played.some(n => n.at === 20), null, { timeout: 9000 });
+  const r = await p.evaluate(() => ({ played, bpm: meridian.engine.clock.bpm }));
+  const run = new Map(r.played.map(n => [n.at, n.t]));
+  // The orbits glide on for a moment after a pause, so a note may pass in silence.
+  for (const at of [0, 4, 8, 16, 20]) assert.ok(run.has(at), 'note at ' + at);
+  assert.ok(Math.abs(run.get(20) - run.get(16) - 30 / r.bpm) < 1e-3, 'a beat is now half as long');
+  assert.deepEqual(p.problems, []);
+});
+test('a quick planet starts its arpeggio over, and slow sounds go on to the next step', async t => {
+  const p = await open(t);
+  await solo(p, { voice: 0, period: 1, arp: TOP_ANCHOR });
+  await p.click('#play');
+  await wait(p, 5000);
+  const quick = (await p.evaluate(() => played)).slice(0, -4).map(n => n.at);
+  assert.ok(quick.length > 8);
+  quick.forEach((at, i) => assert.equal(at, i % 4));
+  await p.evaluate(() => {
+    const { engine: e, tracks } = meridian;
+    e.edit(() => Object.assign(tracks[0].planets[0], { voice: 17, arp: '11' }));
+    played.length = 0;
+  });
+  await wait(p, 6000);
+  const slow = (await p.evaluate(() => played)).map(n => n.pitches[0]);
+  assert.ok(slow.length > 5);
+  slow.slice(4).forEach((n, i) => assert.equal(n, slow[i]));
+  assert.equal(new Set(slow).size, 4);
+  // A pad that has made way for the next note does not pile up.
+  const held = await p.evaluate(() => {
+    const { ctx, notes } = meridian.engine;
+    return notes.filter(n => n.start < ctx.currentTime && n.end > ctx.currentTime).length;
+  });
+  assert.ok(held <= 3, String(held));
+  assert.deepEqual(p.problems, []);
+});
+test('short notes are let go, and volume changes do not bring them back', async t => {
+  const p = await open(t);
+  const [tail, whole] = await p.evaluate(async () => {
+    const { book } = meridian,
+      { Engine } = await import('/audio.js');
+    const render = async arp => {
+      const song = book.preset(0),
+        ctx = new OfflineAudioContext(1, 48000 * 2, 48000),
+        tracks = song.parts.map((x, i) => {
+          const tr = { ...x, index: i };
+          tr.planets = x.notes.map((n, j) => ({ ...n, track: tr, index: j, on: !i && !j }));
+          return tr;
+        }),
+        [q] = tracks[0].planets,
+        e = new Engine(tracks, { ctx });
+      // One step of a pluck bass, with its echo far below what is measured.
+      Object.assign(q, { voice: 18, arp, period: 16, phase: 0.9999, n: 48 });
+      e.clock.bpm = 60;
+      e.clock.reset();
+      e.open();
+      e.clock.t0 = 0.05;
+      e.schedule(0, 0.2);
+      e.setPlanet(q, 1);
+      const wave = (await ctx.startRendering()).getChannelData(0);
+      return wave.slice(48000).reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    };
+    return [await render('11'), await render('0')];
+  });
+  assert.ok(tail < whole / 50, tail + ' ' + whole);
+});
+test('planets can have their own arpeggio and pattern, or follow their galaxy', async t => {
+  const p = await open(t, { w: 402, h: 812, ...phone }),
+    planet = i => p.evaluate(i => meridian.capture().parts[0].notes[i], i),
+    menu = (i, name) => p.getByLabel(new RegExp('^Planet ' + i + ' .* ' + name + '$'));
+  await p.evaluate(() => meridian.focusTrack(0));
+  await p.click('#mix');
+  assert.equal(await p.locator('#arp option').count(), 12);
+  assert.equal(await p.locator('#octave option').count(), 13);
+  assert.equal(await p.locator('#octave option').last().textContent(), 'Random');
+  assert.ok(await p.isHidden('#movesRow'));
+  await p.selectOption('#octave', { label: 'Odd spark' });
+  assert.ok(await p.isHidden('#movesRow'), 'only an arpeggio gives a choice');
+  await p.selectOption('#arp', { label: 'Up' });
+  await p.selectOption('#moves', 'note');
+  await p.click('#mixer form button');
+  await p.click('#chanceBtn');
+  await more(p);
+  assert.equal(await menu(2, 'arpeggio').locator('option').first().textContent(), 'Same as galaxy');
+  await menu(2, 'arpeggio').selectOption({ label: 'Top anchor' });
+  await menu(2, 'octave pattern').selectOption({ label: 'Swell' });
+  await menu(2, 'pattern moves with').selectOption('note');
+  assert.ok(await menu(1, 'pattern moves with').isHidden());
+  const own = await planet(1);
+  assert.deepEqual([own.arp, own.octave, own.eachNote], ['7', 12, true]);
+  assert.equal((await planet(0)).arp, null);
+  await p.click('#chanceDialog form button');
+  await p.click('#mix');
+  assert.match(await p.textContent('#ownMoves'), /^Planet 2 moves in its own way/);
+  await p.reload();
+  await wait(p, 300);
+  assert.deepEqual(await planet(1).then(n => [n.arp, n.octave, n.eachNote]), ['7', 12, true]);
+  assert.equal(await p.evaluate(() => meridian.tracks[0].eachNote), true);
+  // Arrows follow each note of the arpeggio.
+  await p.evaluate(() => {
+    meridian.focusTrack(0);
+    const q = meridian.look(meridian.tracks[0].planets[0]);
+    let heard = q.heard;
+    window.arrows = [];
+    Object.defineProperty(q, 'heard', { get: () => heard, set: n => arrows.push((heard = n)) });
+  });
+  await p.click('#play');
+  await p.waitForFunction(() => arrows.length > 5, null, { timeout: 9000 });
+  assert.deepEqual(p.problems, []);
+});
+test('timing shows how far a planet has moved, and goes back', async t => {
+  const p = await open(t),
+    began = p.locator('#chanceRows > div').nth(1).locator('.began').first(),
+    where = () =>
+      p.evaluate(() => {
+        const q = meridian.tracks[0].planets[1];
+        return { turn: q.pos % 1, early: q.early };
+      }),
+    start = await where();
+  await p.evaluate(() => meridian.focusTrack(0));
+  await p.click('#chanceBtn');
+  await more(p);
+  assert.ok(await began.isHidden());
+  const press = way => p.click('[aria-label^="' + way + ', Planet 2 "]');
+  await press('Later ▸');
+  assert.equal(await began.textContent(), 'Now ¼ beat later than the start · back to start');
+  for (let i = 0; i < 3; i++) await press('◂ Earlier');
+  assert.match(await began.textContent(), /^Now ½ beat earlier/);
+  await p.reload();
+  await wait(p, 300);
+  assert.equal((await where()).early, 0.5);
+  await p.evaluate(() => meridian.focusTrack(0));
+  await p.click('#chanceBtn');
+  await more(p);
+  await began.click();
+  assert.ok(await began.isHidden());
+  const back = await where();
+  assert.ok(Math.abs(back.turn - start.turn) < 1e-9 && back.early === 0);
+  await p.click('#chanceDialog form button');
+  // Dragging counts too, even while the music plays.
+  await p.click('#play');
+  await wait(p, 600);
+  const spot = await p.evaluate(() => {
+    const { look, tracks, layout } = meridian,
+      box = document.querySelector('#app').getBoundingClientRect(),
+      own = look(tracks[0].planets[1]),
+      { places } = layout();
+    const [x, y] = [places[0].x, places[0].y];
+    return { x: own.x, y: own.y, cx: x, cy: y, left: box.x, top: box.y };
+  });
+  const quarter = { x: spot.cx - (spot.y - spot.cy), y: spot.cy + (spot.x - spot.cx) };
+  await p.mouse.move(spot.x + spot.left, spot.y + spot.top);
+  await p.mouse.down();
+  await p.mouse.move(quarter.x + spot.left, quarter.y + spot.top, { steps: 6 });
+  await wait(p, 300);
+  await p.mouse.up();
+  const { early } = await where(),
+    { period } = await p.evaluate(() => meridian.capture().parts[0].notes[1]);
+  assert.ok(early > 0 && early < period / 4 + 0.1, early + ' of ' + period);
+  assert.deepEqual(p.problems, []);
+});
+test('Celestials starts with volume and hit chance, and names what is changed under More', async t => {
+  const p = await open(t, { w: 402, h: 812, ...phone }),
+    row = p.locator('#chanceRows > div').first(),
+    summary = row.locator('summary');
+  await p.evaluate(() => meridian.focusTrack(0));
+  await p.click('#chanceBtn');
+  assert.equal(await row.locator('input[type=range]:visible').count(), 2);
+  assert.equal(await row.locator('.oct:visible, .choice:visible').count(), 0);
+  await summary.click();
+  await row.getByText('Later ▸').click();
+  await p.getByLabel(/^Planet 1 .* arpeggio$/).selectOption({ label: 'Top anchor' });
+  // A new sound rebuilds the page, and the section stays open.
+  await p.getByLabel('Planet 1 sound').selectOption({ label: 'Harp' });
+  assert.ok(await row.locator('.oct').first().isVisible());
+  await summary.click();
+  assert.equal(await row.locator('.changes').textContent(), 'Timing · Arpeggio');
+  assert.ok(await row.locator('.changes').isVisible());
+  await summary.click();
+  await p.click('#chanceDialog form button');
+  await p.click('#chanceBtn');
+  assert.ok(await row.locator('.oct').first().isHidden(), 'closed again next time');
+  assert.deepEqual(p.problems, []);
+});
+test('an arranged song breaks down, drops on the beat, and can be set free', async t => {
+  const p = await open(t, { w: 402, h: 874, ...phone }),
+    text = id => p.textContent(id);
+  assert.equal(await text('#arrange'), 'Arrange off', 'built-in songs play as they were made');
+  assert.equal(await text('#loopLabel'), 'Loop in');
+  await p.click('#songs');
+  await p.click('#createSong');
+  assert.equal(await text('#arrange'), 'Arrange on');
+  await p.waitForFunction(() => document.querySelector('#loopLabel').textContent === 'Groove in');
+  await spy(p);
+  // Go to just before the first drop of a form that has one.
+  const beat = await p.evaluate(() => {
+    const { engine: e, form, tracks } = meridian;
+    let seed = 1,
+      drop;
+    for (; !drop; seed++) {
+      e.form = new form.Form({ seed, bpm: e.clock.bpm, beat: e.clock.total });
+      drop = e.form.round(0).parts.find(part => part.lands);
+    }
+    e.edit(() => {
+      const beat = e.form.from + drop.at;
+      for (const track of tracks) for (const q of track.planets) e.clock.place(q, 0.3);
+      e.clock.total = beat - 2;
+      window.dropAt = beat;
+    });
+    rung.length = 0;
+    return dropAt;
+  });
+  await p.waitForFunction(
+    beat => meridian.engine.clock.beatAt(meridian.engine.now()) > beat + 0.5,
+    beat,
+    { timeout: 9000 },
+  );
+  const together = await p.evaluate(() => {
+    const t = meridian.engine.clock.timeOf(dropAt);
+    return new Set(rung.filter(n => Math.abs(n.t - t) < 0.002).map(n => n.p)).size;
+  });
+  assert.ok(together >= 4, together + ' planets on the drop');
+  await p.click('#arrange');
+  assert.equal(await text('#arrange'), 'Arrange off');
+  assert.equal(await p.evaluate(() => meridian.engine.form), null);
+  await p.click('#arrange');
+  assert.equal(
+    await p.evaluate(
+      () => meridian.engine.form.at(meridian.engine.clock.beatAt(meridian.engine.now())).name,
+    ),
+    'Main',
+  );
+  const saved = await p.evaluate(() => meridian.capture());
+  assert.ok(saved.arranged && saved.seed > 0);
+  await p.reload();
+  await wait(p, 300);
+  assert.equal(await text('#arrange'), 'Arrange on', 'remembered with the song');
+  assert.deepEqual(p.problems, []);
 });

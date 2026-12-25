@@ -684,14 +684,13 @@ export function piece(tale, i, track, home) {
         'kit',
       ),
     );
-  const extra =
-    track.arp !== '0'
-      ? turns.arp
-      : track.octave
-        ? turns.octave
-        : tuned.length && heard.some(p => p.chance < 100)
-          ? turns.chance
-          : null;
+  const extra = heard.some(p => (p.arp ?? track.arp) !== '0')
+    ? turns.arp
+    : heard.some(p => p.octave ?? track.octave)
+      ? turns.octave
+      : tuned.length && heard.some(p => p.chance < 100)
+        ? turns.chance
+        : null;
   if (extra) said.push(at(extra, 'turn'));
   return said.join(' ');
 }

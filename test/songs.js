@@ -58,6 +58,8 @@ export const note = (n, voice, period, start, chance = 100, level = 1) => ({
   on: true,
   chance,
   level,
+  // Off until the song's form, or someone, brings it in.
+  rests: false,
   moved: 0,
   early: 0,
   // null follows the galaxy.
@@ -72,6 +74,9 @@ export const arrange = (title, home, bpm, parts) => ({
   home,
   drift: 0,
   beat: 0,
+  // Whether it moves through intros, drops and so on, and which ones.
+  arranged: false,
+  seed: 0,
   parts: parts.map((notes, i) => ({
     num: 1,
     den: 1,
@@ -164,6 +169,7 @@ export function readSong(s) {
           period: p.period,
           phase: p.phase % 1,
           on: p.on !== false,
+          rests: p.on === false && p.rests === true,
           chance: p.chance ?? 100,
           level: p.level ?? 1,
           moved: whole(p.moved, -6, 6) ? p.moved : 0,
@@ -192,6 +198,8 @@ export function readSong(s) {
       home: { root: s.home.root, scale: s.home.scale },
       drift: whole(s.drift, -11, 11) ? s.drift : 0,
       beat,
+      arranged: s.arranged === true,
+      seed: whole(s.seed, 0, 2 ** 31) ? s.seed : 0,
       parts,
     },
     replaced,

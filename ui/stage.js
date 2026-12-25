@@ -6,7 +6,7 @@ import { clock, engine, openTrack, page } from './session.js';
 import { look, showPlanet } from './looks.js';
 import { layout } from './layout.js';
 import { paintBackdrop } from './backdrop.js';
-import { drawDial, drawPlanet, mark } from './orbits.js';
+import { drawDial, drawPlanet, light, mark } from './orbits.js';
 import { countdown } from './readouts.js';
 import { showNames } from './names.js';
 import {
@@ -49,8 +49,7 @@ export function draw() {
       fading = drawDial(g, place, now, wall) || fading;
       for (const p of place.track.planets) fading = drawPlanet(g, p, place, now, wall) || fading;
     }
-    if (showsStars() || showsGalaxy())
-      sky.frame(clock.total + ((now - clock.t0) * clock.bpm) / 60, since);
+    if (showsStars() || showsGalaxy()) sky.frame(clock.beatAt(now), since);
     countdown(now);
     if (engine.live || fading || engine.slowing) draw();
     else drawnAt = 0;
@@ -130,15 +129,19 @@ function glide(wall) {
   return seen.now;
 }
 
-// Shows a note at the moment it is heard.
-function played({ p, shift, t }, wall) {
+// Shows a note at the moment it is heard. Only the first of an arpeggio is on the meridian.
+function played({ p, t, first, shift, pitches }, wall) {
   const own = look(p),
     heard = shift / 12,
     named = stage.layout.places.some(place => place.track === p.track && place.tuned);
-  own.flash = wall;
-  mark(p, t, shift, wall, named);
-  if (!page.wide && !page.showing && p.track === openTrack()) shine(own);
-  if (showsStars() || showsGalaxy()) sky.hit(p, p.voice === KICK);
+  if (first) {
+    own.flash = wall;
+    mark(p, t);
+    if (!page.wide && !page.showing && p.track === openTrack()) shine(own);
+    if (showsStars() || showsGalaxy()) sky.hit(p, p.voice === KICK);
+  }
+  // A galaxy that is not showing note names does not collect them unseen.
+  if (named) light(p, pitches, wall);
   if (heard !== own.heard) {
     own.heard = heard;
     showPlanet(p);

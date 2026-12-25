@@ -1,14 +1,17 @@
 // Offline copy of the app. Songs live in localStorage, which updates never touch.
 // `npm run stamp` refreshes this build id; a test fails if it is out of date.
-const CACHE = 'meridian-3.1.0-66a40a5d';
+const CACHE = 'meridian-3.1.0-19240fd0';
 const FILES = [
   './',
   'style.css',
   'app.js',
   'art.js',
   'audio.js',
+  'balance.js',
   'compose.js',
   'core.js',
+  'form.js',
+  'movement.js',
   'notestore.js',
   'sky.js',
   'words.js',
@@ -28,6 +31,7 @@ const FILES = [
   'ui/layout.js',
   'ui/looks.js',
   'ui/menus.js',
+  'ui/movement.js',
   'ui/names.js',
   'ui/octaves.js',
   'ui/orbits.js',
@@ -42,6 +46,7 @@ const FILES = [
   'ui/stage.js',
   'ui/status.js',
   'ui/storage.js',
+  'ui/timing.js',
   'ui/touch.js',
   'ui/visualizer.js',
   'ui/working.js',

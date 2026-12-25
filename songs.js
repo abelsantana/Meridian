@@ -1,7 +1,8 @@
 // Built-in songs, the song format and the saved library.
-import { scales, octaves, LOW, HIGH } from './core.js';
+import { scales, LOW, HIGH } from './core.js';
+import { isArp, octaves } from './movement.js';
 import { presets } from './presets.js';
-export const VERSION = 1,
+export const VERSION = 2,
   LEVELS = [0.36, 0.72, 0.95];
 // Append only: saved arrangements refer to instruments by numeric ID.
 export const instruments = [
@@ -57,7 +58,14 @@ export const note = (n, voice, period, start, chance = 100, level = 1) => ({
   on: true,
   chance,
   level,
+  // Off until the song's form, or someone, brings it in.
+  rests: false,
   moved: 0,
+  early: 0,
+  // null follows the galaxy.
+  arp: null,
+  octave: null,
+  eachNote: false,
 });
 export const arrange = (title, home, bpm, parts) => ({
   v: VERSION,
@@ -66,12 +74,16 @@ export const arrange = (title, home, bpm, parts) => ({
   home,
   drift: 0,
   beat: 0,
+  // Whether it moves through intros, drops and so on, and which ones.
+  arranged: false,
+  seed: 0,
   parts: parts.map((notes, i) => ({
     num: 1,
     den: 1,
     ...home,
     arp: '0',
     octave: 0,
+    eachNote: false,
     mute: false,
     level: LEVELS[i],
     beat: 0,
@@ -127,7 +139,7 @@ export function readSong(s) {
         between((s.bpm * t.num) / t.den, 10 - 1e-9, 320 + 1e-9),
       'galaxy tempo',
     );
-    need(['0', '1', '2', '3'].includes(t.arp), 'arpeggio');
+    need(isArp(t.arp), 'arpeggio');
     need(between(t.level, 0, 1), 'volume');
     need(Array.isArray(t.notes) && t.notes.length === 6, 'planets');
     return {
@@ -137,6 +149,7 @@ export function readSong(s) {
       scale: t.scale,
       arp: t.arp,
       octave: whole(t.octave, 0, octaves.length - 1) ? t.octave : 0,
+      eachNote: t.eachNote === true,
       mute: t.mute === true,
       level: t.level,
       beat: between(t.beat, 0, 4) ? t.beat : null,
@@ -147,6 +160,7 @@ export function readSong(s) {
         need(whole(p.voice, 0, 9999), 'sound');
         need(p.chance === undefined || whole(p.chance, 0, 100), 'hit chance');
         need(p.level === undefined || between(p.level, 0, 1.5), 'planet volume');
+        need((p.arp ?? null) === null || isArp(p.arp), 'planet arpeggio');
         const known = p.voice < instruments.length;
         if (!known) replaced++;
         return {
@@ -155,9 +169,14 @@ export function readSong(s) {
           period: p.period,
           phase: p.phase % 1,
           on: p.on !== false,
+          rests: p.on === false && p.rests === true,
           chance: p.chance ?? 100,
           level: p.level ?? 1,
           moved: whole(p.moved, -6, 6) ? p.moved : 0,
+          early: between(p.early, -32, 32) ? p.early : 0,
+          arp: p.arp ?? null,
+          octave: whole(p.octave, 0, octaves.length - 1) ? p.octave : null,
+          eachNote: p.eachNote === true,
         };
       }),
     };
@@ -179,6 +198,8 @@ export function readSong(s) {
       home: { root: s.home.root, scale: s.home.scale },
       drift: whole(s.drift, -11, 11) ? s.drift : 0,
       beat,
+      arranged: s.arranged === true,
+      seed: whole(s.seed, 0, 2 ** 31) ? s.seed : 0,
       parts,
     },
     replaced,

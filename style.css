@@ -735,6 +735,7 @@ time {
   font-size: 12.5px;
   color: var(--dim);
 }
+#arrange,
 #match {
   min-height: 28px;
   background: none;
@@ -743,6 +744,7 @@ time {
   font-size: 12px;
   white-space: nowrap;
 }
+#arrange[aria-pressed='true'],
 #match[aria-pressed='true'] {
   color: var(--mint);
 }
@@ -1004,6 +1006,29 @@ h3 {
   padding: 0;
   background: none;
 }
+.more summary {
+  min-height: 36px;
+  justify-content: flex-start;
+  color: var(--dim);
+}
+.more summary:after {
+  margin-left: auto;
+}
+.changes {
+  color: var(--mint);
+}
+.more[open] .changes {
+  display: none;
+}
+.choice {
+  grid-template-columns: 72px minmax(0, 1fr);
+  margin: 5px 0;
+}
+.choice select {
+  min-height: 32px;
+  font-size: 14px;
+}
+#ownMoves:empty,
 #planetTip:empty {
   display: none;
 }
@@ -1136,7 +1161,7 @@ h3 {
 #guide details {
   border-bottom: 1px solid #a59cff1f;
 }
-#guide summary {
+summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1146,18 +1171,18 @@ h3 {
   list-style: none;
   color: #e9e5fb;
 }
-#guide summary::-webkit-details-marker {
+summary::-webkit-details-marker {
   display: none;
 }
-#guide summary:after {
+summary:after {
   content: '+';
   font: 300 22px/1 var(--sans);
   color: var(--dim);
 }
-#guide [open] > summary {
+[open] > summary {
   color: var(--gold);
 }
-#guide [open] > summary:after {
+[open] > summary:after {
   content: '−';
 }
 #guide details > :last-child {
@@ -1413,6 +1438,32 @@ footer .steps output:after {
     height: 32px;
     left: calc(50% - 16px);
     top: calc(50% - 26px);
+  }
+}
+/* The name of the next part can be long, so it gives way before the switches do. */
+#loopLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 440px), (max-width: 900px) and (min-aspect-ratio: 1/1) {
+  .count {
+    max-width: 100%;
+    min-width: 0;
+    gap: 4px;
+  }
+  .count > * {
+    flex: none;
+  }
+  #loopLabel {
+    flex: 0 1 auto;
+    letter-spacing: 0.04em;
+  }
+  #arrange,
+  #match {
+    padding: 0 5px;
+    font-size: 11px;
   }
 }
 @media (max-width: 380px), (max-width: 760px) and (min-aspect-ratio: 1/1) {

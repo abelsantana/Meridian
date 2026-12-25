@@ -1,6 +1,7 @@
 // Writes new songs. The rules pick a mood first, and everything else follows from it.
 import { chancePatterns, scaleNotes, scales } from './core.js';
 import { balance } from './balance.js';
+import { newSeed } from './form.js';
 import { arrange, instruments, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
@@ -247,5 +248,6 @@ export function composeSong(random = Math.random) {
       Object.assign(song.parts[i], { num, den });
       if (num > den) fast.push(i);
     }
+  Object.assign(song, { arranged: true, seed: newSeed(random) });
   return balance(song, { mood, fast, chooser: { often, pick, some } });
 }

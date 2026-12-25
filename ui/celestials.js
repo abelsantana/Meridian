@@ -1,16 +1,20 @@
-// The Celestials page: sound, volume, hit chance, timing and octave of each planet.
+// The Celestials page: sound, volume, hit chance, timing, octave and movement of each planet.
 import { chancePatterns, noteName, pitchSet } from '../core.js';
+import { canMoveEachNote } from '../movement.js';
 import { instruments, isDrum, isPitched, lowVoices } from '../songs.js';
 import { el, fill, make } from './dom.js';
-import { engine, openTrack } from './session.js';
+import { engine, openPlanets, openTrack } from './session.js';
 import { look, portrait, showPlanet } from './looks.js';
 import { say } from './status.js';
 import { draw, flash } from './stage.js';
-import { changed, edit, movePlanet } from './editing.js';
+import { changed, edit } from './editing.js';
+import { fillArps, fillMoves, fillOctaves, ownChoice } from './movement.js';
 import { fromStart, moveOctave, restoreOctave } from './octaves.js';
+import { fromBeginning, nudge, restoreTiming } from './timing.js';
 
 el.chanceBtn.onclick = () => {
   el.planetTip.textContent = '';
+  for (const p of openPlanets()) look(p).more = false;
   showPlanets();
   el.chanceDialog.showModal();
   el.chanceDialog.scrollTop = 0;
@@ -144,16 +148,52 @@ function planetRow(p, refresh) {
     { label: 'Hit chance', max: 100, who, color, refresh },
     { get: () => p.chance, set: percent => edit(() => (p.chance = percent)) },
   );
-  const parts = [volume, chance, timingLine(p, who)];
-  if (isPitched(p)) parts.push(octaveLine(p, who, refresh));
+  const extras = [timingLine(p, who, refresh)];
+  if (isPitched(p)) extras.push(octaveLine(p, who, refresh), movementLines(p, who, refresh));
+  const parts = [volume, chance, moreLines(p, who, extras)];
   return {
-    show: () => parts.forEach(part => part.show?.()),
+    show: () => parts.forEach(part => part.show()),
     element: make(
       'div',
       {},
       make('div', { className: 'head' }, listen, sound),
       ...parts.flatMap(part => part.elements),
     ),
+  };
+}
+// Everything past volume and hit chance, folded away. While closed, its heading names what has
+// been changed inside.
+function moreLines(p, who, parts) {
+  const changes = make('span', { className: 'changes' }),
+    summary = make('summary', {}, make('span', { textContent: 'More' }), changes),
+    fold = make(
+      'details',
+      {
+        className: 'more',
+        // The page is rebuilt when a sound changes, so what was open is kept with the planet.
+        open: !!look(p).more,
+        ontoggle: () => (look(p).more = fold.open),
+      },
+      summary,
+      ...parts.flatMap(part => part.elements),
+    );
+  return {
+    elements: [fold],
+    show() {
+      for (const part of parts) part.show();
+      const pitched = isPitched(p),
+        changed = [
+          [p.early, 'Timing'],
+          [pitched && p.moved, 'Octave'],
+          [pitched && p.arp !== null, 'Arpeggio'],
+          [pitched && p.octave !== null, 'Pattern'],
+        ].flatMap(([is, name]) => (is ? [name] : []));
+      changes.textContent = changed.join(' · ');
+      summary.setAttribute(
+        'aria-label',
+        'More settings for ' + who + (changed.length ? ', changed: ' + changed.join(', ') : ''),
+      );
+    },
   };
 }
 function slideLine({ label, max, who, color, refresh }, { get, set }) {
@@ -190,19 +230,33 @@ const pairLine = (label, before, middle, after) =>
     middle,
     after,
   );
-function timingLine(p, who) {
-  const nudge = (way, beats) =>
+// A line that says how far something has moved, and takes it back when tapped.
+const wayBack = onclick => make('button', { className: 'began', onclick });
+function timingLine(p, who, refresh) {
+  const step = (way, beats) =>
     make('button', {
       textContent: way,
       ariaLabel: way + ', ' + who + ', by ¼ beat',
       onclick() {
-        movePlanet(p, engine.pos(p) + beats / p.period);
+        nudge(p, beats);
+        refresh();
         say(who + ' moved ¼ beat ' + (beats > 0 ? 'earlier' : 'later') + '.');
       },
     });
-  const amount = make('output', { textContent: '¼ beat' });
+  const amount = make('output', { textContent: '¼ beat' }),
+    began = wayBack(() => {
+      restoreTiming(p);
+      refresh();
+      say(who + ' is back where it started.');
+    });
   return {
-    elements: [pairLine('Timing', nudge('◂ Earlier', 0.25), amount, nudge('Later ▸', -0.25))],
+    elements: [pairLine('Timing', step('◂ Earlier', 0.25), amount, step('Later ▸', -0.25)), began],
+    show() {
+      began.hidden = !p.early;
+      began.textContent = p.early
+        ? 'Now ' + fromBeginning(p.early) + ' than the start · back to start'
+        : '';
+    },
   };
 }
 function octaveLine(p, who, refresh) {
@@ -216,12 +270,9 @@ function octaveLine(p, who, refresh) {
           refresh();
         },
       }),
-    began = make('button', {
-      className: 'began',
-      onclick() {
-        restoreOctave([p]);
-        refresh();
-      },
+    began = wayBack(() => {
+      restoreOctave([p]);
+      refresh();
     });
   return {
     elements: [pairLine('Octave', step('▾ Lower', -12), note, step('Higher ▴', 12)), began],
@@ -230,6 +281,41 @@ function octaveLine(p, who, refresh) {
       began.hidden = !p.moved;
       began.textContent =
         'Now ' + fromStart(p.moved) + ' · back to ' + noteName(p.n - 12 * p.moved, p.track);
+    },
+  };
+}
+// A planet's own arpeggio and octave pattern, or its galaxy's.
+function movementLines(p, who, refresh) {
+  const choice = (label, name, change) => {
+    const menu = make('select', {
+        ariaLabel: who + ' ' + name,
+        onchange() {
+          edit(() => change(menu.value));
+          look(p).heard = 0;
+          showPlanet(p);
+          refresh();
+        },
+      }),
+      line = make('div', { className: 'line choice' }, make('span', { textContent: label }), menu);
+    return { menu, line };
+  };
+  const arp = choice('Arpeggio', 'arpeggio', value => (p.arp = ownChoice(value))),
+    octave = choice('Pattern', 'octave pattern', value => {
+      const own = ownChoice(value);
+      p.octave = own === null ? null : +own;
+    }),
+    moves = choice('Moves with', 'pattern moves with', value => (p.eachNote = value === 'note'));
+  fillArps(arp.menu, true);
+  fillOctaves(octave.menu, true);
+  fillMoves(moves.menu);
+  return {
+    elements: [arp.line, octave.line, moves.line],
+    show() {
+      arp.menu.value = p.arp ?? '';
+      octave.menu.value = p.octave ?? '';
+      moves.menu.value = p.eachNote ? 'note' : 'crossing';
+      // A planet that follows its galaxy's pattern also moves the way its galaxy does.
+      moves.line.hidden = p.octave === null || !canMoveEachNote(p);
     },
   };
 }

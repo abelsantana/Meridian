@@ -29,7 +29,7 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
 
 - **Change timing.** Drag a planet around its orbit. Release it just before the golden meridian to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celestials**.
-- **Shape each planet.** Open a galaxy and choose **Celestials** to set its sound, volume, octave, timing and hit chance. Volume goes from 0% to 150%, and 100% is the original level.
+- **Shape each planet.** Open a galaxy and choose **Celestials** to set its sound, volume and hit chance. **More** holds its timing, octave and arpeggio, and names the ones you have changed. When you move a planet in time, Meridian shows how far it is from where the song began, and one tap takes it back. Volume goes from 0% to 150%, and 100% is the original level.
 - **Listen or mute.** Tap a planet to audition it. Tap its picture below the galaxy to mute or restore it. The speaker and slider for each galaxy control that whole part.
 - **Change speed.** The **−** and **+** at the bottom set the speed of the whole song. The ones beside a galaxy change only that part. **Beat Lock** starts on, so a galaxy steps through musical speeds from ¼× to 4× the song and lines up on the beat. 1× is the song's own speed, ½× is half and 2× is double. In-between speeds such as 1⅓× and 1½× give a rolling, cross-rhythm feel. With **Beat Lock off**, each tap is 1 BPM and the parts drift against each other. Turning it back on lines everything up again. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the song.
 - **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but with Beat Lock off, moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
@@ -75,20 +75,45 @@ Meridian uses the least power when it isn't drawing. The music sounds the same w
 
 Open **Harmonies**. Planet 1 is closest to the sun and planet 6 is farthest away. Pick a pitch for each one. Sounds are on the **Celestials** page. In C3 and C4 the number tells you the octave. C4 sounds one octave higher.
 
-**All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** direction to hear a short sequence on a pitched hit, or **Off** for single notes. In seven-note scales the arpeggio plays the chord built on that step, so B in C major gives B–D–F. In pentatonic, blues and chromatic scales, or on a note outside the scale, it uses the nearest scale notes at least three and seven semitones above.
+**All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** to hear a short sequence on a pitched hit, or **Off** for single notes. In seven-note scales the arpeggio plays the chord built on that step, so B in C major gives B–D–F. In pentatonic, blues and chromatic scales, or on a note outside the scale, it uses the nearest scale notes at least three and seven semitones above.
 
-**Octave shift** moves a whole galaxy down or up an octave. **Celestials** have the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
+Every arpeggio uses four tones: the note, the third and fifth above it, and its octave.
+
+| Arpeggio | What it plays |
+| --- | --- |
+| **Instrument default** | An arpeggio, speed and note length chosen to suit each instrument |
+| **Up**, **Down**, **Up & down** | The tones in order |
+| **Outside-in** | The lowest and highest tones, then the two between |
+| **Inside-out** | The two middle tones, then the lowest and highest |
+| **Dyad pairs** | Two tones together, then the other two |
+| **Top anchor** | The octave between every other tone |
+| **Root anchor** | The note itself between every other tone. Pluck bass and Pulse bass leave out the third |
+| **Odd cell (3)** and **(5)** | Three or five steps, for rhythms that don't divide by four |
+
+If a planet comes around before its arpeggio ends, the arpeggio starts over. With **Instrument default**, Bowed strings and Dusk pad play the next step at each crossing instead, so a slow chord builds over several orbits. Drums never play arpeggios. Xylophone, Kalimba, Glass bells and Flute play their default an octave higher, which the note names don't show.
+
+**Octave shift** moves a whole galaxy down or up an octave. **Celestials → More** has the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
 
 - **Up and back** alternates between the note and the one above it.
 - **Climb** goes up two octaves and comes back down.
 - **Wave** goes above the note, then below it.
+- **Fall** starts an octave up and steps down past the note.
+- **Double bounce** plays two notes low, then two high.
+- **Odd spark** jumps up on every third note.
+- **Five-step drift** goes up and down over five notes, so its accents keep moving.
+- **Pinch** jumps up, drops below, then settles on the note.
+- **Hold and jump** stays put for five notes, then makes a quick climb.
+- **Staircase pair** climbs two octaves with a pause on the first.
+- **Swell** starts below the note, rises above it and eases back.
 - **Random** plays the original note about half the time, and otherwise jumps up or down one octave.
 
 While a pattern plays, arrows show what you are hearing. ▴ above a planet means one octave up, ▴▴ two up and ▾ one down. The arrows fade as the planet passes 6 o'clock and are gone by 11, ready for the next note. The note names under the orbits change too.
 
 If you move notes with the octave buttons, Meridian shows how far they are from where the song began, and **Back to start** returns them. Choosing a new note, scale or random set makes that the new starting point.
 
-Each planet follows its own pattern, and a full arpeggio moves together. Octaves never change the key. A jump that would leave C1–C7 is skipped, and drums are not affected.
+Each planet keeps its own place in the pattern. When a pattern meets an arpeggio, **Moves with** decides whether the whole arpeggio moves together, **Each crossing**, or the pattern steps on with **Each note**.
+
+Under **Celestials → More**, each planet can have its own arpeggio and octave pattern, or stay on **Same as galaxy**. Octaves never change the key. A jump that would leave C1–C7 is skipped, and drums are not affected.
 
 **Set scale** and **Randomize** stay near the octave the galaxy is already in. Deep bass, Pluck bass and Pulse bass sound an octave lower than the note shown.
 
@@ -116,9 +141,25 @@ To use a new scale, open a galaxy and choose **Harmonies → Set scale**. The li
 
 To move the whole song higher or lower, tap the key. **Lower** and **Higher** move every pitched planet by one semitone, including muted ones, so the melody and chords keep their shape. **Back to start** returns to where the song began. Drums stay put, so a drum you later change to a pitched sound may need retuning. A button turns gray when a note would leave C1–C7.
 
+## Let a song build and drop
+
+**Arrange**, next to **Beat Lock**, moves a song through different parts. New skies start with it on. Built-in songs, and songs you saved before it existed, start with it off. The setting is saved with each song.
+
+| Part | What happens |
+| --- | --- |
+| Intro and Groove | The melody and harmony open, then the bass and drums join |
+| Main | Every planet that is on |
+| Breakdown | Layers step out, together or one at a time |
+| Build and Drop | The drums return without the kick and bass, sometimes with a held breath, and then everything lands on one beat |
+| Bloom | A gentler return, one layer at a time |
+| Variation | Resting planets take over part of the melody |
+| Outro | The layers thin out, and the song begins again with a different plan |
+
+The countdown shows what comes next. Planets that are waiting are dimmed, and they keep moving, so they stay in time. If you switch a planet off, it stays off in every part.
+
 ## Make a new song and come back to it
 
-Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed, change octaves or leave notes to chance, and now and then one plays arpeggios. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed or leave notes to chance. Most songs also have one thing that makes them special: an arpeggio or an octave pattern, on a whole galaxy or on one or two planets. To leave room for it, up to five planets start switched off. Open a galaxy and tap a dim planet below it to bring it in. **Harmonies** and **Celestials → More** show what the song is doing. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces or duplicates songs you already have. If the backup also holds an unsaved mix, Meridian asks whether to add it.
 

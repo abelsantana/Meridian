@@ -38,6 +38,9 @@ export const mix = {
   home: { root: 2, scale: 'Major' },
   // Semitones the whole song has moved since it began.
   drift: 0,
+  // Whether the song moves through intros, builds and drops, and the seed that picks them.
+  arranged: false,
+  seed: 0,
   // What Restart returns to: a preset's number, or a song with the key of its place in the list.
   start: 0,
   previous: null,
@@ -62,7 +65,9 @@ export function capture(title = mix.title) {
     bpm: clock.bpm,
     home: { ...mix.home },
     drift: mix.drift,
-    beat: wrap(clock.total + beats(clock.bpm), 48),
+    beat: wrap(clock.beatAt(now), 48),
+    arranged: mix.arranged,
+    seed: mix.seed,
     parts: tracks.map(track => ({
       num: track.num,
       den: track.den,
@@ -70,6 +75,7 @@ export function capture(title = mix.title) {
       scale: track.scale,
       arp: track.arp,
       octave: track.octave,
+      eachNote: track.eachNote,
       mute: track.mute,
       level: track.level,
       beat: wrap(track.beat + beats(clock.rate(track)), 4),
@@ -79,9 +85,14 @@ export function capture(title = mix.title) {
         period: p.period,
         phase: frac(clock.at(p, now)),
         on: p.on,
+        rests: p.rests,
         chance: p.chance,
         level: p.level,
         moved: p.moved,
+        early: p.early,
+        arp: p.arp,
+        octave: p.octave,
+        eachNote: p.eachNote,
       })),
     })),
   };

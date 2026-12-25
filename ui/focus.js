@@ -41,6 +41,7 @@ export function focusTrack(index) {
   el.mode.value = track.scale;
   el.arp.value = track.arp;
   el.octave.value = track.octave;
+  el.moves.value = track.eachNote ? 'note' : 'crossing';
   el.voices.replaceChildren(...track.planets.map(p => look(p).button));
   showTitle();
   showKey();

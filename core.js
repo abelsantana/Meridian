@@ -88,43 +88,6 @@ export function triad(n, { root, scale }) {
     return j;
   });
 }
-export function arpeggio(n, track) {
-  if (track.arp === '0') return [0];
-  const [third, fifth] = triad(n, track);
-  return track.arp === '1'
-    ? [0, third, fifth, 12]
-    : track.arp === '2'
-      ? [12, fifth, third, 0]
-      : [0, third, fifth, third];
-}
-
-// How visible an octave arrow is: full until 6 o'clock, gone by 11, the next hit at 12.
-export const arrowFade = turn => Math.min(1, Math.max(0, (11 / 12 - frac(turn)) / (11 / 12 - 0.5)));
-// Octave patterns repeat over a planet's own hits. Random rests on the written note half
-// the time and otherwise goes one octave up or down. It reuses the hit's dice, so a
-// replanned hit keeps its octave. Notes that would leave the range stay where they are.
-export const octaves = [
-  ['Off', [0]],
-  ['Up and back', [0, 1]],
-  ['Climb', [0, 1, 2, 1]],
-  ['Wave', [0, 1, 0, -1]],
-  ['Random', null],
-];
-export function octaveShift(p, i, dice) {
-  const pattern = octaves[p.track.octave][1],
-    pick = frac(dice * 1013.7);
-  return shiftInRange(
-    p,
-    pattern ? pattern[mod(i, pattern.length)] : pick < 0.5 ? 0 : pick < 0.75 ? 1 : -1,
-  );
-}
-const shiftInRange = (p, steps) =>
-  p.n + 12 * steps >= LOW && p.n + 12 * steps <= HIGH ? 12 * steps : 0;
-// Every shift a planet's pattern can give it.
-export const octaveShifts = p => [
-  ...new Set((octaves[p.track.octave][1] ?? [0, 1, -1]).map(steps => shiftInRange(p, steps))),
-];
-
 // Six notes from two octaves of a scale, in the octave nearest the wanted register.
 export function scaleNotes({ root, scale }, center, random) {
   const steps = scales[scale];
@@ -154,8 +117,8 @@ export function compareNotes(notes, home) {
 export const heardPlanets = track =>
   track.mute || !track.level ? [] : track.planets.filter(p => p.on && p.chance && p.level);
 
-export function shouldPlay(p, random = Math.random) {
-  if (!p.on || p.track.mute) return false;
+export const shouldPlay = (p, random) => p.on && !p.track.mute && isLucky(p, random);
+export function isLucky(p, random = Math.random) {
   if (p.chance === 100) return true;
   return p.chance > 0 && random() * 100 < p.chance;
 }
@@ -233,6 +196,17 @@ export class Transport {
   at(p, t) {
     return p.held ? p.pos : p.pos + Math.max(0, t - this.t0) * this.speed(p);
   }
+  // Ensemble beats since the song began, and when a beat falls.
+  beatAt(t) {
+    return this.total + ((t - this.t0) * this.bpm) / 60;
+  }
+  timeOf(beat) {
+    return this.t0 + ((beat - this.total) * 60) / this.bpm;
+  }
+  // When a planet reaches a position, at the present tempo.
+  when(p, pos) {
+    return this.t0 + (pos - p.pos) / this.speed(p);
+  }
   // Like `at`, but also looks back past t0, for a picture that follows late speakers.
   seen(p, t) {
     return p.held ? p.pos : p.pos + (t - this.t0) * this.speed(p);
@@ -242,6 +216,8 @@ export class Transport {
     p.next = p.done + 1;
     p.queue = [];
     p.dice = {};
+    // What it was playing belongs to the old place.
+    p.runs = [];
   }
   // Loads positions and starts a new loop.
   reset() {
@@ -294,8 +270,7 @@ export class Transport {
     const found = [];
     for (const p of this.planets) {
       if (p.held) continue;
-      const speed = this.speed(p),
-        time = i => this.t0 + (i - p.pos) / speed;
+      const time = i => this.when(p, i);
       while (p.queue[0]?.t <= now) p.done = p.queue.shift().i;
       if (time(p.next) < now) {
         const next = Math.max(p.next, Math.floor(this.at(p, now)) + 1);

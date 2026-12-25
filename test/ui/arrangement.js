@@ -1,12 +1,13 @@
 // Opens songs. Presets, saved songs, new songs and the working mix all load here.
 import { ratioOf } from '../core.js';
+import { Form } from '../form.js';
 import { preset, PRESETS, readSong } from '../songs.js';
 import { memory, KEYS } from './storage.js';
 import { capture, clock, engine, mix, page, tracks } from './session.js';
 import { look } from './looks.js';
 import { originOf } from './songlist.js';
 import { showRates } from './readouts.js';
-import { setVolume, showTracks } from './rack.js';
+import { setVolume, showArranged, showTracks } from './rack.js';
 import { focusTrack } from './focus.js';
 import { remember } from './working.js';
 
@@ -18,11 +19,14 @@ export function load(song, origin) {
       tale: song.tale ?? song.title,
       home: { ...song.home },
       drift: song.drift,
+      arranged: song.arranged,
+      seed: song.seed,
       start: origin,
       edited: false,
     });
     clock.bpm = song.bpm;
     clock.total = song.beat;
+    engine.form = song.arranged ? new Form(song) : null;
     for (const track of tracks) {
       const { notes, ...settings } = song.parts[track.index];
       Object.assign(track, settings);
@@ -35,6 +39,7 @@ export function load(song, origin) {
     mix.matched = tracks.every(ratioOf);
   });
   showTracks();
+  showArranged();
   describe();
   showRates();
   focusTrack(page.wide ? -1 : page.world);
