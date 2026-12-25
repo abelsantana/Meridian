@@ -2288,7 +2288,8 @@ test('music waits in place when the phone pauses the media element, and goes on 
   await wait(p, 900);
   assert.equal(await pos(), at);
   assert.equal(await p.getAttribute('#play', 'aria-label'), 'Resume');
-  await p.evaluate(() => meridian.engine.player.play());
+  // Not waited for: some browsers never say that it has begun.
+  await p.evaluate(() => void meridian.engine.player.play());
   await p.waitForFunction(() => meridian.engine.live);
   // Paused by the listener, then by the app itself once the last notes fade.
   await p.click('#play');
@@ -2394,15 +2395,19 @@ test('planets wait for late speakers, so a note lights up when it is heard', asy
   });
   assert.ok(late.length > 3 && late.every(s => Math.abs(s - 2) < 0.35), late.join());
   // A change and a pause leave the picture where it was.
-  const angle = () =>
-    p.evaluate(() => {
-      const { engine, tracks } = meridian;
-      return engine.clock.seen(tracks[1].planets[5], engine.shown());
-    });
-  const before = await angle();
-  await p.click('[aria-label="Mute Andromeda"]');
-  await p.click('#play');
-  assert.ok(Math.abs((await angle()) - before) < 0.05);
+  const moved = await p.evaluate(() => {
+    const { engine, tracks } = meridian,
+      angle = () => engine.clock.seen(tracks[1].planets[5], engine.shown()),
+      before = angle();
+    engine.edit(() => (tracks[1].mute = true));
+    const edited = angle();
+    engine.stop();
+    return [edited - before, angle() - before];
+  });
+  assert.ok(
+    moved.every(turns => Math.abs(turns) < 0.02),
+    moved.join(),
+  );
   assert.deepEqual(p.problems, []);
 });
 test('a wide window lines up like the phone and never draws more than it can', async t => {
