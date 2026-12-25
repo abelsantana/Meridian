@@ -1,4 +1,4 @@
-# Playing Meridian V3.1
+# Playing Meridian V3.2
 
 Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. In *Slow Bloom*, Andromeda's fifth planet is its fastest. All three galaxies play together, even when you zoom in on one.
 

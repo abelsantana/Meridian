@@ -20,7 +20,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Then open [your local copy](http://127.0.0.1:8000/). No build step, accounts or API keys required.
 
-**Want to just listen?** Open **Songs → New sky** to generate a fresh arrangement. Tap **Visualizer** to let the controls fade away. Tap the sky to bring them back.
+**Want to just listen?** Open **Songs → New sky** to generate a fresh song that builds, breaks down and drops by itself. Tap **Visualizer** to let the controls fade away. Tap the sky to bring them back.
 
 ## Make it yours
 
@@ -64,16 +64,19 @@ No build step and no runtime dependencies.
 | Files | Hold |
 | --- | --- |
 | `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
+| `movement.js` | Arpeggios and octave patterns, for a galaxy or a planet |
+| `form.js` | Arrangements: which planets play in each part, and where drops land |
 | `presets.js` | The six built-in songs |
 | `songs.js` | The song format, checks and the saved library |
 | `compose.js` | The rules that **New sky** writes songs with |
+| `balance.js` | How busy a new song may be, its main feature and who rests |
 | `words.js` | Descriptions of songs and galaxies |
 | `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
 | `notestore.js` | Notes rendered ahead for busy arrangements, within a memory limit |
 | `art.js`, `sky.js` | The painted galaxies and planets, and the moving galaxy, stars and comets |
 | `app.js` | Starts everything in `ui/` |
 | `index.html`, `style.css` | The page and its styles |
-| `sw.js` | The offline copy |
+| `sw.js`, `build.js` | The offline copy, and the check that an update is whole |
 
 The interface is one module for each job. Imports run one way, from the last row to the first, and a test keeps it so.
 
@@ -86,6 +89,7 @@ The interface is one module for each job. Imports run one way, from the last row
 | `readouts.js`, `names.js`, `songlist.js`, `key.js`, `working.js` | What is shown and kept about the open song |
 | `editing.js`, `focus.js`, `rack.js`, `arrangement.js`, `browse.js` | Changing notes, galaxies and songs |
 | `harmonies.js`, `octaves.js`, `celestials.js`, `songinfo.js`, `songsheet.js`, `help.js` | One module for each page |
+| `movement.js`, `timing.js`, `ask.js` | Movement menus, moved timing and questions |
 | `menus.js` | The close button in every menu |
 | `visualizer.js`, `player.js`, `touch.js` | The visualizer, playback and gestures |
 
@@ -105,7 +109,7 @@ npm run stamp         # after changing any app file, before committing
 
 It started with an open invitation to ChatGPT: build anything you want. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
 
-Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
+Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1 and V3.2. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
 
 *Born from curiosity. Built through collaboration. Brought to life by you.*
 

@@ -78,7 +78,7 @@ The developer then played each build on his iPhone and directed the redesign fro
 | Desktop | The developer tested on a large screen over AirPlay and asked for the phone’s layout and a bigger galaxy | One set of controls for every screen, faster drawing in wide windows and planets that wait for late speakers |
 | App icon | The developer supplied the artwork | Full-size versions for iPhone and Android |
 
-## After V3.1 · Movement
+## V3.2 · Movement
 
 The developer supplied the octave patterns, the arpeggio orders, the settings for each instrument and the rules for notes that overlap. Claude worked out the details with the developer and wrote the code.
 

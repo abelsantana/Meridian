@@ -105,7 +105,7 @@ const more = page =>
 const KEY = 'meridian.v3.saved.1',
   fixture = () => readFileSync('tests/fixtures/v3-saved.json', 'utf8');
 
-test('V1, V2 and V3.1 load without errors', async t => {
+test('V1, V2 and V3.2 load without errors', async t => {
   for (const path of ['', 'versions/v1/', 'versions/v2/'])
     assert.deepEqual((await open(t, { path })).problems, []);
 });
@@ -2841,27 +2841,40 @@ test('music plays on while a song is renamed', async t => {
   assert.deepEqual(p.problems, []);
 });
 test('a page that is given older code fetches everything again, once', async t => {
-  const context = await browser.newContext();
-  t.after(() => context.close());
+  // This server sends the old build.js until the page has been loaded a number of times.
   let pages = 0,
-    stale = 1;
-  const old = "export const BUILD = 'older';";
-  await context.route('**/build.js', async route => {
-    if (route.request().resourceType() !== 'script' || !stale) return route.continue();
-    stale--;
-    await route.fulfill({ contentType: 'text/javascript', body: old });
+    staleFor = 1;
+  const site = createServer((q, r) => {
+    const path = new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html');
+    if (path === '/index.html') pages++;
+    let body;
+    try {
+      body = readFileSync('.' + path);
+    } catch {
+      return r.writeHead(404).end();
+    }
+    if (path === '/build.js' && pages <= staleFor) body = "export const BUILD = 'older';";
+    r.writeHead(200, {
+      'content-type': types[path.split('.').pop()] ?? 'text/plain',
+      'cache-control': 'no-store',
+    }).end(body);
   });
-  const p = await context.newPage();
-  p.on('framenavigated', () => pages++);
-  await p.goto(base);
-  await p.waitForFunction(() => globalThis.meridian);
-  await wait(p, 800);
-  assert.equal(pages, 2, 'loaded again');
-  // If the older code keeps coming, it does not go around forever.
-  stale = 1e9;
-  await p.evaluate(() => sessionStorage.clear());
-  pages = 0;
-  await p.reload();
-  await wait(p, 1500);
-  assert.equal(pages, 2);
+  await new Promise(ok => site.listen(0, '127.0.0.1', ok));
+  t.after(() => site.close());
+  const url = 'http://127.0.0.1:' + site.address().port + '/';
+  for (const [stale, why] of [
+    [1, 'loaded again, and whole'],
+    [Infinity, 'older code that keeps coming does not send it around forever'],
+    [0, 'nothing to do'],
+  ]) {
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    const p = await context.newPage();
+    pages = 0;
+    staleFor = stale;
+    await p.goto(url);
+    await wait(p, 2500);
+    assert.equal(pages, stale ? 2 : 1, why);
+    assert.ok(await p.evaluate(() => !!globalThis.meridian));
+  }
 });
