@@ -86,6 +86,7 @@ The interface is one module for each job. Imports run one way, from the last row
 | `readouts.js`, `names.js`, `songlist.js`, `key.js`, `working.js` | What is shown and kept about the open song |
 | `editing.js`, `focus.js`, `rack.js`, `arrangement.js`, `browse.js` | Changing notes, galaxies and songs |
 | `harmonies.js`, `octaves.js`, `celestials.js`, `songinfo.js`, `songsheet.js`, `help.js` | One module for each page |
+| `menus.js` | The close button in every menu |
 | `visualizer.js`, `player.js`, `touch.js` | The visualizer, playback and gestures |
 
 Keep instrument IDs stable for existing saves. Notes are scheduled 0.3 seconds ahead on the audio clock, or 6 seconds when the page is hidden. Drawing never decides when a note sounds.

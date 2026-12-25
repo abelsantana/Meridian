@@ -840,6 +840,24 @@ dialog {
   overscroll-behavior: contain;
   overflow: auto;
 }
+/* Takes no room of its own, and stays in the corner while the menu scrolls under it. */
+.close {
+  position: sticky;
+  top: -12px;
+  z-index: 3;
+  float: right;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  margin: -12px -12px -34px 0;
+  padding: 0;
+  border-radius: 50%;
+  background: #14122cd9;
+  color: #cfcde480;
+}
+.close:hover {
+  color: #fff;
+}
 dialog::backdrop {
   background: #040512b8;
 }
@@ -1037,7 +1055,7 @@ h3 {
   font: 14px var(--mono);
   letter-spacing: 0;
 }
-#songSheet > button,
+#songSheet > button:not(.close),
 #songSheet > label {
   width: 100%;
   margin: 4px 0;

@@ -17,6 +17,7 @@ import './ui/celestials.js';
 import './ui/songsheet.js';
 import './ui/touch.js';
 import './ui/help.js';
+import './ui/menus.js';
 
 if (!recall()) load(songs.preset(0), 0);
 showVolume();

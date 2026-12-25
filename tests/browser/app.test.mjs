@@ -2455,3 +2455,42 @@ test('a wide window lines up like the phone and never draws more than it can', a
     await p.context().close();
   }
 });
+test('every menu closes from its top corner, even scrolled to the end', async t => {
+  for (const [w, h] of [
+    [402, 700],
+    [320, 568],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    const p = await open(t, { w, h, songs: true, ...(w < 900 ? phone : {}) });
+    for (const [id, inside] of [
+      ['title', -1],
+      ['songs', -1],
+      ['help', -1],
+      ['mix', 0],
+      ['chanceBtn', 0],
+    ]) {
+      await p.evaluate(i => meridian.focusTrack(i), inside);
+      await p.click('#' + id);
+      const place = () =>
+        p.evaluate(() => {
+          const menu = document.querySelector('dialog[open]'),
+            m = menu.getBoundingClientRect(),
+            x = menu.querySelector('.close').getBoundingClientRect(),
+            above = document.elementFromPoint(x.x + x.width / 2, x.y + x.height / 2);
+          return [x.top - m.top, m.right - x.right, !!above.closest('.close')];
+        });
+      const start = await place();
+      await p.evaluate(() => (document.querySelector('dialog[open]').scrollTop = 1e6));
+      await wait(p, 60);
+      const end = await place(),
+        where = id + ' at ' + w;
+      for (const [top, right, free] of [start, end])
+        assert.ok(top >= 0 && top < 30 && right >= 0 && right < 30 && free, where);
+      await p.click('dialog[open] .close');
+      assert.equal(await p.locator('dialog[open]').count(), 0, where);
+    }
+    assert.deepEqual(p.problems, []);
+    await p.context().close();
+  }
+});
