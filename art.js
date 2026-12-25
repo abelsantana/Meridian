@@ -2,9 +2,11 @@
 // pixel, and the picture is then reused, so showing it costs almost nothing.
 import { seeded } from './core.js';
 
+// A phone shows a galaxy too small to tell 1200 pixels from 1800, which take twice the memory.
+const phone = Math.min(screen.width, screen.height) < 600;
 const tau = 2 * Math.PI,
   SIZE = 1000,
-  FINE = devicePixelRatio > 1.5 ? 1800 : 1200;
+  FINE = !phone && devicePixelRatio > 1.5 ? 1800 : 1200;
 // Core, then arm colors from the left side of the sky to the right.
 const skies = {
   all: {

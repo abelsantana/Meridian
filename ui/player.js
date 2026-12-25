@@ -5,7 +5,7 @@ import { clearKept, say } from './status.js';
 import { draw } from './stage.js';
 import { remember, rememberNow } from './working.js';
 import { skipSong } from './browse.js';
-import { revealBar } from './visualizer.js';
+import { keepAwake, revealBar } from './visualizer.js';
 
 const PLAY = icon('M6 3l15 9-15 9z'),
   PAUSE = icon('M6 4h4v16H6zM14 4h4v16h-4z');
@@ -32,6 +32,7 @@ export function showState(state = engine.status) {
   el.showPlay.innerHTML = el.play.innerHTML;
   el.showPlay.setAttribute('aria-label', wanted && !waiting ? 'Pause' : 'Play');
   if (page.showing) revealBar(!wanted || waiting);
+  keepAwake();
   if (navigator.mediaSession) navigator.mediaSession.playbackState = wanted ? 'playing' : 'paused';
   if (state === 'playing') offerLockScreen();
   if (!wanted) remember();

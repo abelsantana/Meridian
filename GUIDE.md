@@ -42,7 +42,24 @@ Tap **Visualizer** on the main page to fill the screen with the galaxies. Tap a 
 - The four dots show which view you are on. Tap one to go there.
 - **Exit Visualizer** returns to the controls. Escape works too.
 
-Planets can't be moved here, so a stray touch won't change your song. The screen stays on while you watch, where the phone allows it, which uses more battery than listening with it locked.
+Planets can't be moved here, so a stray touch won't change your song. The screen stays on while music plays, where the phone allows it, and can sleep once you pause. Watching uses more battery than listening with it locked.
+
+## Save battery
+
+Meridian uses the least power when it isn't drawing. The music sounds the same whichever settings you choose. The switches are at the top of **Help**.
+
+| For | Do this |
+| --- | --- |
+| Just listening | Lock the phone or use another app. Nothing is drawn, and the music plays on |
+| Screen on, longest battery | Turn **Battery saver** on, and **Galaxy** and **Stars** off. Stay on the main screen and lower the brightness |
+| Visualizer, longest battery | Turn **Battery saver** on. Pause when you step away, so the screen can sleep |
+
+| Setting | What it does | Saving |
+| --- | --- | --- |
+| Battery saver | Draws 30 frames a second instead of 60, everywhere. Quick planets look a little less smooth | Large |
+| Galaxy off | Hides the turning galaxy behind the orbits, except in the visualizer | Large |
+| Stars off | Hides the twinkling stars and comets, except in the visualizer | Small |
+| Your phone's Reduce Motion | Holds the galaxy still and stops the comets | Small |
 
 ## Three ways to introduce surprise
 

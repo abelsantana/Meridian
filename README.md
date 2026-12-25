@@ -2,11 +2,11 @@
 
 <p align="center"><strong>Simple enough to relax with. Deep enough to compose with. Generative by nature. Looping by design.</strong></p>
 
-<p align="center"><a href="https://abelsantana.github.io/Meridian/">Play now</a> · <a href="GUIDE.md">How to play</a> · <a href="#on-iphone">On iPhone</a> · <a href="HISTORY.md">Project history</a></p>
+<p align="center"><a href="https://abelsantana.github.io/Meridian/">Play now</a> · <a href="GUIDE.md">How to play</a> · <a href="#on-your-phone">On your phone</a> · <a href="HISTORY.md">Project history</a></p>
 
 Meridian is a generative music box you play by moving planets. Press **Play** and watch the golden line above each sun. Every time a planet crosses that meridian, it gets a chance to sound. Drag one a little farther along its orbit and listen for the change.
 
-![Slow Bloom in Meridian V3.1. The gold Milky Way carries the melody, violet Andromeda plays bass and harmony, and turquoise Whirlpool keeps the beat.](docs/ensemble.jpg)
+![Pale Glow in Meridian V3.1. The gold Milky Way carries the melody, violet Andromeda plays bass and harmony, and turquoise Whirlpool keeps the beat.](docs/ensemble.jpg)
 
 ## Play in your browser
 
@@ -44,7 +44,7 @@ Try **Harmonies** to change the scale or build an arpeggio. Leave **Beat Lock** 
 
 The countdown tracks when all 18 planets return to their starting positions. Even then, the notes you hear may be different. Each planet gets a fresh chance to play on every pass.
 
-**New sky** chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 27 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
+**New sky** writes calm, steady or quick songs. It chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 27 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
 
 ## On your phone
 
@@ -54,7 +54,7 @@ The countdown tracks when all 18 planets return to their starting positions. Eve
 
 **Back up your songs before switching on iPhone.** Safari and the Home Screen app keep separate libraries. Use **Songs → Back up songs** in one and **Restore backup** in the other. Clearing browser data can erase local saves.
 
-Background playback depends on the browser. In a first test on a real iPhone, music kept playing for two minutes with the screen locked. [Longer checks](tests/IPHONE.md) are still to come.
+Music keeps playing with the phone locked or in another app, and the lock screen can pause it and change songs. This was [tested on an iPhone 17](tests/IPHONE.md). Other phones may differ. To make a charge last, see [Save battery](GUIDE.md#save-battery).
 
 <details>
 <summary><strong>Development · Audio engine, source files and tests</strong></summary>

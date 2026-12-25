@@ -74,6 +74,7 @@ The developer then played each build on his iPhone and directed the redesign fro
 | Help | The developer supplied the text and the brief | The guided Help page, with its facts checked against the code |
 | Six new built-in songs | The developer generated, shaped and chose Pale Glow, Blue Sea, Soft Rain, Still Sea, Slow Bloom and Cold Moon | An order with the most contrast from song to song, and new descriptions |
 | New sky | The developer wanted quicker songs for getting work done, more variation and quieter cymbals | Calm, steady and quick songs with their own movement, built on ChatGPT’s V3 rules |
+| Save battery | The developer asked for lower power use and advice for getting the most from a charge | A Battery saver switch, smaller pictures on phones, a screen that can sleep while paused and a Help section |
 | App icon | The developer supplied the artwork | Full-size versions for iPhone and Android |
 
 ## Why the randomizer works this way

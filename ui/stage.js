@@ -33,6 +33,8 @@ export function draw() {
   if (frame || document.hidden) return;
   frame = requestAnimationFrame(wall => {
     frame = 0;
+    // Battery saver skips every other frame. The music keeps its own time.
+    if (el.saver.checked && !stale && wall - drawnAt < 28) return draw();
     if (stale) refit();
     const { area, places } = stage.layout,
       now = glide(wall),
@@ -128,6 +130,9 @@ function shine({ button, color }) {
     { duration: 520, easing: 'ease-out' },
   );
 }
+
+el.saver.checked = memory.get(KEYS.saver) === 'on';
+el.saver.onchange = () => memory.set(KEYS.saver, el.saver.checked ? 'on' : 'off');
 
 // What shows behind the galaxies while composing.
 export function dressSky() {

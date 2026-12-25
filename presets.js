@@ -9,18 +9,18 @@ export const presets = [
     bpm: 104,
     galaxies: [
       {
-        level: 0.78,
+        level: 0.36,
         notes: [
-          [71, 'Meridian', 3, 1.5],
-          [76, 'Handpan', 3, 1],
-          [74, 'Handpan', 6, 3],
-          [64, 'Handpan', 8, 5],
-          [59, 'Handpan', 8, 4],
-          [59, 'Meridian', 12, 3],
+          [71, 'Meridian', 3, 1.5, 65],
+          [76, 'Handpan', 3, 1, 75],
+          [74, 'Handpan', 6, 3, 80],
+          [64, 'Handpan', 8, 5, 85],
+          [59, 'Handpan', 8, 4, 90],
+          [59, 'Meridian', 12, 3, 100],
         ],
       },
       {
-        level: 0.6,
+        level: 0.72,
         notes: [
           [55, 'Warm organ', 4, 0],
           [55, 'Warm organ', 6, 3],
@@ -31,7 +31,7 @@ export const presets = [
         ],
       },
       {
-        level: 0.54,
+        level: 0.95,
         notes: [
           [62, 'Shaker', 1, 0.75, 55],
           [49, 'Kick', 4, 0],
@@ -184,12 +184,12 @@ export const presets = [
         octave: 'Climb',
         level: 0.26,
         notes: [
-          [78, 'Marimba', 3, 1.5],
-          [76, 'Vibraphone', 4, 3],
-          [69, 'Meridian', 5, 0],
-          [66, 'Marimba', 6, 4.5],
-          [62, 'Vibraphone', 8, 2],
-          [50, 'Meridian', 12, 0],
+          [78, 'Marimba', 3, 1.5, 35],
+          [76, 'Vibraphone', 4, 3, 45],
+          [69, 'Meridian', 5, 0, 50],
+          [66, 'Marimba', 6, 4.5, 60],
+          [62, 'Vibraphone', 8, 2, 70],
+          [50, 'Meridian', 12, 0, 90],
         ],
       },
       {

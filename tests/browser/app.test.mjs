@@ -998,7 +998,7 @@ test('Help opens section by section, fits every screen and never touches the mus
     await p.click('#play');
     await p.click('#help');
     await wait(p, 150);
-    assert.equal(await p.locator('#guide details').count(), 13);
+    assert.equal(await p.locator('#guide details').count(), 14);
     assert.equal(await p.locator('#guide details[open]').count(), 0);
     assert.ok(await p.isVisible('#bgGalaxy'));
     const reach = () =>
@@ -2295,5 +2295,71 @@ test('music waits in place when the phone pauses the media element, and goes on 
   await p.click('#play');
   await wait(p, 500);
   assert.equal(await status(), 'playing');
+  assert.deepEqual(p.problems, []);
+});
+test('battery saver draws half as many frames, everywhere, and is remembered', async t => {
+  const p = await open(t, { w: 402, h: 874, songs: true, ...phone }),
+    // Steps between frames, as the browser would give them at 60 a second.
+    drawn = () =>
+      p.evaluate(async () => {
+        const { sky } = meridian,
+          { frame } = sky;
+        let count = 0,
+          asked = 0;
+        sky.frame = (...args) => (count++, frame(...args));
+        await new Promise(done => {
+          const step = () => (++asked === 60 ? done() : requestAnimationFrame(step));
+          requestAnimationFrame(step);
+        });
+        sky.frame = frame;
+        return count / asked;
+      }),
+    set = on => p.evaluate(on => saver.checked !== on && saver.click(), on);
+  assert.equal(await p.isChecked('#saver'), false);
+  await p.click('#play');
+  await wait(p, 800);
+  const full = await drawn();
+  await set(true);
+  await wait(p, 200);
+  assert.ok((await drawn()) < full * 0.75);
+  await p.click('#show');
+  await wait(p, 500);
+  assert.ok((await drawn()) < full * 0.75, 'in the visualizer too');
+  await p.reload();
+  await wait(p, 300);
+  assert.equal(await p.isChecked('#saver'), true);
+  assert.deepEqual(p.problems, []);
+});
+test('the screen stays on only while music plays in the visualizer', async t => {
+  const p = await open(t);
+  await p.evaluate(() => {
+    window.held = 0;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => {
+          held++;
+          const lock = { release: async () => (held--, lock.onrelease?.()) };
+          return lock;
+        },
+      },
+    });
+  });
+  const holds = n => p.waitForFunction(n => held === n, n, { timeout: 3000 });
+  await p.click('#show');
+  await wait(p, 300);
+  await holds(0);
+  await p.keyboard.press('Escape');
+  await p.click('#play');
+  await p.waitForFunction(() => meridian.engine.live);
+  await holds(0);
+  await p.click('#show');
+  await holds(1);
+  await p.evaluate(() => meridian.engine.stop());
+  await holds(0);
+  await p.evaluate(() => meridian.engine.start());
+  await holds(1);
+  await p.keyboard.press('Escape');
+  await holds(0);
   assert.deepEqual(p.problems, []);
 });

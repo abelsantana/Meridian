@@ -6,6 +6,7 @@ export const KEYS = {
   names: 'meridian.v3.names',
   found: 'meridian.v3.found',
   sky: 'meridian.v3.sky',
+  saver: 'meridian.v3.saver',
 };
 export const memory = {
   get(key) {

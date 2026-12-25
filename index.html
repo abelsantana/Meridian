@@ -97,6 +97,7 @@
 
 <dialog id=guide aria-label=Help><h2 tabindex=-1 autofocus class="helpBrand"><svg class="signature" role="img" aria-label="Meridian · Play the sky" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg></h2>
 <div class=backs role=group aria-label="Background while composing"><span>Background</span><label><input type=checkbox class=toggle id=bgGalaxy>Galaxy</label><label><input type=checkbox class=toggle id=bgStars>Stars</label><small>Visualizer always shows both.</small></div>
+<div class=backs><label><input type=checkbox class=toggle id=saver>Battery saver</label><small>Draws half as many frames. See <b>Save battery</b> below.</small></div>
 <p>Meridian turns orbital motion into music. Each galaxy plays a different musical part, and every planet has a sound of its own.</p>
 <p>Press <b>Play</b> and watch the planets orbit their suns. Each time a planet crosses the <b>golden meridian</b>, it has a chance to play its note.</p>
 <p>Tap a galaxy to explore it. Drag a planet to change its rhythm, or tap it to hear its sound.</p>
@@ -133,6 +134,14 @@
 <p><b>Visualizer</b> hides the controls, leaving only the galaxies and their music.</p>
 <p>Tap a galaxy to fly into it, then swipe to explore different views. Tap the open sky to reveal playback, song, volume and view controls.</p>
 <p>The controls gently fade away. Enable <b>Keep names</b> to leave the song and galaxy names visible.</p></details>
+<details><summary>Save battery</summary><p>Meridian uses the least power when it isn’t drawing. The music sounds the same whichever settings you choose.</p>
+<p><b>Just listening</b></p>
+<ul><li>Lock your phone or switch to another app. Nothing is drawn, and the music plays on.</li></ul>
+<p><b>Screen on, longest battery</b></p>
+<ul><li>Turn <b>Battery saver</b> on.</li><li>Turn <b>Galaxy</b> and <b>Stars</b> off.</li><li>Stay on the main screen instead of the Visualizer.</li><li>Lower your screen’s brightness.</li></ul>
+<p><b>What each setting does</b></p>
+<ul><li><b>Battery saver</b> — Draws 30 frames a second instead of 60, everywhere. Quick planets look a little less smooth.</li><li><b>Galaxy</b> — Turning it off hides the turning galaxy behind the orbits. It’s the larger saving of the two backgrounds.</li><li><b>Stars</b> — Turning them off hides the twinkling stars and comets. It saves only a little.</li><li><b>Visualizer</b> — Always shows both backgrounds and keeps your screen on while music plays. Pause, and the screen can sleep.</li><li><b>Pause</b> — Stops the drawing and the sound.</li></ul>
+<p>Your phone’s <b>Reduce Motion</b> setting holds the galaxy still and stops the comets.</p></details>
 <h3>Discover Meridian</h3>
 <div class=creed><p>Chance introduces variation.</p><p>Mathematics provides structure.</p><p>Musical theory guides the harmony.</p></div>
 <details><summary>The music of the spheres</summary><p>Meridian brings together musical theory, mathematics and probability to create evolving compositions.</p>
@@ -142,8 +151,8 @@
 <p>The result is an evolving composition that you can listen to, explore and reshape.</p></details>
 <details><summary>Behind the music</summary><p>Meridian creates music through procedural generation — a combination of mathematics, musical theory and probability.</p>
 <p>Its composition engine uses JavaScript’s pseudorandom number generator, <code>Math.random()</code>, to select from carefully defined musical possibilities:</p>
-<ul><li>12 musical root notes.</li><li>Five musical scales: major, natural minor, Dorian, major pentatonic and minor pentatonic.</li><li>Nine predefined tempos between 62 and 104 BPM.</li><li>Curated combinations drawn from 26 of Meridian’s 27 synthesized instruments.</li><li>Structured orbital periods and rhythmic patterns.</li></ul>
-<p>Melodic notes are selected from the chosen scale, with an emphasis on chord tones. Bass and harmony favor foundational notes, while percussion uses structured rhythmic patterns with controlled variation.</p>
+<ul><li>12 musical root notes.</li><li>Seven musical scales: major, natural minor, Dorian, harmonic minor, blues, major pentatonic and minor pentatonic.</li><li>18 predefined tempos between 62 and 136 BPM, in calm, steady and quick groups.</li><li>Curated combinations drawn from 26 of Meridian’s 27 synthesized instruments.</li><li>Structured orbital periods and rhythmic patterns.</li></ul>
+<p>Melodic notes are selected at random from two octaves of the chosen scale. Bass and harmony favor foundational notes, while percussion uses structured rhythmic patterns with controlled variation.</p>
 <p>The algorithm does not learn, analyze recordings or judge the artistic quality of its compositions. Instead, musical rules guide its selections, and the interaction of the planets brings each composition to life.</p>
 <p>Every sound is synthesized in real time, directly on your device. No prerecorded music, external services or internet connection are required for music generation.</p></details>
 <details><summary>How planetary timing works</summary><p>Every planet has three fundamental musical properties:</p>

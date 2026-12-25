@@ -95,17 +95,18 @@ addEventListener('mousemove', () => {
   if (page.showing && matchMedia('(hover:hover)').matches) revealBar();
 });
 
-// Keeps the screen on while watching, where the browser allows it.
+// Keeps the screen on while music plays in the visualizer, where the browser allows it.
 let awake = null;
-async function keepAwake() {
+export async function keepAwake() {
+  const wanted = () => page.showing && engine.live && !document.hidden;
   try {
-    if (page.showing && !document.hidden && !awake) {
+    if (wanted() && !awake) {
       const lock = (awake = await navigator.wakeLock.request('screen'));
       lock.onrelease = () => {
         if (awake === lock) awake = null;
       };
-      if (!page.showing) lock.release();
-    } else if (!page.showing && awake) {
+      if (!wanted()) lock.release();
+    } else if (!wanted() && awake) {
       awake.release();
       awake = null;
     }

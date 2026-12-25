@@ -1,6 +1,6 @@
 # iPhone checklist
 
-One early test on a real iPhone passed: music kept playing for 2 minutes with the screen locked. The model and iOS version were not recorded. Everything else here still needs to be confirmed, because automated tests cannot stand in for a real phone. Please note the iPhone model and iOS version.
+Automated tests cannot stand in for a real phone, so these are done by hand. Most have passed on an iPhone 17. Still open: repeating the locked-screen, interruption and heavy-song checks now that iPhones play through a media element, and the two-hour session in section 4. Please note the iPhone model and iOS version.
 
 | Date | iPhone and iOS | Section | Result |
 | --- | --- | --- | --- |
