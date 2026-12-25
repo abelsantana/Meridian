@@ -1,5 +1,5 @@
 // Browser checks, in Chromium or with BROWSER=webkit in Safari's engine. Audio is rendered offline or observed on the real audio clock.
-import test, { before, after } from 'node:test';
+import { test as check, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -7,6 +7,11 @@ import * as playwright from 'playwright';
 import { instruments } from '../../songs.js';
 import { classic } from '../helpers.mjs';
 const safari = process.env.BROWSER === 'webkit';
+// A check that hangs fails by name after three minutes, instead of holding up the rest.
+const test = (name, ...rest) => {
+  const run = rest.pop();
+  return check(name, { timeout: 180000, ...rest[0] }, run);
+};
 // Some checks read the browser through tools only Chromium has.
 const chromiumOnly = { skip: safari && 'needs Chromium tools' };
 const types = {
