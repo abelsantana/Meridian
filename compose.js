@@ -1,5 +1,5 @@
 // Writes new songs. The rules pick a mood first, and everything else follows from it.
-import { octaves, scaleNotes, scales } from './core.js';
+import { chancePatterns, octaves, scaleNotes, scales } from './core.js';
 import { arrange, instruments, LEVELS, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
@@ -174,6 +174,10 @@ export function composeSong(random = Math.random) {
     // sing over slow ones, and sometimes in any order.
     ladder = scaleNotes(home, 67, random),
     tune = choose(ladder, ladder, some(ladder, 6)),
+    // At speed a melody soon repeats itself, so quicker songs leave most of its notes to chance:
+    // usually Sparse, sometimes Loose. The fastest planet repeats most, and plays least.
+    [loose, sparse] = chancePatterns[0],
+    airy = mood === 'calm' ? null : often(75) ? sparse : loose,
     dice = (galaxy, ...chances) => (luck.includes(galaxy) ? pick(chances) : 100);
   const parts = [
     orbits(melody).map((period, j) =>
@@ -182,9 +186,15 @@ export function composeSong(random = Math.random) {
         pick(duet),
         period,
         int(period * 2) / 2,
-        // One planet can always be counted on.
-        j === 2 ? 100 : dice(0, 50, 60, 70, 80, 90, 100),
-        choose(0.7, 0.8, 0.9, 1),
+        // One planet in a calm song can always be counted on.
+        airy
+          ? j
+            ? airy[j]
+            : choose(20, 25, 30, 35)
+          : j === 2
+            ? 100
+            : dice(0, 50, 60, 70, 80, 90, 100),
+        airy && !j ? choose(0.5, 0.6, 0.7) : choose(0.7, 0.8, 0.9, 1),
       ),
     ),
     [

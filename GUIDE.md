@@ -118,7 +118,7 @@ To move the whole song higher or lower, tap the key. **Lower** and **Higher** mo
 
 ## Make a new song and come back to it
 
-Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed, change octaves or leave notes to chance, and now and then one plays arpeggios. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed, change octaves or leave notes to chance, and now and then one plays arpeggios. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces or duplicates songs you already have. If the backup also holds an unsaved mix, Meridian asks whether to add it.
 

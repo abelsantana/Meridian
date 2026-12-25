@@ -296,6 +296,16 @@ test('new songs range from calm to quick and use every kind of movement', () => 
       if (t.octave) saw('octave' + i);
     });
     if (s.bpm > 110) assert.doesNotMatch(s.title, /Low|Soft|Slow|Still/);
+    if (s.bpm > 80) {
+      const chances = melody.notes.map(p => p.chance),
+        [loose, sparse] = m.chancePatterns[0].map(set => set.slice(1).join());
+      assert.ok([loose, sparse].includes(chances.slice(1).join()));
+      if (chances.slice(1).join() === sparse) saw('sparse');
+      saw('airy');
+      // The fastest planet, which repeats the most, plays the least.
+      assert.ok(chances[0] <= 35 && melody.notes[0].level <= 0.7);
+      assert.equal(melody.notes[0].period, Math.min(...melody.notes.map(p => p.period)));
+    }
     // Cymbals and shakers stay under the kick, and the song always has a first beat.
     const kick = drums.notes[1];
     assert.ok(kick.voice === 7 && kick.level >= 0.95 && kick.chance === 100);
@@ -311,6 +321,7 @@ test('new songs range from calm to quick and use every kind of movement', () => 
     ['octaves', 0.35, 0.45],
   ])
     assert.ok(seen[move] > count * least && seen[move] < count * most, move + ' ' + seen[move]);
+  assert.ok(seen.sparse / seen.airy > 0.7 && seen.sparse / seen.airy < 0.8);
   // No galaxy is favored.
   for (const [move, galaxies] of [
     ['speed', 3],
