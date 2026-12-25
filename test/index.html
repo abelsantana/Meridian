@@ -17,6 +17,7 @@
 <link rel=modulepreload href=art.js>
 <link rel=modulepreload href=sky.js>
 <link rel=modulepreload href=ui/arrangement.js>
+<link rel=modulepreload href=ui/ask.js>
 <link rel=modulepreload href=ui/backdrop.js>
 <link rel=modulepreload href=ui/background.js>
 <link rel=modulepreload href=ui/browse.js>
@@ -187,4 +188,7 @@
 <label><input type=checkbox id=route> Play through a media element. On by default on iPhone and iPad, where the lock screen’s next and previous buttons need it.</label>
 <pre id=report tabindex=0></pre><button id=copyReport>Copy report</button></details>
 <form method=dialog><button>Let’s explore</button></form></dialog>
+
+<dialog id=askBox aria-labelledby=askTitle><h2 tabindex=-1 id=askTitle></h2><p id=askDetail></p>
+<form method=dialog id=askForm><input type=text id=askText maxlength=40 autocomplete=off aria-labelledby=askTitle><div class=two><button type=button id=askNo>Cancel</button><button id=askYes></button></div></form></dialog>
 </main><script type=module src=app.js></script></body></html>

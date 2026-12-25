@@ -25,6 +25,9 @@ test('no runtime dependencies or outside requests', () => {
   for (const file of [...code, 'sw.js'])
     assert.doesNotMatch(read(file).replaceAll('http://www.w3.org', ''), /https?:\/\//, file);
 });
+test('nothing freezes the page while music plays', () => {
+  for (const file of scripts) assert.doesNotMatch(read(file), /\b(prompt|confirm|alert)\(/, file);
+});
 test('every module is fetched at once', () => {
   const page = read('index.html');
   for (const file of scripts)

@@ -91,6 +91,7 @@ The developer supplied the octave patterns, the arpeggio orders, the settings fo
 | New sky uses everything | The developer wanted casual listeners to hear every feature without setting it up | New songs that draw on every instrument, arpeggio and octave pattern |
 | Songs with room to breathe | The developer heard that too much at once sounds busy, and suggested starting with some planets muted | One main feature for each song, a limit on its fullest bar and planets that start switched off |
 | Arrangements | The developer proposed automatic muting with intros, breakdowns, builds and drops, and asked for a switch | Song forms worked out from the beat, drops that land together, and an Arrange switch saved with each song |
+| Music that plays through a rename | The developer’s playtesting on iPhone, where renaming a song made its last sound stutter | Questions in a box of Meridian’s own, because the phone’s boxes freeze the page |
 | Timing marker | The developer wanted to see where a moved planet started | The distance from its start, and a way back |
 
 ## Why the randomizer works this way

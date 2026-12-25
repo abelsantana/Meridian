@@ -427,14 +427,20 @@ test('an edited mix can be brought back after browsing presets', async t => {
 });
 test('songs can be renamed, deleted, backed up and restored', async t => {
   const p = await open(t, { storage: { [KEY]: fixture() } });
-  let answer = 'Night two';
-  p.on('dialog', d => d.accept(answer));
   await p.click('#songs');
   await p.click('[aria-label="Rename V3 Night Ferry"]');
-  assert.equal(await p.locator('[aria-label="Play Night two"]').count(), 1);
+  assert.equal(await p.inputValue('#askText'), 'V3 Night Ferry');
+  await p.fill('#askText', 'Night two');
+  await p.press('#askText', 'Enter');
+  await p.waitForSelector('[aria-label="Play Night two"]');
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('#backup')]),
     path = await file.path();
   await p.click('[aria-label="Delete Night two"]');
+  await p.click('#askNo');
+  assert.equal(await p.locator('#savedSongs>div').count(), 3 + 3);
+  await p.click('[aria-label="Delete Night two"]');
+  await p.click('#askYes');
+  await p.waitForFunction(() => /^Deleted/.test(notice.textContent));
   assert.equal(await p.locator('#savedSongs>div').count(), 2 + 3);
   await p.setInputFiles('#backupFile', path);
   await wait(p, 200);
@@ -1387,7 +1393,7 @@ test('no menu opens a picker or the keyboard by itself', async t => {
     );
     await p.click('dialog[open] form button');
   }
-  assert.equal(await p.locator('dialog').count(), 5);
+  assert.equal(await p.locator('dialog').count(), 6);
   assert.deepEqual(p.problems, []);
 });
 test('descriptions live in the song info only', async t => {
@@ -1559,8 +1565,9 @@ test('starred songs are the ones the arrows and swipes move through', async t =>
   await swipe(-60);
   assert.equal(await title(), 'V3 generated');
   await p.click('#songs');
-  p.on('dialog', d => d.accept('Renamed'));
   await p.click('[aria-label="Rename V3 generated"]');
+  await p.fill('#askText', 'Renamed');
+  await p.click('#askYes');
   await p.click('#songSheet form button');
   await p.click('#next');
   assert.equal(await title(), 'Slow Bloom');
@@ -1829,23 +1836,19 @@ test('an unsaved mix comes back from a backup', async t => {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('#backup')]),
     path = await file.path();
   const q = await open(t);
-  let asked = '';
-  q.on('dialog', d => {
-    asked = d.message();
-    d.accept();
-  });
   await q.click('#songs');
   await q.setInputFiles('#backupFile', path);
-  await q.waitForFunction(() => /Added/.test(notice.textContent));
-  assert.match(asked, /unsaved mix “Slow Bloom”/);
+  await q.waitForSelector('#askBox[open]');
+  assert.equal(await q.textContent('#askTitle'), 'Add Slow Bloom too?');
+  await q.click('#askYes');
+  await q.waitForFunction(() => /Added 1/.test(notice.textContent));
   assert.match(await q.textContent('#notice'), /Added 1 song/);
   await q.click('#savedSongs>div:first-child [aria-label="Play Slow Bloom"]');
   assert.equal(await q.evaluate(() => meridian.tracks[1].mute), true);
-  asked = '';
   await q.click('#songs');
   await q.setInputFiles('#backupFile', path);
   await wait(q, 300);
-  assert.equal(asked, '');
+  assert.ok(await q.isHidden('#askBox'), 'nothing left to ask');
 });
 test('music goes on if the background timer fails', async t => {
   const context = await browser.newContext();
@@ -2790,5 +2793,30 @@ test('an arranged song breaks down, drops on the beat, and can be set free', asy
   await p.reload();
   await wait(p, 300);
   assert.equal(await text('#arrange'), 'Arrange on', 'remembered with the song');
+  assert.deepEqual(p.problems, []);
+});
+test('music plays on while a song is renamed', async t => {
+  const p = await open(t, { w: 402, h: 812, ...phone, storage: { [KEY]: fixture() } }),
+    boxes = [];
+  p.on('dialog', d => {
+    boxes.push(d.message());
+    d.dismiss();
+  });
+  await spy(p);
+  await p.click('#play');
+  await wait(p, 800);
+  await p.click('#songs');
+  await p.click('[aria-label="Rename V3 Night Ferry"]');
+  const before = await p.evaluate(() => rung.length);
+  await wait(p, 4000);
+  const r = await p.evaluate(() => ({
+    notes: rung.length,
+    status: meridian.engine.status,
+    skipped: meridian.engine.clock.skipped,
+  }));
+  assert.ok(r.notes > before + 10, before + ' → ' + r.notes);
+  assert.deepEqual([r.status, r.skipped, boxes], ['playing', 0, []]);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('[aria-label="Play V3 Night Ferry"]').count(), 1);
   assert.deepEqual(p.problems, []);
 });

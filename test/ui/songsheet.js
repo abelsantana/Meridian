@@ -5,6 +5,7 @@ import { el, make } from './dom.js';
 import { capture, engine, library, mix } from './session.js';
 import { say } from './status.js';
 import { builtIn, isOpen, mainSongs, originOf, presetsOn, setPresetsOn } from './songlist.js';
+import { ask } from './ask.js';
 import { bringBack, change, describe } from './arrangement.js';
 import { showTitle } from './focus.js';
 import { remember } from './working.js';
@@ -132,8 +133,8 @@ function savedRow({ raw, song, why, replaced }) {
           ' not in this version, so Meridian plays instead.',
       );
   };
-  rename.onclick = () => {
-    const wanted = prompt('New name', name);
+  rename.onclick = async () => {
+    const wanted = await ask({ question: 'Rename song', yes: 'Rename', value: name });
     if (wanted === null) return;
     attempt(() => {
       const title = library.rename(raw, wanted);
@@ -145,8 +146,13 @@ function savedRow({ raw, song, why, replaced }) {
       if (title) notice('Renamed to ' + title + '.');
     });
   };
-  remove.onclick = () => {
-    if (!confirm('Delete “' + name + '”? This can’t be undone.')) return;
+  remove.onclick = async () => {
+    const sure = await ask({
+      question: 'Delete ' + name + '?',
+      detail: 'This can’t be undone.',
+      yes: 'Delete',
+    });
+    if (!sure) return;
     attempt(() => {
       library.remove(raw);
       if (!mainSongs().length) setPresetsOn(builtIn);
@@ -184,17 +190,12 @@ el.backupFile.onchange = async () => {
   el.backupFile.value = '';
   if (!file) return;
   const text = await file.text();
-  attempt(() => {
-    const { added, already, unreadable } = library.restore(text),
-      open = library.openMix(text);
-    let total = added;
-    if (
-      open &&
-      confirm('This backup also holds the unsaved mix “' + open.title + '”. Add it to your songs?')
-    ) {
-      library.save(open, open.title);
-      total++;
-    }
+  attempt(() => restore(text));
+};
+function restore(text) {
+  const { added, already, unreadable } = library.restore(text),
+    open = library.openMix(text);
+  const report = total => {
     listSongs();
     notice(
       'Added ' +
@@ -204,5 +205,18 @@ el.backupFile.onchange = async () => {
         (unreadable ? ' ' + unreadable + ' could not be read.' : ''),
       unreadable > 0,
     );
+  };
+  report(added);
+  if (!open) return;
+  ask({
+    question: 'Add ' + open.title + ' too?',
+    detail: 'It was open and unsaved when this backup was made.',
+    yes: 'Add it',
+  }).then(sure => {
+    if (!sure) return;
+    attempt(() => {
+      library.save(open, open.title);
+      report(added + 1);
+    });
   });
-};
+}

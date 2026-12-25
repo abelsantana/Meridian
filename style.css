@@ -1080,6 +1080,20 @@ h3 {
   font: 14px var(--mono);
   letter-spacing: 0;
 }
+#askBox {
+  max-width: 340px;
+}
+#askBox h2 {
+  padding-right: 36px;
+  overflow-wrap: anywhere;
+}
+#askDetail:empty {
+  display: none;
+}
+#askBox #askNo {
+  background: #b9b0ff14 !important;
+  color: var(--dim) !important;
+}
 #songSheet > button:not(.close),
 #songSheet > label {
   width: 100%;
@@ -1088,6 +1102,7 @@ h3 {
 #songSheet > label {
   margin-top: 16px;
 }
+#askText,
 #songSheet input[type='text'] {
   width: 100%;
   border: 1px solid #a59cff2e;
