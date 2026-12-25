@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { build } from '../tools/stamp.mjs';
 
 const read = file => readFileSync(file, 'utf8');
-const { files, id, current } = build();
+const { files, id, current, code: codeId, page, script } = build();
 const code = files.map(f => (f === './' ? 'index.html' : f)).filter(f => !f.endsWith('.png'));
 const scripts = code.filter(f => f.endsWith('.js'));
 const imports = file =>
@@ -14,6 +14,7 @@ const imports = file =>
 
 test('the offline copy is complete and its build id is current', () => {
   assert.equal(current, id, 'run `npm run stamp`');
+  assert.deepEqual([page, script], [codeId, codeId], 'the page and its code belong together');
   const links = [...read('index.html').matchAll(/(?:src|href)=([\w./]+\.\w+)/g)].map(m => m[1]);
   for (const file of [...links, ...scripts.flatMap(imports)]) assert.ok(files.includes(file), file);
   const modules = ['.', 'ui'].flatMap(dir => readdirSync(dir).map(f => posix.join(dir, f)));

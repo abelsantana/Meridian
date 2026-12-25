@@ -1,10 +1,12 @@
 // Browser checks, in Chromium or with BROWSER=webkit in Safari's engine. Audio is rendered offline or observed on the real audio clock.
 import { test as check, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import * as playwright from 'playwright';
 import { instruments } from '../../songs.js';
+import { build } from '../../tools/stamp.mjs';
 import { classic } from '../helpers.mjs';
 const safari = process.env.BROWSER === 'webkit';
 // A check that hangs fails by name after three minutes, instead of holding up the rest.
@@ -696,7 +698,8 @@ test('blocked ensemble tempo names the galaxy, and long loops say why', async t 
   assert.equal(await q.textContent('#loop'), '02:00:00');
 });
 test('works offline after one visit and keeps songs through an update', async t => {
-  const p = await open(t, { path: '?offline' });
+  // The offline copy checks its files, so nothing may be swapped for a test.
+  const p = await open(t, { path: '?offline', songs: true });
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('#songs');
   await p.fill('#songName', 'Kept');
@@ -1929,8 +1932,15 @@ test('audio that falls behind real time shows in the playback report', async t =
   assert.match(await report(), /audio caught up/);
 });
 test('a real update installs, and one cut short leaves the old version working', async t => {
-  // This server can switch to a second version of the app, or to one that fails half way.
+  // This server can switch to a second version of the app, to one that fails half way, or to one
+  // that still sends some of the old files.
   let version = 1;
+  const { files, id } = build(),
+    changed = readFileSync('app.js', 'utf8') + '\nglobalThis.updated=true;',
+    next = createHash('sha256');
+  for (const f of files)
+    next.update(f === 'app.js' ? changed : readFileSync(f === './' ? 'index.html' : f));
+  const nextId = next.digest('hex').slice(0, 8);
   const site = createServer((q, r) => {
     const path = new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html');
     let body;
@@ -1941,9 +1951,8 @@ test('a real update installs, and one cut short leaves the old version working',
       return r.writeHead(404).end();
     }
     if (version !== 1) {
-      if (path === '/sw.js')
-        body = String(body).replace(/CACHE = 'meridian-[^']+/, "CACHE = 'meridian-next-" + version);
-      if (path === '/app.js') body += '\nglobalThis.updated=true;';
+      if (path === '/sw.js') body = String(body).replace(id, nextId);
+      if (path === '/app.js' && version !== 'mixed') body = changed;
     }
     r.writeHead(200, { 'content-type': types[path.split('.').pop()] ?? 'text/plain' }).end(body);
   });
@@ -1977,11 +1986,22 @@ test('a real update installs, and one cut short leaves the old version working',
   assert.equal(await p.textContent('#title'), 'Kept');
   assert.ok((await caches()).includes(first));
   await context.setOffline(false);
+  version = 'mixed';
+  await p.evaluate(() =>
+    navigator.serviceWorker
+      .getRegistration()
+      .then(r => r.update())
+      .catch(() => {}),
+  );
+  await wait(p, 1500);
+  assert.deepEqual(await caches(), [first], 'a mix of old and new files is not kept');
   version = 2;
-  await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-  // The old copies go only once the new version is complete.
-  for (let i = 0; i < 100 && (await caches()).join() !== 'meridian-next-2'; i++) await wait(p, 100);
-  assert.deepEqual(await caches(), ['meridian-next-2']);
+  // The browser asks again on every visit. The old copy goes only once the new one is complete.
+  for (let i = 0; i < 20 && (await caches()).join() !== first.replace(id, nextId); i++) {
+    await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
+    await wait(p, 700);
+  }
+  assert.deepEqual(await caches(), [first.replace(id, nextId)]);
   await context.setOffline(true);
   await p.reload();
   await started();
@@ -2819,4 +2839,29 @@ test('music plays on while a song is renamed', async t => {
   await p.keyboard.press('Escape');
   assert.equal(await p.locator('[aria-label="Play V3 Night Ferry"]').count(), 1);
   assert.deepEqual(p.problems, []);
+});
+test('a page that is given older code fetches everything again, once', async t => {
+  const context = await browser.newContext();
+  t.after(() => context.close());
+  let pages = 0,
+    stale = 1;
+  const old = "export const BUILD = 'older';";
+  await context.route('**/build.js', async route => {
+    if (route.request().resourceType() !== 'script' || !stale) return route.continue();
+    stale--;
+    await route.fulfill({ contentType: 'text/javascript', body: old });
+  });
+  const p = await context.newPage();
+  p.on('framenavigated', () => pages++);
+  await p.goto(base);
+  await p.waitForFunction(() => globalThis.meridian);
+  await wait(p, 800);
+  assert.equal(pages, 2, 'loaded again');
+  // If the older code keeps coming, it does not go around forever.
+  stale = 1e9;
+  await p.evaluate(() => sessionStorage.clear());
+  pages = 0;
+  await p.reload();
+  await wait(p, 1500);
+  assert.equal(pages, 2);
 });

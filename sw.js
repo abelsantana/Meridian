@@ -1,6 +1,7 @@
 // Offline copy of the app. Songs live in localStorage, which updates never touch.
 // `npm run stamp` refreshes this build id; a test fails if it is out of date.
-const CACHE = 'meridian-3.1.0-3e21030d';
+const BUILD = '23879368',
+  CACHE = 'meridian-3.1.0-' + BUILD;
 const FILES = [
   './',
   'style.css',
@@ -8,6 +9,7 @@ const FILES = [
   'art.js',
   'audio.js',
   'balance.js',
+  'build.js',
   'compose.js',
   'core.js',
   'form.js',
@@ -57,14 +59,22 @@ const FILES = [
   'icons/512.png',
   'icons/maskable.png',
 ];
-self.addEventListener('install', e =>
-  e.waitUntil(
-    caches
-      .open(CACHE)
-      .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
-  ),
-);
+// Fetches every file afresh, and checks that together they are this build. For a few minutes
+// after an update a server can still send some of the old files, and a mix of the two would be
+// kept until the next update. If the check fails the old copy stays, and the browser tries again
+// on a later visit.
+async function keepCopy() {
+  const answers = await Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })))),
+    parts = await Promise.all(answers.map(answer => answer.clone().arrayBuffer())),
+    digest = await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer()),
+    id = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  if (!answers.every(answer => answer.ok) || !id.startsWith(BUILD))
+    throw Error('This update is not complete yet.');
+  const cache = await caches.open(CACHE);
+  await Promise.all(FILES.map((f, i) => cache.put(f, answers[i])));
+  await self.skipWaiting();
+}
+self.addEventListener('install', e => e.waitUntil(keepCopy()));
 self.addEventListener('activate', e =>
   e.waitUntil(
     caches
