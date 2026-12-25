@@ -46,7 +46,7 @@ Planets can't be moved here, so a stray touch won't change your song. The screen
 
 ## Save battery
 
-Meridian uses the least power when it isn't drawing. The music sounds the same whichever settings you choose. The switches are at the top of **Help**.
+Meridian uses the least power when it isn't drawing. The music sounds the same whichever settings you choose. The switches are in **Help**, below the introduction.
 
 | For | Do this |
 | --- | --- |
@@ -124,4 +124,4 @@ Saves belong to this browser and web address on this device. A hosted copy and a
 
 To play through other speakers on iPhone, start a song, open Control Center or the player on your lock screen, then tap the AirPlay icon. Wireless speakers can play late. Planets wait for them when your browser reports the delay.
 
-**If the music stops while you work**, press Play again. Meridian tries to keep playing behind other windows, but phones can interrupt it. **How to play → Playback report** (**Help** on a phone) shows what happened. If one part is silent, check its speaker, volume, colored voice buttons and hit chances.
+**If the music stops while you work**, press Play again. Meridian tries to keep playing behind other windows, but phones can interrupt it. **Help → Playback report** shows what happened. If one part is silent, check its speaker, volume, colored voice buttons and hit chances.

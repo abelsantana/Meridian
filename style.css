@@ -707,39 +707,33 @@ time {
   color: var(--gold);
 }
 
-.backs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+/* Three equal switches in one panel. */
+.switches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0 6px;
+  padding: 16px 12px 14px;
+  border: var(--thin);
+  border-radius: 14px;
+  background: #b9b0ff0d;
+}
+.switches label {
+  flex-direction: column;
   justify-content: center;
-  gap: 0 20px;
-  margin: 2px 0 14px;
-  color: #cfcde4;
-  font-size: 14px;
-}
-.backs label {
-  gap: 8px;
-  min-height: 44px;
-  cursor: pointer;
+  gap: 9px;
+  min-height: 52px;
   color: #fff;
-}
-.backs small {
-  width: 100%;
+  font-size: 14px;
   text-align: center;
-  font: italic 400 12px var(--sans);
-  letter-spacing: 0;
-  text-transform: none;
-  color: #a9abc9;
-  margin-top: -5px;
+  cursor: pointer;
 }
-@media (max-width: 350px) {
-  .backs {
-    gap: 0 12px;
-    font-size: 13px;
-  }
-  .backs label {
-    gap: 6px;
-  }
+.switches p {
+  grid-column: 1/-1;
+  margin: 2px 6px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--dim);
 }
 #match {
   min-height: 28px;

@@ -848,9 +848,11 @@ test('the galaxy turns with the tempo, stars follow notes, and the sky can be tu
   assert.ok((await specks()) > 5);
   await p.click('#help');
   const top = await p.evaluate(() => {
-    const b = bgStars.getBoundingClientRect(),
-      d = guide.getBoundingClientRect();
-    return [b.top > d.top, b.bottom < d.top + 260, guide.scrollTop];
+    const b = bgStars.getBoundingClientRect();
+    // After the introduction and before the sections.
+    const intro = guide.querySelector('p').getBoundingClientRect(),
+      sections = guide.querySelector('h3').getBoundingClientRect();
+    return [b.top > intro.bottom, b.bottom < sections.top, guide.scrollTop];
   });
   assert.deepEqual(top, [true, true, 0]);
   await p.uncheck('#bgStars');
