@@ -2297,34 +2297,28 @@ test('music waits in place when the phone pauses the media element, and goes on 
   assert.equal(await status(), 'playing');
   assert.deepEqual(p.problems, []);
 });
-test('battery saver draws half as many frames, everywhere, and is remembered', async t => {
+test('battery saver leaves at least two screen refreshes between frames, and is remembered', async t => {
   const p = await open(t, { w: 402, h: 874, songs: true, ...phone }),
-    // Steps between frames, as the browser would give them at 60 a second.
-    drawn = () =>
+    // The shortest time between frames. A slow computer may take longer than this by itself.
+    gap = () =>
       p.evaluate(async () => {
         const { sky } = meridian,
-          { frame } = sky;
-        let count = 0,
-          asked = 0;
-        sky.frame = (...args) => (count++, frame(...args));
-        await new Promise(done => {
-          const step = () => (++asked === 60 ? done() : requestAnimationFrame(step));
-          requestAnimationFrame(step);
-        });
+          { frame } = sky,
+          times = [];
+        sky.frame = (...args) => (times.push(document.timeline.currentTime), frame(...args));
+        await new Promise(done => setTimeout(done, 1500));
         sky.frame = frame;
-        return count / asked;
-      }),
-    set = on => p.evaluate(on => saver.checked !== on && saver.click(), on);
+        return times.length > 5 ? Math.min(...times.slice(1).map((t, i) => t - times[i])) : 0;
+      });
   assert.equal(await p.isChecked('#saver'), false);
   await p.click('#play');
   await wait(p, 800);
-  const full = await drawn();
-  await set(true);
+  await p.evaluate(() => saver.click());
   await wait(p, 200);
-  assert.ok((await drawn()) < full * 0.75);
+  assert.ok((await gap()) >= 27);
   await p.click('#show');
   await wait(p, 500);
-  assert.ok((await drawn()) < full * 0.75, 'in the visualizer too');
+  assert.ok((await gap()) >= 27, 'in the visualizer too');
   await p.reload();
   await wait(p, 300);
   assert.equal(await p.isChecked('#saver'), true);
