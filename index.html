@@ -1,229 +1,182 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Meridian V3 · Ensemble</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#060c16;color:#f5f2e8;font:15px system-ui;--gold:#ffda94;--thin:1px solid #a2c6ef35}
-main{position:relative;height:100svh;min-height:580px;overflow:hidden;background:radial-gradient(ellipse at 49% 45%,#15283d,transparent 64%),radial-gradient(ellipse at 95% 100%,#151626,transparent 50%)}
-canvas{position:absolute;width:100%;height:100%;touch-action:none}
-header,footer,section,aside{position:absolute;display:flex;align-items:center}
-header{top:28px;left:4%;right:4%;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:13px;font:26px Georgia;letter-spacing:.03em}
-button{font:inherit;color:inherit;cursor:pointer;border:var(--thin);border-radius:40px;background:#101b29a6;display:inline-flex;gap:8px;justify-content:center;align-items:center;min-height:42px;min-width:42px;padding:0 15px}
-button:hover,button:focus-visible{background:#26374b;border-color:#ffda94}
-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.brand svg{width:39px;height:39px;color:var(--gold)}
-section,aside{flex-direction:column;align-items:flex-start;top:44%;transform:translateY(-50%);left:5%}
-small,output{font:11px monospace;letter-spacing:.16em;text-transform:uppercase;color:#a5b8cb}
-#number{color:var(--gold)}h1{font:clamp(32px,3.5vw,66px) Georgia;margin:13px 0 9px;letter-spacing:-.04em}
-nav{display:flex;gap:9px;margin-top:25px}nav button,#reset{padding:0}
-aside{left:auto;right:6%;gap:8px}aside small{margin:0 0 9px 8px}
-#voices{display:grid;gap:4px}#voices button{background:transparent;border:1px solid transparent;justify-content:start;gap:13px;padding:0 9px;font:14px monospace}
-#voices button:hover{border:var(--thin)}#voices button[aria-pressed=false]{opacity:.4;text-decoration:line-through}
-i{display:block;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%;width:10px;height:10px}
-footer{bottom:6%;left:50%;transform:translateX(-50%);gap:20px;border:var(--thin);background:#101a29e8;border-radius:56px;padding:12px 25px 12px 12px;box-shadow:0 16px 45px #0004}
-#play{background:var(--gold);color:#111824;border:none;width:58px;height:58px}
-#play:hover{background:#ffebba}#play svg{fill:currentColor;stroke:none;width:25px;height:25px}
-#reset{border:none}label{display:flex;align-items:center;gap:12px}input{accent-color:var(--gold);width:110px;cursor:pointer;margin:0}output{white-space:nowrap;color:inherit;letter-spacing:.05em}
-label+label{border-left:var(--thin);padding-left:20px}#volume{width:80px}
-dialog{background:#111d2d;color:inherit;border:var(--thin);width:min(410px,92vw);border-radius:24px;padding:30px;line-height:1.6}dialog::backdrop{background:#02070cba}h2{font:30px Georgia;margin:0}p{color:#cad7e4}b{color:var(--gold)}
-@media(max-aspect-ratio: 13/10),(max-width:850px){
-header{top:15px;left:5%;right:5%}.brand{font-size:22px}.brand svg{width:32px}
-section{top:74px;left:5%;right:5%;transform:none;align-items:center}
-nav{position:absolute;justify-content:space-between;width:100%;top:10px;margin:0}h1{margin:4px 0;font-size:30px}
-aside{bottom:98px;top:auto;right:auto;left:50%;transform:translateX(-50%)}aside small{display:none}
-#voices{display:flex;gap:2px}#voices button{flex-direction:column;gap:7px;font-size:12px;width:min(14vw,58px);min-height:46px}
-footer{bottom:17px;padding:8px 16px 8px 8px;gap:6px}#play{width:48px;height:48px}label{gap:6px}label+label{padding-left:9px}input{width:19vw;max-width:120px}#volume{width:12vw;max-width:85px}output{font-size:10px}
-}
-sup{color:var(--gold);font:11px monospace;letter-spacing:1px}
-select{border:var(--thin);border-radius:24px;padding:10px 14px;background:#111d2d;color:#fff;font:15px system-ui;cursor:pointer;min-height:42px}
-.gal,.count{position:absolute;left:50%;transform:translateX(-50%);top:28px}
-.gal select{color:var(--gold);text-align:center}
-.count{top:auto;bottom:calc(6% + 100px);display:flex;align-items:center;gap:10px}
-time{font:18px monospace;color:var(--gold)}
-#mix{margin-top:20px}#rows>div{display:flex;align-items:center;justify-content:space-between;margin:6px 0;border:none;padding:0}
-#rows select{width:59%}#rows button{font:14px monospace;min-width:80px}
-#mixer form{margin-top:15px}#mixer form button{width:100%;background:var(--gold);color:#101a29}
-@media(max-aspect-ratio:13/10),(max-width:850px){
-.gal{left:5%;transform:none;top:72px}#mix{position:absolute;right:0;top:0;margin:0}
-section{top:72px;padding-top:54px}nav{top:44px}h1{font-size:26px}section small{font-size:10px}
-.count{bottom:151px}#voices button{padding:0 3px}
-}
-@media(max-width:370px){footer{padding-right:8px;gap:2px}#volume{width:10vw}label+label{padding-left:4px}dialog{padding:18px}}
-main{min-height:640px}
-.gal{z-index:3;display:flex;align-items:center;gap:9px}
-.gal select{padding:7px 10px}
-#mixer{width:min(94vw,440px);padding:20px;max-height:94svh;overscroll-behavior:contain}
-#mixer p{font-size:13px;line-height:1.35;margin:8px 0 14px}
-.pair,#rows>div{display:grid;grid-template-columns:1fr 1.45fr;gap:7px;margin:7px 0;align-items:center}
-#rows>div:not(:first-child){grid-template-columns:48px 1fr 1.65fr}
-#rows>div:first-child{border-top:var(--thin);padding-top:10px;margin:10px 0}
-#rows select,#mixer select,#rows button,.pair button{min-width:0;width:100%;padding:6px 9px;font-size:14px}
-#rows button{background:#07101c;font-size:13px}
-.pair button{border-color:#ffda9470;color:var(--gold)}
-#rows button:hover{background:#243549}
-#mix{padding:0 12px}
-@media(max-aspect-ratio:13/10),(max-width:850px){
-.gal{gap:4px}.gal small{font-size:10px;letter-spacing:.06em}
-.gal select,#mix{font-size:14px;padding:5px 7px}
-}
-@media(max-width:374px){.gal{display:block;top:65px}.gal small{display:block;font-size:9px}.gal select{min-height:36px}#mix{font-size:13px}#mixer{padding:14px}}
-main{min-height:690px}
-header{top:17px}
-#view{position:absolute;top:16px;left:50%;transform:translateX(-50%);border-color:#ffda9466;color:var(--gold)}
-section{top:72px;left:50%;transform:translateX(-50%);width:300px;align-items:center;padding:0}
-nav{position:absolute;inset:2px 0 auto;margin:0;justify-content:space-between;pointer-events:none}
-nav button{pointer-events:auto}
-h1{font-size:30px;margin:0 0 3px}#number,.gal,aside small{display:none}
-#key{font-size:10px}
-footer{bottom:14px;padding:7px 19px 7px 8px}
-#play{width:46px;height:46px}
-.count{bottom:85px}
-#rack{position:absolute;bottom:119px;left:50%;transform:translateX(-50%);display:flex;gap:24px;width:min(90%,940px)}
-.track{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}
-.track input{width:clamp(65px,7vw,99px);accent-color:var(--ink)}
-.track button{font-size:14px;padding:0 10px;color:var(--ink);white-space:nowrap}
-.track button:last-child{padding:0;min-width:40px}
-.track [aria-pressed=true]{opacity:.46;text-decoration:line-through}
-.track .chosen{border-color:var(--ink)}
-aside{top:auto;left:50%;right:auto;bottom:177px;transform:translateX(-50%);flex-direction:row;align-items:center;gap:12px}
-#voices{display:flex;gap:0}#voices button{font-size:13px;width:auto;gap:6px}
-#mix{position:static;margin:0;white-space:nowrap}
-.over aside{display:none}
-#hint{position:absolute;bottom:181px;left:50%;transform:translateX(-50%);color:#a9bacf;font-size:13px;white-space:nowrap;pointer-events:none}
-main:not(.over) #hint{display:none}
-@media(max-width:900px),(max-aspect-ratio:1/1){
-header{top:12px}#help{font-size:13px;min-height:38px}
-#view{top:62px;font-size:13px;min-height:34px}
-section{top:107px;width:min(85vw,282px)}h1{font-size:25px}
-#rack{gap:3px;bottom:109px;width:98%}
-.track{flex-direction:column;gap:3px;min-width:0}
-.track button{font-size:13px;min-height:34px;padding:0 8px}
-.track input{width:min(25vw,128px);height:23px}
-.track button:last-child{min-height:32px;border:0;background:transparent}
-.count{bottom:80px}#hint{bottom:214px;font-size:12px}
-aside{bottom:213px;flex-direction:column;gap:4px}
-#voices button{width:min(15vw,54px);padding:0;font-size:12px;flex-direction:column;gap:3px;min-height:38px}
-#mix{min-height:35px;font-size:14px}
-footer{bottom:10px;padding-right:12px;gap:5px}
-}
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meridian V3.1 · Ensemble</title>
+<meta name=description content="A generative music sequencer you play by moving planets."><meta name=theme-color content="#050816">
+<meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Meridian><meta name=apple-mobile-web-app-status-bar-style content=default>
+<link rel=manifest href=manifest.webmanifest><link rel=icon href=icons/192.png><link rel=apple-touch-icon href=icons/180.png>
+<link rel=stylesheet href=style.css>
+<!-- Fetch every module at once, instead of one import at a time. -->
+<link rel=modulepreload href=core.js>
+<link rel=modulepreload href=presets.js>
+<link rel=modulepreload href=songs.js>
+<link rel=modulepreload href=compose.js>
+<link rel=modulepreload href=words.js>
+<link rel=modulepreload href=audio.js>
+<link rel=modulepreload href=notestore.js>
+<link rel=modulepreload href=art.js>
+<link rel=modulepreload href=sky.js>
+<link rel=modulepreload href=ui/arrangement.js>
+<link rel=modulepreload href=ui/backdrop.js>
+<link rel=modulepreload href=ui/background.js>
+<link rel=modulepreload href=ui/browse.js>
+<link rel=modulepreload href=ui/celestials.js>
+<link rel=modulepreload href=ui/dom.js>
+<link rel=modulepreload href=ui/editing.js>
+<link rel=modulepreload href=ui/focus.js>
+<link rel=modulepreload href=ui/harmonies.js>
+<link rel=modulepreload href=ui/help.js>
+<link rel=modulepreload href=ui/key.js>
+<link rel=modulepreload href=ui/layout.js>
+<link rel=modulepreload href=ui/looks.js>
+<link rel=modulepreload href=ui/menus.js>
+<link rel=modulepreload href=ui/names.js>
+<link rel=modulepreload href=ui/octaves.js>
+<link rel=modulepreload href=ui/orbits.js>
+<link rel=modulepreload href=ui/pens.js>
+<link rel=modulepreload href=ui/player.js>
+<link rel=modulepreload href=ui/rack.js>
+<link rel=modulepreload href=ui/readouts.js>
+<link rel=modulepreload href=ui/session.js>
+<link rel=modulepreload href=ui/songinfo.js>
+<link rel=modulepreload href=ui/songlist.js>
+<link rel=modulepreload href=ui/songsheet.js>
+<link rel=modulepreload href=ui/stage.js>
+<link rel=modulepreload href=ui/status.js>
+<link rel=modulepreload href=ui/storage.js>
+<link rel=modulepreload href=ui/touch.js>
+<link rel=modulepreload href=ui/visualizer.js>
+<link rel=modulepreload href=ui/working.js>
+</head><body><svg aria-hidden="true" style="position:absolute;width:0;height:0;stroke:none;stroke-width:1"><defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffc874"/><stop offset="1" stop-color="#fff0cf"/></linearGradient><g id="wordmark"><g fill="url(#gold)" transform="translate(186.331 104.7) scale(0.082 -0.082)"><path transform="translate(-120.00000)" d="M188 700H120V0H164V571H168L477 -12H495L811 567H815V0H906V700H837L513 99H509Z"/><path transform="translate(1202.58537)" d="M120 700V0H572V55H211V327H521V373H211V645H572V700Z"/><path transform="translate(2142.39024)" d="M120 700V0H211V309H295L513 0H622L393 331Q441 334 475.5 352.0Q510 370 532.0 397.0Q554 424 564.0 455.5Q574 487 574 517Q574 544 563.5 576.0Q553 608 527.5 635.5Q502 663 458.0 681.5Q414 700 347 700ZM211 656H312Q350 656 380.5 645.0Q411 634 433.0 614.5Q455 595 466.5 568.0Q478 541 478 509Q478 482 467.5 454.5Q457 427 436.0 404.5Q415 382 384.5 368.0Q354 354 314 354H211Z"/><path transform="translate(3067.80488)" d="M160 700V0H251V700Z"/><path transform="translate(3737.58537)" d="M130 0V700H360Q443 700 512.0 673.5Q581 647 630.5 600.5Q680 554 707.5 490.0Q735 426 735 352Q735 275 706.5 210.5Q678 146 628.5 99.0Q579 52 513.0 26.0Q447 0 372 0ZM221 44H331Q413 44 470.5 71.5Q528 99 565.0 143.0Q602 187 619.0 241.5Q636 296 636 350Q636 410 616.0 465.5Q596 521 557.5 563.5Q519 606 462.0 631.0Q405 656 331 656H221Z"/><path transform="translate(4800.39024)" d="M160 700V0H251V700Z"/><path transform="translate(5436.02439)" d="M453 327 605 0H702L376 700H326L30 0H76L216 327ZM431 373H235L327 588H331Z"/><path transform="translate(6432.65854)" d="M684 700V165H680L125 712H120V0H166V535H170L725 -12H730V700Z"/></g><rect x="35" y="74.8" width="890" height="2.4" fill="#ffd27e" opacity=".9"/></g><g id="subtitle"><g fill="#cfc4ff" transform="translate(374.811 148) scale(0.019 -0.019)"><path transform="translate(0.0000)" d="M286 714Q426 714 490.0 659.0Q554 604 554 504Q554 445 527.5 393.5Q501 342 438.5 310.0Q376 278 269 278H187V0H97V714ZM278 637H187V355H259Q361 355 411.0 388.0Q461 421 461 500Q461 569 417.0 603.0Q373 637 278 637Z"/><path transform="translate(1026.0526)" d="M97 0V714H187V80H499V0Z"/><path transform="translate(1971.1053)" d="M545 0 459 221H176L91 0H0L279 717H360L638 0ZM352 517Q349 525 342.0 546.0Q335 567 328.5 589.5Q322 612 318 624Q311 593 302.0 563.5Q293 534 287 517L206 301H432Z"/><path transform="translate(3031.1579)" d="M283 363 469 714H566L328 277V0H238V273L0 714H98Z"/><path transform="translate(4018.2105)" d=""/><path transform="translate(4699.2632)" d="M323 0H233V635H10V714H545V635H323Z"/><path transform="translate(5676.3158)" d="M643 0H553V333H187V0H97V714H187V412H553V714H643Z"/><path transform="translate(6838.3684)" d="M496 0H97V714H496V635H187V412H478V334H187V79H496Z"/><path transform="translate(7815.4211)" d=""/><path transform="translate(8496.4737)" d="M502 191Q502 96 433.0 43.0Q364 -10 247 -10Q187 -10 136.0 -1.0Q85 8 51 24V110Q87 94 140.5 81.0Q194 68 251 68Q331 68 371.5 99.0Q412 130 412 183Q412 218 397.0 242.0Q382 266 345.5 286.5Q309 307 244 330Q153 363 106.5 411.0Q60 459 60 542Q60 599 89.0 639.5Q118 680 169.5 702.0Q221 724 288 724Q347 724 396.0 713.0Q445 702 485 684L457 607Q420 623 376.5 634.0Q333 645 286 645Q219 645 185.0 616.5Q151 588 151 541Q151 505 166.0 481.0Q181 457 215.0 438.0Q249 419 307 397Q370 374 413.5 347.5Q457 321 479.5 284.0Q502 247 502 191Z"/><path transform="translate(9466.5263)" d="M619 0H513L260 341L187 277V0H97V714H187V362Q217 396 248.0 430.0Q279 464 310 498L503 714H608L325 403Z"/><path transform="translate(10506.5789)" d="M283 363 469 714H566L328 277V0H238V273L0 714H98Z"/></g></g></defs></svg>
+<main class=over id=app><div id=galaxy aria-hidden=true></div><div id=far class=drift aria-hidden=true></div><canvas id=backdrop aria-hidden=true></canvas><div id=near class=drift aria-hidden=true></div><canvas id=sky aria-hidden=true></canvas>
+<header><div class=brand><svg class="signature" role="img" aria-label="Meridian" viewBox="20 32 920 88"><use href="#wordmark"/></svg></div><div class=bar><button id=songs>Songs</button><button id=show>Visualizer</button><button id=view aria-label="All galaxies">Galaxies</button></div><button id=help>Help</button></header>
+<section class=title aria-label=Composition><button id=prev aria-label="Previous composition"></button><div><small id=song></small><h1 id=title title="About this song"></h1><button id=keyInfo></button></div><button id=next aria-label="Next composition"></button></section>
+<div id=stage></div>
+<div id=hint></div>
+<aside aria-label="Galaxy editor"><div class=edit><button id=mix>Harmonies</button><button id=chanceBtn>Celestials</button></div><div id=voices role=group aria-label=Voices></div></aside>
+<div id=rack></div>
+<div class=count><span id=status role=status></span><small id=loopLabel>Loop in</small><time id=loop>00:00</time><button id=match></button></div>
+<footer><button id=play aria-label=Play></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume min=0 max=100 value=60></label></footer>
+<div id=showBrand aria-hidden=true><svg class="signature" aria-hidden="true" viewBox="20 32 920 88"><use href="#wordmark"/></svg></div><div id=showInfo><small id=showSong></small><div id=showName></div><small id=showPart></small></div>
+<div id=showBar role=group aria-label="Visualizer controls"><div><div id=views role=group aria-label=View></div><label><input type=checkbox class=toggle id=pin>Keep names</label><button id=showExit aria-label="Exit Visualizer">Exit<span> Visualizer</span></button></div>
+<div><button id=songPrev aria-label="Previous song"></button><button id=showPlay aria-label=Play></button><button id=songNext aria-label="Next song"></button><input type=range id=showVolume aria-label=Volume min=0 max=100></div></div>
 
-.steps{display:flex;align-items:center;justify-content:center;gap:1px;--ink:var(--gold)}
-.track .steps{--ink:inherit}
-.steps output{display:grid;place-items:center;width:47px;letter-spacing:0;font:15px monospace;color:var(--ink)}
-.steps output:after{content:"BPM";font:9px monospace;letter-spacing:1px;color:#b2c3d7}
-.steps button,.track .steps button{width:36px;min-width:36px;min-height:36px;padding:0;background:#182538;border:var(--thin);color:var(--ink);font-size:20px;touch-action:none;user-select:none;-webkit-touch-callout:none}
-.steps button:active{background:#3e536b}
-#ensemble{display:grid;justify-items:center}
-#ensemble:before{content:'ENSEMBLE';font:9px monospace;color:#b2c3d7;letter-spacing:.14em}
-.track{display:grid;grid-template-columns:auto auto;gap:4px 8px;justify-content:center;justify-items:center}
-.track .steps{grid-column:1/3;grid-row:2}
-.track input{grid-row:1;grid-column:2}
-.track>button:last-child{grid-row:1;grid-column:3}
-#hint{bottom:229px}aside{bottom:224px}
-@media(max-width:900px),(max-aspect-ratio:1/1){
-.track{display:flex;gap:2px}
-.track .steps button{min-width:clamp(29px,9vw,36px);width:clamp(29px,9vw,36px)}
-.track output{width:clamp(39px,11vw,47px);font-size:13px}
-#hint{bottom:255px}aside{bottom:255px}
-footer{gap:2px;padding:5px 9px 5px 5px}#volume{width:min(12vw,78px)}
-}
-@media(max-width:355px){footer label svg{display:none}.track button{padding:0 4px}#rack{width:100%}}
-#keyInfo{position:relative;z-index:1;color:#8de9cb;font-size:13px;min-height:30px;padding:0 10px;border:1px solid #8de9cb45}
-#keyInfo[data-extra=true],#scaleFit[data-extra=true]{color:var(--gold);border-color:#ffd98c66}
-#scaleFit,#nowFit{font:13px/1.4 system-ui;color:#8de9cb}#nowFit{color:#d7e2f2;margin-bottom:6px}
-#homeNotes{color:var(--gold);font-family:monospace}
-#keyGuide{max-height:90svh}#keyGuide p{margin:12px 0}
-@media(max-width:900px),(max-aspect-ratio:1/1){#keyInfo{font-size:12px;padding:0 6px;min-height:27px}h1{margin-bottom:1px}}
-#keyInfo{max-width:calc(100% - 90px);line-height:1.15;text-transform:none}#keyGuide{padding:20px;width:min(420px,94vw);font-size:14px;line-height:1.4}
-#keyGuide .pair{grid-template-columns:1fr 1fr;gap:6px}
-#keyGuide .keys{grid-template-columns:1fr 1.65fr}
-#keyGuide select{width:100%;min-width:0;padding:7px;font-size:16px}
-#keyGuide .pair button{font-size:13px;padding:5px;line-height:1.2}
-#keyGuide button:disabled{opacity:.4;cursor:default}
-#keyGuide #setHome,#keyGuide form button{background:var(--gold);color:#101a29}
-#keyGuide form button{width:100%}
-#keyGuide #moveHint{color:#9bead9;margin:8px 0;font-size:13px}
-#keyGuide #moveHint[data-blocked=true]{color:var(--gold)}
-#keyGuide #homeNotes{letter-spacing:0;margin:4px 0}
-#keyGuide #homeTip{margin:6px 0}
-#trackNotes p{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:var(--thin);padding-top:9px;font-size:13px}
-#trackNotes b{max-width:56%}
-#trackNotes br{display:none}
-#editButtons{display:flex;align-items:center;gap:7px}
-#chanceBtn[hidden]{display:none}
-#chanceBtn{color:#96f3dc;border-color:#77ffda66;min-height:36px;white-space:nowrap;font-size:14px;padding:0 12px}
-#chanceDialog{width:min(94vw,420px);padding:22px;max-height:92svh;overscroll-behavior:contain}
-#chanceDialog small{color:#96f3dc}
-#chanceDialog h2{margin-top:4px}
-#chanceDialog p{font-size:14px;margin:10px 0}
-#chanceDialog nav{position:static;display:flex;margin:12px 0;gap:6px}
-#chanceDialog nav button{flex:1;font-size:14px;padding:0 7px}
-#chanceDialog nav button[aria-pressed=true]{color:#96f3dc;border-color:#96f3dc}
-#chanceRows>div{display:grid;grid-template-columns:113px 1fr 44px;align-items:center;gap:8px;border-top:var(--thin);padding:5px 0}
-#chanceRows button{background:transparent;border:0;padding:0 2px;justify-content:flex-start;font-size:14px;white-space:nowrap}
-#chanceRows input{width:100%;max-width:none;min-width:0;height:40px;accent-color:#96f3dc}
-#chanceRows output{text-align:right;font:14px monospace;letter-spacing:0}
-#chanceDialog form button{background:var(--gold);color:#101a29;width:100%}
-@media(max-width:360px){#chanceDialog{padding:14px}#chanceRows>div{gap:4px;grid-template-columns:106px 1fr 39px}}
-
-#toolsBar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:9px}
-#toolsBar button{position:static;transform:none;white-space:nowrap}
-#songs{color:#96f3dc;border-color:#77ffda66}
-h1{max-width:calc(100% - 92px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#songSheet{max-height:90svh;overflow:auto;width:min(94vw,420px);padding:22px}
-#songSheet p{font-size:14px;line-height:1.45;margin:10px 0}
-#songSheet button{width:100%;margin:4px 0}
-#songSheet #createSong{background:var(--gold);color:#101a29}
-#songSheet input{width:100%;max-width:none;min-width:0;border:var(--thin);background:#060c16;color:white;border-radius:12px;padding:12px;font-size:16px;margin:8px 0 3px}
-#songSheet label{display:block;margin-top:18px}
-#songSheet [hidden]{display:none}
-#songSheet #notice{color:#96f3dc}
-#savedSongs button{justify-content:space-between;overflow-wrap:anywhere;text-align:left}
-#savedSongs button:after{content:"Play";color:var(--gold)}
-@media(max-width:900px),(max-aspect-ratio:1/1){#toolsBar{top:62px}#toolsBar button{min-height:34px;font-size:13px}}
-#sets{display:grid;grid-template-columns:1fr 1.15fr;gap:6px;margin-bottom:13px}
-#sets button{padding:5px;font-size:13px;border-color:#77ffda66;color:#96f3dc}
-#sets button[aria-pressed=true]{background:#96f3dc;color:#101a29}
-#chanceRows button{white-space:normal;text-align:left;line-height:1.15}
-</style>
-
-<main class="over"><canvas aria-label="Orbital score. Drag planets to change timing."></canvas>
-<header><div class=brand><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="20" ry="6" transform="rotate(-38 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>Meridian <sup>V3</sup></div><button id=help>How to play</button></header>
-<div id=toolsBar><button id=songs>Songs</button><button id=view>All galaxies</button></div><div id=rack></div><div id=hint>Tap a galaxy to edit its six planets</div><div class=gal><small>Galaxy</small><select id=galaxy aria-label="Galaxy"><option>Milky Way</option><option>Andromeda</option><option>Whirlpool</option></select></div>
-<section><small id=number></small><h1></h1><small hidden id=key></small><button id=keyInfo aria-label="Ensemble key and harmony"></button><nav><button id=prev aria-label="Previous composition"></button><button id=next aria-label="Next composition"></button></nav></section>
-<div class=count><small>Loop in</small><time>00:00</time></div>
-<aside><div id=editButtons><button id=mix>♫ Notes &amp; sounds</button><button id=chanceBtn hidden>Hit chance</button></div><small>Voices</small><div id=voices></div></aside>
-<footer><button id=play aria-label="Play"></button><button id=reset aria-label="Restart composition" title="Restart composition"></button><div id=ensemble></div><label><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg><input type=range id=volume aria-label=Volume value=60></label></footer>
-<dialog id=keyGuide aria-label="Ensemble key">
-<small>Ensemble key</small><h2 id=homeTitle></h2>
-<div class="pair keys"><select id=targetRoot aria-label="Ensemble root"></select><select id=targetMode aria-label="Ensemble mode"></select></div>
-<div class=pair><button id=setHome>Set ensemble key</button><button id=moveAll>Transpose all</button></div>
-<p id=moveHint role=status></p>
-<p id=homeNotes></p><p id=homeTip></p><div id=trackNotes></div>
-<p>The guide checks active notes and arpeggios. Transpose includes muted pitches, skips drums and keeps your intervals. Changing mode alone leaves the notes as played.</p>
+<dialog id=keyGuide aria-label="About this song"><small>About this song</small><h2 tabindex=-1 autofocus id=aboutTitle></h2>
+<p id=aboutMood></p><div id=pieces></div>
+<h3>Key · <span id=homeTitle></span></h3>
+<p>Move every galaxy up or down together. The song keeps its shape, and drums stay the same.</p>
+<div class=two><button id=moveDown>▾ Lower</button><button id=moveUp>Higher ▴</button></div>
+<div class=where><span id=moveHint role=status></span><button id=moveHome>Back to start</button></div>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=songSheet aria-label="Songs">
-<h2>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits. Your current mix stays one step away.</p>
-<button id=createSong>✦ New ensemble</button><button id=undoSong hidden>Bring back previous mix</button>
-<label for=songName>Save this arrangement</label><input id=songName maxlength=40 autocomplete=off aria-label="Song name">
+
+<dialog id=songSheet aria-label=Songs><svg class="signature" aria-hidden="true" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg><h2 tabindex=-1 autofocus>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits.</p>
+<button id=createSong>✦ New sky</button><button id=undoSong hidden></button>
+<label for=songName>Save this arrangement</label><input type=text id=songName maxlength=40 autocomplete=off>
 <button id=saveSong>Save on this device</button><p id=notice role=status></p>
-<small>Saved in this browser</small><div id=savedSongs></div>
-<p>Saved songs keep your mix and hit chances. Random hits vary on each play. Clearing browser data removes saved songs.</p>
+<small>Your songs</small><p>Tap ☆ to put a song on the main page. Move through them there with the arrows, or by swiping the title.</p><div id=savedSongs></div>
+<div class=two><button id=backup>Back up songs</button><button id=restore>Restore backup</button></div><input type=file id=backupFile accept=".json,application/json" hidden>
+<p>Meridian also remembers the mix you have open. Browsers can clear stored songs, so keep a backup of anything you care about. Random hits vary on each play.</p>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=chanceDialog aria-label="Planet hit chance">
-<small>Planet playback</small><h2>Hit chance</h2>
-<p>Each planet gets a fresh chance to play every time it crosses the line. At 50% it plays about half the time. A hit plays the full arpeggio when enabled.</p>
+
+<dialog id=chanceDialog aria-label=Celestials><svg class="signature" aria-hidden="true" viewBox="20 32 920 88"><use href="#wordmark"/></svg><small id=chanceTitle></small><h2 tabindex=-1 autofocus>Celestials</h2>
+<p>The sound, volume and timing of each planet.</p>
+<div id=sets class=two><button>Piano &amp; melody</button><button>Drums &amp; percussion</button></div>
+<div id=allSounds class=pair></div>
 <nav aria-label="Hit chance presets"><button>Steady</button><button>Loose</button><button>Sparse</button></nav>
-<div id=chanceRows></div>
-<p>Tap a sound to preview it. The timer tracks the orbits. The music can change each loop.</p>
+<p id=planetTip role=status></p><div id=chanceRows></div>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=mixer>
-<h2>Notes &amp; sounds</h2>
-<p>Load six sounds for this galaxy or pick your own. Tap a planet number to listen.</p>
-<div id=sets><button id=melodySet>Piano &amp; melody</button><button id=drumSet>Drums &amp; percussion</button></div>
-<div class=pair><select id=rootNote aria-label="Root note"></select><select id=mode aria-label="Scale"></select></div>
-<div id=scaleFit aria-live=polite></div><div id=nowFit></div><div class=pair><button id=scaleBtn>Set scale</button><button id=roll>Randomize</button></div>
-<div class=pair><span>Arpeggio</span><select id=arp aria-label="Arpeggio"><option value="0">Off</option><option value="1">Up ↑</option><option value="2">Down ↓</option><option value="3">Up &amp; down</option></select></div>
-<div id=rows></div>
-<p id=tip>Set scale or Randomize changes the planet notes. The scale also guides arpeggios. Drums are excluded from the key check.</p>
+
+<dialog id=mixer aria-label=Harmonies><svg class="signature" aria-hidden="true" viewBox="20 32 920 88"><use href="#wordmark"/></svg><small id=mixTitle></small><h2 tabindex=-1 autofocus>Harmonies</h2><p>Scale, notes, arpeggios and octaves.</p>
+<div class=pair><select id=rootNote aria-label="Root note"></select><select id=mode aria-label=Scale></select></div>
+<div id=scaleFit aria-live=polite></div><div class=two><button id=scaleBtn>Set scale</button><button id=roll>Randomize</button></div>
+<h3>Movement</h3>
+<div class=pair><span>Arpeggio</span><select id=arp aria-label=Arpeggio><option value=0>Off</option><option value=1>Up ↑</option><option value=2>Down ↓</option><option value=3>Up &amp; down</option></select></div>
+<div class=pair><span>Octave pattern</span><select id=octave aria-label="Octave pattern"></select></div>
+<div class=pair><span>Octave shift</span><div class=two id=octs><button id=octDown>▾ Lower</button><button id=octUp>Higher ▴</button></div></div>
+<div class=where><span id=octNow></span><button id=octHome>Back to start</button></div>
+<p id=rowTip role=status></p>
+<h3>Notes</h3><div id=rows></div>
+<p>Set scale and Randomize choose new notes near the current octave. Arpeggios follow the scale. Octave patterns keep every note in key, and arrows on the planets show each move.</p>
 <form method=dialog><button>Done</button></form></dialog>
-<dialog id=guide><h2>Play the sky</h2><p>Use − and + under a galaxy to set its BPM. Hold to move faster. Ensemble changes all three proportionally. Galaxy values are displayed to one decimal when needed. Tap a galaxy or its name to edit it while the others play. Use <b>All galaxies</b> to zoom out. Each slider and speaker controls one track.</p><p>Press <b>play</b> and watch the gold line above the sun. Each crossing rings a note. The outer planets carry the bass.</p><p><b>Drag a planet</b> around its orbit to shift its next note. Tap it to hear its sound. Tap a colored note to mute or restore that voice.</p><p>In any galaxy, open <b>Hit chance</b> to vary each planet independently. Open <b>Notes &amp; sounds</b> to tune planets, roll a new set of notes or turn on arpeggios. Each galaxy has six planets and its own tuning. Switch galaxies to revisit your mix. The timer counts down to the return of all 18 planets. Changing a single tempo or dragging a planet starts a new loop from the current positions.</p><p>The arrows load a new arrangement for all three tracks. The circular arrow resets the whole piece. Both replace your edits.</p><form method=dialog><button>Got it</button></form></dialog></main>
-<script src="music.js"></script><script src="harmony.js"></script><script src="songs.js"></script></html>
+
+<dialog id=guide aria-label=Help><h2 tabindex=-1 autofocus class="helpBrand"><svg class="signature" role="img" aria-label="Meridian · Play the sky" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg></h2>
+<p>Meridian turns orbital motion into music. Each galaxy plays a different musical part, and every planet has a sound of its own.</p>
+<p>Press <b>Play</b> and watch the planets orbit their suns. Each time a planet crosses the <b>golden meridian</b>, it has a chance to play its note.</p>
+<p>Tap a galaxy to explore it. Drag a planet to change its rhythm, or tap it to hear its sound.</p>
+<p>Inside a galaxy, two menus let you go further:</p>
+<ul><li><b>Celestials</b> shapes each planet: what it sounds like, how loud it is, and when and how often it plays.</li><li><b>Harmonies</b> sets the notes: the scale, arpeggios and jumps between octaves.</li></ul>
+<p>Tap a planet’s button below the galaxy to mute it.</p>
+<p>Open <b>Songs</b> to discover a new sky.</p>
+<div class=switches role=group aria-label="Background and battery"><label><input type=checkbox class=toggle id=bgGalaxy>Galaxy</label><label><input type=checkbox class=toggle id=bgStars>Stars</label><label><input type=checkbox class=toggle id=saver>Battery saver</label><p>Galaxy and Stars show the background while you compose. The Visualizer always shows both. Battery saver draws half as many frames.</p></div>
+<h3>Explore the controls</h3>
+<details><summary>Discover a new sky</summary><p>Open <b>Songs</b> and tap <b>New sky</b> to generate an entirely new composition.</p>
+<p>Some are calm, some steady and some quick. Meridian chooses the key, scale, tempo, instruments and orbits, then may add movement to any galaxy: its own speed, octave patterns, notes left to chance or, now and then, arpeggios.</p>
+<p>Save the compositions you enjoy, or make them your own by changing the planets, harmonies and rhythms.</p></details>
+<details><summary>Explore the galaxies</summary><p>Tap a galaxy or its name to explore and edit it while the others continue playing.</p>
+<p>Each galaxy has its own musical role:</p>
+<ul><li><b>Milky Way</b> — Melody and musical movement.</li><li><b>Andromeda</b> — Bass, harmony and depth.</li><li><b>Whirlpool</b> — Percussion and rhythmic foundations.</li></ul>
+<p>Tap <b>Galaxies</b> to return to the full sky.</p></details>
+<details><summary>Celestials</summary><p>Customize each planet’s sound, volume, octave, timing and how often it plays.</p>
+<p>Drag a planet to change when its next note plays, or tap it to hear its sound.</p>
+<p>Experiment with different instruments and hit probabilities to create anything from a steady rhythm to an unpredictable, evolving soundscape.</p></details>
+<details><summary>Harmonies</summary><p>Choose your musical scale and individual notes, create arpeggios (notes played in sequence), and explore octave patterns.</p>
+<p>Inside a melody or bass galaxy, notes are arranged in the <b>circle of fifths</b>, with the home note at the top. This arrangement illustrates the musical relationships between notes.</p>
+<p>Colored note names belong to the selected scale, and each note lights up as it plays.</p>
+<p>Tap a planet below the galaxy to mute or restore it.</p></details>
+<details><summary>Tempo &amp; Beat Lock</summary><p>Use the <b>−</b> and <b>+</b> controls at the bottom to change the tempo of the entire composition. The controls beside each galaxy adjust its tempo independently.</p>
+<p>With <b>Beat Lock on</b>, tempos follow musical ratios such as ½×, 1½× and 2×, keeping the galaxies rhythmically connected.</p>
+<p>Turn <b>Beat Lock off</b> to adjust the tempo freely, one beat per minute (BPM) at a time.</p></details>
+<details><summary>Orbits &amp; alignment</summary><p>The dial around each galaxy represents one bar of music: four beats, beginning at the top.</p>
+<p>A soft trail sweeps around the dial at the galaxy’s tempo, leaving a small mark wherever a note plays.</p>
+<p>The countdown shows when all 18 planets will return to their starting positions. Even small differences in tempo can make this journey last hours.</p>
+<p>The music continues regardless, and because of probability, each cycle may sound different from the last.</p></details>
+<details><summary>Songs &amp; saving</summary><p>Tap the song’s name to discover its mood and the musical role of each galaxy. You can also shift the entire composition to a higher or lower pitch.</p>
+<p>On the main screen, the arrows move between songs. Inside a galaxy, they move between galaxies.</p>
+<p>Star your favorites in <b>Songs</b> to choose which compositions appear in your rotation.</p>
+<p>Save your creations to revisit them later.</p>
+<p>Changing songs with the arrows or using the circular arrow replaces your current mix. Open <b>Songs</b> to recover your last edited version.</p>
+<p>To play through other speakers on iPhone, start a song, open Control Center or the player on your lock screen, then tap the AirPlay icon. Wireless speakers can play late. Planets wait for them when your browser reports the delay.</p></details>
+<details><summary>Visualizer &amp; views</summary><p>Lose yourself in the sky.</p>
+<p><b>Visualizer</b> hides the controls, leaving only the galaxies and their music.</p>
+<p>Tap a galaxy to fly into it, then swipe to explore different views. Tap the open sky to reveal playback, song, volume and view controls.</p>
+<p>The controls gently fade away. Enable <b>Keep names</b> to leave the song and galaxy names visible.</p></details>
+<details><summary>Save battery</summary><p>Meridian uses the least power when it isn’t drawing. The music sounds the same whichever settings you choose.</p>
+<p><b>Just listening</b></p>
+<ul><li>Lock your phone or switch to another app. Nothing is drawn, and the music plays on.</li></ul>
+<p><b>Screen on, longest battery</b></p>
+<ul><li>Turn <b>Battery saver</b> on.</li><li>Turn <b>Galaxy</b> and <b>Stars</b> off.</li><li>Stay on the main screen instead of the Visualizer.</li><li>Lower your screen’s brightness.</li></ul>
+<p><b>What each setting does</b></p>
+<ul><li><b>Battery saver</b> — Draws 30 frames a second instead of 60, everywhere. Quick planets look a little less smooth.</li><li><b>Galaxy</b> — Turning it off hides the turning galaxy behind the orbits. It’s the larger saving of the two backgrounds.</li><li><b>Stars</b> — Turning them off hides the twinkling stars and comets. It saves only a little.</li><li><b>Visualizer</b> — Always shows both backgrounds and keeps your screen on while music plays. Pause, and the screen can sleep.</li><li><b>Pause</b> — Stops the drawing and the sound.</li></ul>
+<p>Your phone’s <b>Reduce Motion</b> setting holds the galaxy still and stops the comets.</p></details>
+<h3>Discover Meridian</h3>
+<div class=creed><p>Chance introduces variation.</p><p>Mathematics provides structure.</p><p>Musical theory guides the harmony.</p></div>
+<details><summary>The music of the spheres</summary><p>Meridian brings together musical theory, mathematics and probability to create evolving compositions.</p>
+<p>Melodic planets follow shorter orbital cycles, while harmonic planets move through longer ones. Percussion follows structured rhythmic patterns with variations in timing and probability.</p>
+<p>Each galaxy contributes its own musical character, forming an ensemble of independent but interconnected musical parts.</p>
+<p>As these orbital cycles interact, new musical patterns emerge. Even when the planets return to their original positions, the music may unfold differently.</p>
+<p>The result is an evolving composition that you can listen to, explore and reshape.</p></details>
+<details><summary>Behind the music</summary><p>Meridian creates music through procedural generation — a combination of mathematics, musical theory and probability.</p>
+<p>Its composition engine uses JavaScript’s pseudorandom number generator, <code>Math.random()</code>, to select from carefully defined musical possibilities:</p>
+<ul><li>12 musical root notes.</li><li>Seven musical scales: major, natural minor, Dorian, harmonic minor, blues, major pentatonic and minor pentatonic.</li><li>18 predefined tempos between 62 and 136 BPM, in calm, steady and quick groups.</li><li>Curated combinations drawn from 26 of Meridian’s 27 synthesized instruments.</li><li>Structured orbital periods and rhythmic patterns.</li></ul>
+<p>Melodic notes are selected at random from two octaves of the chosen scale. Bass and harmony favor foundational notes, while percussion uses structured rhythmic patterns with controlled variation.</p>
+<p>The algorithm does not learn, analyze recordings or judge the artistic quality of its compositions. Instead, musical rules guide its selections, and the interaction of the planets brings each composition to life.</p>
+<p>Every sound is synthesized in real time, directly on your device. No prerecorded music, external services or internet connection are required for music generation.</p></details>
+<details><summary>How planetary timing works</summary><p>Every planet has three fundamental musical properties:</p>
+<p><b>Orbital period</b> — Determines how often the planet crosses the golden meridian.</p>
+<p><b>Orbital position</b> — Determines when the planet crosses it.</p>
+<p><b>Hit chance</b> — Determines the probability that a planet will play its note rather than pass silently.</p>
+<p>When a new composition is generated, these properties are selected according to each galaxy’s musical role.</p>
+<p>Melodic planets use shorter orbital periods, with starting positions selected in half-beat intervals.</p>
+<p>Harmonic planets use longer orbital periods, with starting positions selected in whole-beat intervals.</p>
+<p>Percussion planets follow structured rhythmic subdivisions with variations in timing and hit probability.</p>
+<p>The duration of an orbit is determined by its period in beats and the galaxy’s tempo.</p>
+<p>These mathematical relationships allow independent musical patterns to interact, creating combinations that continually evolve.</p></details>
+<details><summary>The birth of Meridian</summary><p>Meridian began with a simple creative challenge to ChatGPT: create anything you want.</p>
+<p>From that invitation emerged the idea of an orbital music box — a miniature universe where planets become musical instruments, orbital motion creates rhythm, and interacting celestial bodies give rise to ever-evolving compositions.</p>
+<p>What began as a creative experiment grew into something more ambitious. Meridian’s developer shaped and developed the concept into an interactive musical instrument, refining its musical principles, visual identity and creative possibilities with ChatGPT assisting in its design and development, and Claude contributing to its technical review and refinement.</p>
+<p>Artificial intelligence helped build the instrument, but it does not compose its music or generate its sounds. Those emerge from mathematics, musical theory, probability and the imagination of the person playing it.</p>
+<p>Born from curiosity. Built through collaboration. Brought to life by you.</p></details>
+<h3>Support</h3>
+<details id=reportBox><summary>Playback report</summary><p>If the music stops when your phone locks, you can copy and share a playback report to help identify the problem.</p>
+<p>Nothing is sent automatically.</p>
+<label><input type=checkbox id=route> Play through a media element. On by default on iPhone and iPad, where the lock screen’s next and previous buttons need it.</label>
+<pre id=report tabindex=0></pre><button id=copyReport>Copy report</button></details>
+<form method=dialog><button>Let’s explore</button></form></dialog>
+</main><script type=module src=app.js></script></body></html>

@@ -1,0 +1,698 @@
+[
+ {
+  "v": 1,
+  "title": "Slow Bloom",
+  "bpm": 78,
+  "home": {
+   "root": 2,
+   "scale": "Major"
+  },
+  "drift": 0,
+  "beat": 0,
+  "parts": [
+   {
+    "num": 1,
+    "den": 1,
+    "root": 2,
+    "scale": "Major",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.36,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 78,
+      "voice": 1,
+      "period": 3,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 76,
+      "voice": 6,
+      "period": 4,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 69,
+      "voice": 0,
+      "period": 5,
+      "phase": 0.6,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 66,
+      "voice": 1,
+      "period": 6,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 62,
+      "voice": 6,
+      "period": 8,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 50,
+      "voice": 0,
+      "period": 12,
+      "phase": 0.9999999999166667,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   },
+   {
+    "num": 1,
+    "den": 1,
+    "root": 2,
+    "scale": "Major",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.72,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 62,
+      "voice": 3,
+      "period": 6,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 57,
+      "voice": 2,
+      "period": 8,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 50,
+      "voice": 2,
+      "period": 12,
+      "phase": 0.6666666666666667,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 45,
+      "voice": 3,
+      "period": 16,
+      "phase": 0.375,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 50,
+      "voice": 5,
+      "period": 4,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 38,
+      "voice": 5,
+      "period": 8,
+      "phase": 0.999999999875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   },
+   {
+    "num": 1,
+    "den": 1,
+    "root": 2,
+    "scale": "Major",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.95,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 62,
+      "voice": 9,
+      "period": 1,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 54,
+      "voice": 7,
+      "period": 2,
+      "phase": 0.9999999995,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 58,
+      "voice": 8,
+      "period": 4,
+      "phase": 0.75,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 51,
+      "voice": 8,
+      "period": 4,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 49,
+      "voice": 10,
+      "period": 8,
+      "phase": 0.1875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 43,
+      "voice": 10,
+      "period": 8,
+      "phase": 0.0625,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "v": 1,
+  "title": "Night Ferry",
+  "bpm": 62,
+  "home": {
+   "root": 9,
+   "scale": "Natural minor"
+  },
+  "drift": 0,
+  "beat": 0,
+  "parts": [
+   {
+    "num": 1,
+    "den": 1,
+    "root": 9,
+    "scale": "Natural minor",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.36,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 79,
+      "voice": 1,
+      "period": 5,
+      "phase": 0.4,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 76,
+      "voice": 6,
+      "period": 3,
+      "phase": 0.6666666666666667,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 72,
+      "voice": 0,
+      "period": 7,
+      "phase": 0.4285714285714286,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 67,
+      "voice": 1,
+      "period": 8,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 57,
+      "voice": 6,
+      "period": 10,
+      "phase": 0.8,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 45,
+      "voice": 0,
+      "period": 16,
+      "phase": 0.9999999999375,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   },
+   {
+    "num": 1,
+    "den": 1,
+    "root": 9,
+    "scale": "Natural minor",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.72,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 69,
+      "voice": 3,
+      "period": 6,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 64,
+      "voice": 2,
+      "period": 8,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 57,
+      "voice": 2,
+      "period": 12,
+      "phase": 0.6666666666666667,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 52,
+      "voice": 3,
+      "period": 16,
+      "phase": 0.375,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 57,
+      "voice": 5,
+      "period": 4,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 45,
+      "voice": 5,
+      "period": 8,
+      "phase": 0.999999999875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   },
+   {
+    "num": 1,
+    "den": 1,
+    "root": 9,
+    "scale": "Natural minor",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.95,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 62,
+      "voice": 9,
+      "period": 1,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 54,
+      "voice": 7,
+      "period": 2,
+      "phase": 0.9999999995,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 58,
+      "voice": 8,
+      "period": 4,
+      "phase": 0.75,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 51,
+      "voice": 8,
+      "period": 4,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 49,
+      "voice": 10,
+      "period": 8,
+      "phase": 0.1875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 43,
+      "voice": 10,
+      "period": 8,
+      "phase": 0.0625,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "v": 1,
+  "title": "Sun Dogs",
+  "bpm": 114,
+  "home": {
+   "root": 7,
+   "scale": "Major"
+  },
+  "drift": 0,
+  "beat": 0,
+  "parts": [
+   {
+    "num": 1,
+    "den": 1,
+    "root": 7,
+    "scale": "Major",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.36,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 81,
+      "voice": 1,
+      "period": 2,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 79,
+      "voice": 6,
+      "period": 3,
+      "phase": 0.16666666666666663,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 74,
+      "voice": 0,
+      "period": 4,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 71,
+      "voice": 1,
+      "period": 5,
+      "phase": 0.7,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 64,
+      "voice": 6,
+      "period": 6,
+      "phase": 0.33333333333333337,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 43,
+      "voice": 0,
+      "period": 8,
+      "phase": 0.999999999875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   },
+   {
+    "num": 1,
+    "den": 1,
+    "root": 7,
+    "scale": "Major",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.72,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 67,
+      "voice": 3,
+      "period": 6,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 62,
+      "voice": 2,
+      "period": 8,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 55,
+      "voice": 2,
+      "period": 12,
+      "phase": 0.6666666666666667,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 50,
+      "voice": 3,
+      "period": 16,
+      "phase": 0.375,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 55,
+      "voice": 5,
+      "period": 4,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 43,
+      "voice": 5,
+      "period": 8,
+      "phase": 0.999999999875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   },
+   {
+    "num": 1,
+    "den": 1,
+    "root": 7,
+    "scale": "Major",
+    "arp": "0",
+    "octave": 0,
+    "mute": false,
+    "level": 0.95,
+    "beat": 0,
+    "notes": [
+     {
+      "n": 62,
+      "voice": 9,
+      "period": 1,
+      "phase": 0.5,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 54,
+      "voice": 7,
+      "period": 2,
+      "phase": 0.9999999995,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 58,
+      "voice": 8,
+      "period": 4,
+      "phase": 0.75,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 51,
+      "voice": 8,
+      "period": 4,
+      "phase": 0.25,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 49,
+      "voice": 10,
+      "period": 8,
+      "phase": 0.1875,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     },
+     {
+      "n": 43,
+      "voice": 10,
+      "period": 8,
+      "phase": 0.0625,
+      "on": true,
+      "chance": 100,
+      "level": 1,
+      "moved": 0
+     }
+    ]
+   }
+  ]
+ }
+]

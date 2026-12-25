@@ -1,48 +1,114 @@
-# Meridian
+# ![Meridian · Play the sky](docs/meridian.svg)
 
-An intergalactic generative music sequencer. Three galaxies, 18 planets, and 27 synthesized instruments turn orbital motion into music.
+<p align="center"><strong>Simple enough to relax with. Deep enough to compose with. Generative by nature. Looping by design.</strong></p>
 
-A music box you play by moving planets. Each pass through the gold line gives a planet a chance to sound. Drag it to change when it plays, change its orbit's tempo with the galaxy controls, or let a few passes go by in silence.
+<p align="center"><a href="https://abelsantana.github.io/Meridian/">Play now</a> · <a href="GUIDE.md">How to play</a> · <a href="#on-your-phone">On your phone</a> · <a href="HISTORY.md">Project history</a></p>
 
-**Abel Santana and ChatGPT (Dot)** developed Meridian together. [The project history](HISTORY.md) records the musical ideas, design choices, and implementation.
+Meridian is a generative music box you play by moving planets. Press **Play** and watch the golden line above each sun. Every time a planet crosses that meridian, it gets a chance to sound. Drag one a little farther along its orbit and listen for the change.
 
-## Credit for commercial use
+![Pale Glow in Meridian V3.1. The gold Milky Way carries the melody, violet Andromeda plays bass and harmony, and turquoise Whirlpool keeps the beat.](docs/ensemble.jpg)
 
-**Noncommercial use is free and credit is optional.** If you sell or monetize a fork, app or service incorporating Meridian, use **Based on Meridian**. For commercial music or media, use **Made with Meridian**. Include [the project link](https://github.com/abelsantana/Meridian) where supported. No royalties are due. See the [custom terms](LICENSE) for placements and examples.
+## Play in your browser
 
-## Play
+**[Open Meridian](https://abelsantana.github.io/Meridian/)** and press **Play**. There is nothing to install.
 
-[How to play Meridian](GUIDE.md) for a first beat, instrument controls, harmony examples and saving songs.
-
-Serve this directory with any static web server. With Python 3 installed, run the following from the repository root.
+To run your own copy, download or clone the repository. From its root folder, run this command with Python 3 installed.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [Meridian V3](http://127.0.0.1:8000/) and press **Play**. The [V1 music box](http://127.0.0.1:8000/versions/v1/) and [V2 galaxy picker](http://127.0.0.1:8000/versions/v2/) are preserved separately. No build step, additional packages, samples or API keys are required.
+Then open [your local copy](http://127.0.0.1:8000/). No build step, accounts or API keys required.
 
-## A first experiment
+**Want to just listen?** Open **Songs → New sky** to generate a fresh arrangement. Tap **Visualizer** to let the controls fade away. Tap the sky to bring them back.
 
-1. Start *Night Ferry*. Leave Whirlpool on **Steady** so you can hear the pulse.
-2. Choose **Milky Way → Hit chance → Loose**. The fastest notes now leave gaps.
-3. Choose **Andromeda → Hit chance → Sparse**. The outer bass planet still plays on every pass.
-4. Bring Whirlpool down to **Loose**. The kick stays steady while the hi-hat plays on roughly 55% of crossings.
-5. Open **Songs** and save the mix before changing pieces.
+## Make it yours
 
-Each galaxy has six independent percentages. At 0% a planet skips every automatic hit. At 100% it plays on every unmuted crossing. One decision covers the whole arpeggio. The loop timer tracks the return of all 18 positions, so the performance can sound different each time.
+1. **Move a note.** Open **Milky Way**. Tap a planet to hear it, then drag it to change when it plays. The other galaxies keep going.
+2. **Make space.** Open **Celestials** and lower one planet’s **Hit chance** to 50%. It keeps the same orbit but plays on roughly half its crossings. Some notes come in pairs. Others leave long gaps.
+3. **Keep the mix.** Tap **Done → Songs**, name your arrangement and choose **Save on this device**. The next performance can still surprise you.
 
-## Controls
+<p align="center">
+  <img src="docs/orbit.jpg" width="31%" alt="Milky Way with the circle of fifths around its rim and its six planets below">
+  <img src="docs/sound.jpg" width="31%" alt="Celestials with an instrument, volume and hit chance for each planet">
+  <img src="docs/songs.jpg" width="31%" alt="Songs with New sky, Save on this device and backup controls">
+</p>
 
-- **Notes & sounds** edits individual notes, scales, arpeggios and 27 synthesized instruments. Randomize picks new pitches within the chosen scale.
-- **Ensemble key** under the title opens the harmony guide. Set ensemble key changes the reference. Transpose all moves pitched planets together, preserving intervals and skipping percussion.
-- **Ensemble BPM** changes all tempos proportionally. Each galaxy also has its own tempo, volume and mute.
-- **Songs** generates fresh arrangements and stores favorites in this browser on this origin. Saved songs include probabilities. The exact sequence of random hits varies. Clearing browser data removes saves. A local copy and a hosted copy have separate libraries.
+Try **Harmonies** to change the scale or build an arpeggio. Leave **Beat Lock** on to keep the galaxies moving in time, or switch it off and let their tempos drift apart. The [playing guide](GUIDE.md) covers instrument choices, timing controls and song settings.
 
-Playback pauses when the tab is hidden. The static files use Canvas and Web Audio. The project does not upload songs or fetch recordings.
+## The music of the spheres
 
-## Development
+> *Chance introduces variation.*  
+> *Mathematics provides structure.*  
+> *Musical theory guides the harmony.*
 
-The entry point is `index.html`. Load the scripts in their existing order. `music.js` handles the orbits, synthesis, playback and controls. `harmony.js` handles key comparison and transposition. `songs.js` handles generation and local storage. Keep instrument IDs stable for existing saves.
+The countdown tracks when all 18 planets return to their starting positions. Even then, the notes you hear may be different. Each planet gets a fresh chance to play on every pass.
 
-Run `node --test tests/*.test.cjs` with Node 18 or newer. For a browser check, try the first experiment, save, reload and confirm that each slider returns to its own setting.
+**New sky** writes calm, steady or quick songs. It chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 27 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
+
+## On your phone
+
+**iPhone and iPad.** Open [Meridian](https://abelsantana.github.io/Meridian/) in Safari and choose **Share → Add to Home Screen**. Keep **Open as Web App** enabled. After the first successful load, Meridian can work offline.
+
+**Android.** Open the same link in Chrome, tap **⋮ → Add to Home screen**, then **Install app**. Meridian opens full screen and works offline, like it does on iPhone. It has not been tested on an Android phone yet.
+
+**Back up your songs before switching on iPhone.** Safari and the Home Screen app keep separate libraries. Use **Songs → Back up songs** in one and **Restore backup** in the other. Clearing browser data can erase local saves.
+
+Music keeps playing with the phone locked or in another app, and the lock screen can pause it and change songs. This was [tested on an iPhone 17](tests/IPHONE.md). Other phones may differ. To make a charge last, see [Save battery](GUIDE.md#save-battery).
+
+<details>
+<summary><strong>Development · Audio engine, source files and tests</strong></summary>
+
+No build step and no runtime dependencies.
+
+| Files | Hold |
+| --- | --- |
+| `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
+| `presets.js` | The six built-in songs |
+| `songs.js` | The song format, checks and the saved library |
+| `compose.js` | The rules that **New sky** writes songs with |
+| `words.js` | Descriptions of songs and galaxies |
+| `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
+| `notestore.js` | Notes rendered ahead for busy arrangements, within a memory limit |
+| `art.js`, `sky.js` | The painted galaxies and planets, and the moving galaxy, stars and comets |
+| `app.js` | Starts everything in `ui/` |
+| `index.html`, `style.css` | The page and its styles |
+| `sw.js` | The offline copy |
+
+The interface is one module for each job. Imports run one way, from the last row to the first, and a test keeps it so.
+
+| In `ui/` | Hold |
+| --- | --- |
+| `dom.js`, `storage.js`, `status.js`, `pens.js` | Small helpers |
+| `session.js` | The open song and the engine, with nothing about how they look |
+| `looks.js` | Colors, buttons and drawings for each galaxy and planet, found with `look()` |
+| `layout.js`, `background.js`, `backdrop.js`, `orbits.js`, `stage.js` | Drawing. `stage.js` runs the frames |
+| `readouts.js`, `names.js`, `songlist.js`, `key.js`, `working.js` | What is shown and kept about the open song |
+| `editing.js`, `focus.js`, `rack.js`, `arrangement.js`, `browse.js` | Changing notes, galaxies and songs |
+| `harmonies.js`, `octaves.js`, `celestials.js`, `songinfo.js`, `songsheet.js`, `help.js` | One module for each page |
+| `menus.js` | The close button in every menu |
+| `visualizer.js`, `player.js`, `touch.js` | The visualizer, playback and gestures |
+
+Keep instrument IDs stable for existing saves. Notes are scheduled 0.3 seconds ahead on the audio clock, or 6 seconds when the page is hidden. Drawing never decides when a note sounds.
+
+```sh
+npm test              # Node 22 or newer, nothing to install
+npm install && npx playwright install chromium
+npm run test:browser  # BROWSER=webkit uses Safari's engine
+npm run format        # keeps the code in one style
+npm run stamp         # after changing any app file, before committing
+```
+
+</details>
+
+## How it began
+
+It started with an open invitation to ChatGPT: build anything you want. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
+
+Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
+
+*Born from curiosity. Built through collaboration. Brought to life by you.*
+
+## Credit for commercial use
+
+**Noncommercial use is free and credit is optional.** If you sell or monetize a fork, app or service incorporating Meridian, use **Based on Meridian**. For commercial music or media, use **Made with Meridian**. Include [the project link](https://github.com/abelsantana/Meridian) where supported. No royalties are due. See the [custom terms](LICENSE) for placements and examples.

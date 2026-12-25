@@ -1,0 +1,6 @@
+versions/
+docs/
+tests/fixtures/
+package-lock.json
+*.md
+index.html

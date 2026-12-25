@@ -1,0 +1,257 @@
+// Writes new songs. The rules pick a mood first, and everything else follows from it.
+import { chancePatterns, octaves, scaleNotes, scales } from './core.js';
+import { arrange, instruments, LEVELS, lowVoices, note, titles } from './songs.js';
+
+const id = name => instruments.indexOf(name);
+// Each row lists the choices for one planet. Orbits are in beats, chances in percent.
+const moods = {
+  calm: {
+    tempos: [62, 66, 70, 74, 78],
+    melody: [
+      [2, 3, 4],
+      [3, 4, 5],
+      [4, 5, 6],
+      [6, 7, 8],
+      [8, 10, 12],
+      [12, 16],
+    ],
+    chords: [
+      [4, 6],
+      [6, 8],
+      [8, 12],
+      [8, 16],
+    ],
+    bass: [
+      [12, 16],
+      [16, 24],
+    ],
+    drums: {
+      tick: [40, 50, 60],
+      kick: [2, 4],
+      back: [
+        [4, 1],
+        [4, 3],
+      ],
+      fill: [35, 60, 70],
+    },
+    // The speeds that suit each galaxy when it leaves the song's own.
+    speeds: [
+      [
+        [2, 1],
+        [3, 2],
+        [3, 4],
+      ],
+      [
+        [2, 1],
+        [1, 2],
+      ],
+      [
+        [2, 1],
+        [1, 2],
+      ],
+    ],
+  },
+  steady: {
+    tempos: [84, 88, 92, 96, 100, 104],
+    melody: [
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [4, 6],
+      [6, 8],
+      [8, 12],
+    ],
+    chords: [
+      [4, 6],
+      [4, 8],
+      [6, 8],
+      [8, 12],
+    ],
+    bass: [
+      [4, 8],
+      [8, 16],
+    ],
+    drums: {
+      tick: [55, 70, 85],
+      kick: [2, 4],
+      back: [
+        [4, 1],
+        [4, 3],
+        [2, 1],
+      ],
+      fill: [45, 60, 75],
+    },
+    speeds: [
+      [
+        [2, 1],
+        [1, 2],
+        [3, 2],
+      ],
+      [
+        [2, 1],
+        [1, 2],
+      ],
+      [
+        [2, 1],
+        [1, 2],
+      ],
+    ],
+  },
+  bright: {
+    tempos: [112, 116, 120, 124, 128, 132, 136],
+    melody: [[2, 3], [2, 3, 4], [3, 4], [4, 5, 6], [6, 8], [8]],
+    chords: [[4], [4, 8], [8], [8, 12]],
+    bass: [
+      [2, 4],
+      [4, 8],
+    ],
+    drums: { tick: [80, 90, 100], kick: [1, 2], back: [[2, 1]], fill: [50, 65, 80] },
+    speeds: [
+      [
+        [1, 2],
+        [3, 2],
+        [3, 4],
+      ],
+      [[1, 2]],
+      [[1, 2]],
+    ],
+  },
+};
+// Cymbals and shakers cut through at any volume, so they sit well under the kick and snare.
+const loudness = {
+  Kick: [0.95, 1],
+  Snare: [0.7, 0.8, 0.9],
+  Clap: [0.6, 0.7, 0.8],
+  'Low tom': [0.6, 0.7, 0.8],
+  Woodblock: [0.4, 0.5, 0.6],
+  'Rim click': [0.45, 0.55, 0.65],
+  'Hi-hat': [0.3, 0.4, 0.5],
+  Shaker: [0.3, 0.4, 0.5],
+  Ride: [0.2, 0.3, 0.4],
+};
+const duets = [
+  ['Meridian', 'Marimba'],
+  ['Vibraphone', 'Rhodes-style'],
+  ['Kalimba', 'Harp'],
+  ['Handpan', 'Meridian'],
+  ['Felt piano', 'Vibraphone'],
+  ['Marimba', 'Kalimba'],
+  ['Acoustic piano', 'Rhodes-style'],
+  ['Xylophone', 'Vibraphone'],
+];
+const beginnings = ['Blue', 'Low', 'Soft', 'Pale', 'Red', 'Cold', 'Gold', 'Deep', 'Slow', 'Still'],
+  endings = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'],
+  gentle = ['Low', 'Soft', 'Slow', 'Still'];
+
+export function composeSong(random = Math.random) {
+  const int = n => Math.floor(random() * n),
+    pick = list => list[int(list.length)],
+    choose = (...list) => pick(list),
+    // Several different items, in random order.
+    some = (list, count) => {
+      const left = [...list];
+      return Array.from({ length: count }, () => left.splice(int(left.length), 1)[0]);
+    },
+    orbits = rows => rows.map(pick).sort((a, b) => a - b);
+  const mood = choose('calm', 'steady', 'bright'),
+    { tempos, melody, chords, bass, drums, speeds } = moods[mood],
+    // Built-in songs keep their names to themselves, and quick songs are never called slow.
+    first = pick(mood === 'bright' ? beginnings.filter(w => !gentle.includes(w)) : beginnings),
+    title = first + ' ' + pick(endings.filter(w => !titles.includes(first + ' ' + w)));
+  const home = { root: int(12), scale: pick(Object.keys(scales).filter(s => s !== 'Chromatic')) },
+    root = 36 + home.root,
+    steps = scales[home.scale],
+    third = steps.find(step => step >= 3),
+    fifth = 7;
+  // Each kind of movement comes up on its own, and lands on any galaxy that can use it.
+  const often = percent => random() * 100 < percent,
+    luck = often(50) ? choose([0], [1], [0, 1]) : [];
+
+  const duet = pick(duets).map(id),
+    pad = id(choose('Warm organ', 'Flute', 'Bowed strings', 'Dusk pad')),
+    low = pick(lowVoices),
+    // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
+    // sing over slow ones, and sometimes in any order.
+    ladder = scaleNotes(home, 67, random),
+    tune = choose(ladder, ladder, some(ladder, 6)),
+    // At speed a melody soon repeats itself, so quicker songs leave most of its notes to chance:
+    // usually Sparse, sometimes Loose. The fastest planet repeats most, and plays least.
+    [loose, sparse] = chancePatterns[0],
+    airy = mood === 'calm' ? null : often(75) ? sparse : loose,
+    dice = (galaxy, ...chances) => (luck.includes(galaxy) ? pick(chances) : 100);
+  const parts = [
+    orbits(melody).map((period, j) =>
+      note(
+        tune[j],
+        pick(duet),
+        period,
+        int(period * 2) / 2,
+        // One planet in a calm song can always be counted on.
+        airy
+          ? j
+            ? airy[j]
+            : choose(20, 25, 30, 35)
+          : j === 2
+            ? 100
+            : dice(0, 50, 60, 70, 80, 90, 100),
+        airy && !j ? choose(0.5, 0.6, 0.7) : choose(0.7, 0.8, 0.9, 1),
+      ),
+    ),
+    [
+      ...orbits(chords).map(period =>
+        note(
+          root + 12 + choose(0, third, fifth),
+          choose(pad, pad, id('Meridian')),
+          period,
+          int(period),
+          dice(1, 60, 70, 80, 90, 100),
+          choose(0.7, 0.85, 1),
+        ),
+      ),
+      // The lowest note lands on the first beat.
+      ...orbits(bass).map((period, j) =>
+        note(root + (j ? 0 : choose(0, fifth, 12)), low, period, j ? 0 : int(period)),
+      ),
+    ],
+    [
+      [
+        62,
+        choose('Hi-hat', 'Shaker'),
+        1,
+        mood === 'bright' ? 0.5 : choose(0.25, 0.5, 0.75),
+        drums.tick,
+      ],
+      [49, 'Kick', pick(drums.kick), 0, [100]],
+      [58, choose('Snare', 'Clap'), ...pick(drums.back), [90, 100]],
+      [
+        53,
+        choose('Snare', 'Hi-hat', 'Woodblock', 'Rim click'),
+        choose(4, 8),
+        choose(1.5, 2.5, 3, 3.5),
+        drums.fill,
+      ],
+      [47, choose('Kick', 'Low tom', 'Woodblock'), 8, choose(2, 4.5, 6), [50]],
+      [42, choose('Low tom', 'Ride'), choose(8, 16), choose(3.5, 5.5, 7.5), [30]],
+    ].map(([n, sound, period, start, chances]) =>
+      note(n, id(sound), period, start, pick(chances), pick(loudness[sound])),
+    ),
+  ];
+  const song = arrange(title, home, pick(tempos), parts);
+
+  const fast = [];
+  if (often(50))
+    for (const i of some([0, 1, 2], choose(1, 1, 2))) {
+      const [num, den] = pick(speeds[i]);
+      Object.assign(song.parts[i], { num, den });
+      if (num > den) fast.push(i);
+    }
+  // Arpeggios are a treat, and at a faster speed they would be a blur.
+  const calm = [0, 1].filter(i => !fast.includes(i));
+  if (calm.length && often(20)) {
+    const i = pick(calm);
+    song.parts[i].arp = choose('1', '2', '3');
+    song.parts[i].level = LEVELS[i] * 0.8;
+  }
+  if (often(40)) song.parts[choose(0, 1)].octave = 1 + int(octaves.length - 1);
+  return song;
+}

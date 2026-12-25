@@ -1,6 +1,6 @@
-# Playing Meridian V3
+# Playing Meridian V3.1
 
-Press **Play** and watch the gold line above each sun. When a planet crosses the line, it gets a chance to play. The inner planets move fastest. All three galaxies play together, even when you zoom in on one.
+Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. In *Slow Bloom*, Andromeda's fifth planet is its fastest. All three galaxies play together, even when you zoom in on one.
 
 ## Credit for commercial use
 
@@ -8,13 +8,15 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 
 ## Your first minute · Give the drums some breathing room
 
-1. Start with **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
-2. Open **Hit chance**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
+1. Use the arrows beside the title to find **Slow Bloom**. Tap **Whirlpool** or its name to see the drum planets.
+2. Open **Celestials**. Tap **Steady**, listen for a few beats, then tap **Loose**. Listen for gaps in the high ticking sound. The kick keeps its pulse.
 3. Move planet 1, the hi-hat, from 55% down to 25%. Leave planet 2, the kick, at 100%. On average the hat now plays once in four passes. You might hear two in a row or a longer silence.
-4. Tap **Done**, then **All galaxies**. Select **Milky Way** and try **Notes & sounds → Piano & melody**. Tap a planet number to hear its new instrument.
+4. Tap **Done**, then **Galaxies**. Select **Milky Way** and try **Celestials → Piano & melody**. Tap a planet's picture to hear its new instrument.
 5. Tap **Done → Songs**. Name your arrangement and tap **Save on this device**. Look for the saved confirmation.
 
-**Save before using the arrows.** The left and right arrows load a different composition across all three galaxies. The circular arrow restores the starting arrangement. Both can replace your edits. Use Pause and Play to take a break without resetting.
+**Your main page songs.** The arrows beside the title move through a list that you choose. Open **Songs** and tap ☆ beside a saved or built-in song to add it. Tap ★ to take it off, which doesn't delete it. Swiping the title works like the arrows. Music keeps playing as you move between songs.
+
+**The arrows replace your mix.** Each song opens with its own volumes. The circular arrow restores the starting arrangement. **Songs → Bring back** returns to your last edited mix, one step back. Meridian also reopens the mix you had when you left. Use Pause and Play to take a break without resetting.
 
 ## Find your way around
 
@@ -24,47 +26,102 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 | Andromeda | Bass and harmony | Try Sparse to leave space while the outermost planet keeps playing. |
 | Whirlpool | Percussion | Lower the hi-hat chance and leave the kick steady. |
 
-Tap a galaxy or its name to edit it. Use **All galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
+Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
 
-- **Change timing.** Drag a planet around its orbit. Release it just before the gold line to hear it soon. Its speed stays the same.
-- **Listen or mute.** Tap a planet to audition it. Tap its colored label under **Voices** to mute or restore it. The speaker and slider for each galaxy control that whole part.
-- **Change speed.** Tap or hold **−** or **+** under one galaxy to change its beats per minute. The bottom ensemble controls speed up or slow down all three together, keeping their tempo ratios.
-- **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different.
+- **Change timing.** Drag a planet around its orbit. Release it just before the golden meridian to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celestials**.
+- **Shape each planet.** Open a galaxy and choose **Celestials** to set its sound, volume, octave, timing and hit chance. Volume goes from 0% to 150%, and 100% is the original level.
+- **Listen or mute.** Tap a planet to audition it. Tap its picture below the galaxy to mute or restore it. The speaker and slider for each galaxy control that whole part.
+- **Change speed.** The **−** and **+** at the bottom set the speed of the whole song. The ones beside a galaxy change only that part. **Beat Lock** starts on, so a galaxy steps through musical speeds from ¼× to 4× the song and lines up on the beat. 1× is the song's own speed, ½× is half and 2× is double. In-between speeds such as 1⅓× and 1½× give a rolling, cross-rhythm feel. With **Beat Lock off**, each tap is 1 BPM and the parts drift against each other. Turning it back on lines everything up again. If one galaxy is already at 10 or 320 BPM, Meridian names it instead of changing the song.
+- **Read the timer.** **Loop in** counts down until all 18 positions repeat. Moving a planet or changing one galaxy’s tempo starts a new count. Chance can make each repeat sound different. Close but unequal tempos take a long time to line up. *Slow Bloom* repeats after 3:05, but with Beat Lock off, moving one galaxy from 78 to 79 BPM makes that 2 hours. The music plays normally throughout.
+
+## Just watch
+
+Tap **Visualizer** on the main page to fill the screen with the galaxies. Tap a galaxy to fly into it, then swipe to move through the galaxies like a carousel. One more swipe brings back all three. Tap empty sky, or anywhere while one galaxy is open, for play and pause, previous and next song, volume, and exit. The song and galaxy names sit in a corner. While music plays, everything fades away after a few seconds. Turn on **Keep names** to leave the names showing.
+
+- **Play** or **Pause** controls the music. After a pause, the planets and sky glide to a stop over three seconds.
+- The four dots show which view you are on. Tap one to go there.
+- **Exit Visualizer** returns to the controls. Escape works too.
+
+Planets can't be moved here, so a stray touch won't change your song. The screen stays on while music plays, where the phone allows it, and can sleep once you pause. Watching uses more battery than listening with it locked.
+
+## Save battery
+
+Meridian uses the least power when it isn't drawing. The music sounds the same whichever settings you choose. The switches are in **Help**, below the introduction.
+
+| For | Do this |
+| --- | --- |
+| Just listening | Lock the phone or use another app. Nothing is drawn, and the music plays on |
+| Screen on, longest battery | Turn **Battery saver** on, and **Galaxy** and **Stars** off. Stay on the main screen and lower the brightness |
+| Visualizer, longest battery | Turn **Battery saver** on. Pause when you step away, so the screen can sleep |
+
+| Setting | What it does | Saving |
+| --- | --- | --- |
+| Battery saver | Draws 30 frames a second instead of 60, everywhere. Quick planets look a little less smooth | Large |
+| Galaxy off | Hides the turning galaxy behind the orbits, except in the visualizer | Large |
+| Stars off | Hides the twinkling stars and comets, except in the visualizer | Small |
+| Your phone's Reduce Motion | Holds the galaxy still and stops the comets | Small |
 
 ## Three ways to introduce surprise
 
 | Control | What changes | What stays put |
 | --- | --- | --- |
-| Hit chance | Whether each crossing sounds | Notes, sounds and orbit speeds |
-| Notes & sounds → Randomize | Six new pitch assignments from the selected scale | Instruments and timing |
-| Songs → New ensemble | A fresh arrangement with new orbits, instruments and musical parts | Previously saved songs |
+| Celestials → Hit chance | Whether each crossing sounds | Notes, sounds and orbit speeds |
+| Harmonies → Randomize | Six new pitch assignments from the selected scale | Instruments and timing |
+| Songs → New sky | A fresh arrangement with new orbits, instruments and musical parts | Previously saved songs |
 
 **Steady** sets all six chances in the selected galaxy to 100%. **Loose** and **Sparse** apply different mixes for each galaxy. Adjust any slider afterward. At 0% a planet skips all automatic hits. For an arpeggio, one decision covers the whole run of notes.
 
 ## Choose notes and instruments
 
-Open **Notes & sounds**. Planet 1 is closest to the sun and planet 6 is farthest away. Pick a pitch and sound on each row. In C3 and C4 the number tells you the octave. C4 sounds one octave higher.
+Open **Harmonies**. Planet 1 is closest to the sun and planet 6 is farthest away. Pick a pitch for each one. Sounds are on the **Celestials** page. In C3 and C4 the number tells you the octave. C4 sounds one octave higher.
 
-**All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** direction to hear a short sequence on a pitched hit, or **Off** for single notes.
+**All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** direction to hear a short sequence on a pitched hit, or **Off** for single notes. In seven-note scales the arpeggio plays the chord built on that step, so B in C major gives B–D–F. In pentatonic, blues and chromatic scales, or on a note outside the scale, it uses the nearest scale notes at least three and seven semitones above.
 
-## Read the key indicator
+**Octave shift** moves a whole galaxy down or up an octave. **Celestials** have the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
 
-Tap the key under the composition title to choose the ensemble’s home note and mode. In **Notes & sounds**, the scale picker belongs to just the selected galaxy.
+- **Up and back** alternates between the note and the one above it.
+- **Climb** goes up two octaves and comes back down.
+- **Wave** goes above the note, then below it.
+- **Random** plays the original note about half the time, and otherwise jumps up or down one octave.
 
-For example, C major shares five notes with D major. C and F fall outside D major, which uses C♯ and F♯. The scale preview therefore says **5/7**. If your active parts use C but never F, the ensemble can show **Outside key · C** alone. That tension can be intentional. The guide also checks arpeggios and skips drums.
+While a pattern plays, arrows show what you are hearing. ▴ above a planet means one octave up, ▴▴ two up and ▾ one down. The arrows fade as the planet passes 6 o'clock and are gone by 11, ready for the next note. The note names under the orbits change too.
 
-| If you want to… | Choose… |
-| --- | --- |
-| Change what the guide considers in key and keep every note | **Set ensemble key** |
-| Move your arrangement higher or lower and keep the intervals | A different root, then **Transpose all** |
-| Replace the six notes in one galaxy with a pattern from a scale | **Set scale** in that galaxy |
+If you move notes with the octave buttons, Meridian shows how far they are from where the song began, and **Back to start** returns them. Choosing a new note, scale or random set makes that the new starting point.
 
-Transpose moves muted pitched planets too. Drums stay put. Changing only the mode leaves pitches unchanged. If a shared shift would exceed C1–C7, move the extreme notes inward first. Loading a preset restores its home key.
+Each planet follows its own pattern, and a full arpeggio moves together. Octaves never change the key. A jump that would leave C1–C7 is skipped, and drums are not affected.
+
+**Set scale** and **Randomize** stay near the octave the galaxy is already in. Deep bass, Pluck bass and Pulse bass sound an octave lower than the note shown.
+
+## Watch the sky play along
+
+The background galaxy turns with your tempo, once every 64 beats, and pulses with the kick. Each of the 18 planets has a star that twinkles in its color when it plays. Now and then a comet leaves on a beat. The sky rests when you pause. To compose without them, open **Help** and switch off **Galaxy** or **Stars** at the top. Visualizer always shows both.
+
+## Read the dials
+
+The rim of each galaxy is one bar of music: four beats, starting at the top. A soft trail goes around at that galaxy's speed. With **Beat Lock** on, a galaxy at 2× goes around exactly twice while one at 1× goes around once.
+
+Every note leaves a dash where it fell in the bar, in its planet's color. Dashes that keep landing on the same spot are a steady rhythm, such as the kick. Dashes that wander come from planets whose orbits don't fit evenly into four beats.
+
+Open a melody or bass galaxy to see its notes around the edge. They follow the **circle of fifths**: each step clockwise is the note a fifth higher, so neighbors sound most natural together. The home note is at the top, and the notes in the scale take the color of the galaxy's sun. In a major or natural minor scale the seven notes form one unbroken arc, and the faintest names are the notes outside it. Each note glows as it plays, so a melody that stays close together sounds settled and one that jumps across sounds more adventurous.
+
+## Read about a song
+
+Tap the song's title. You'll see a short scene for the song and a line for each galaxy. Every name Meridian can invent has its own scene, and a renamed song keeps the one it was born with. The galaxy lines follow the sounds: swap the marimba for a harp and the line changes too.
+
+## Read the key
+
+The words under the composition title show the song's key. It follows your galaxies: when every pitched galaxy uses the same scale, that scale becomes the key. **Mixed** means some notes come from outside it. That tension can be intentional.
+
+To use a new scale, open a galaxy and choose **Harmonies → Set scale**. The line under the scale tells you whether it fits the rest of the song.
+
+To move the whole song higher or lower, tap the key. **Lower** and **Higher** move every pitched planet by one semitone, including muted ones, so the melody and chords keep their shape. **Back to start** returns to where the song began. Drums stay put, so a drum you later change to a pitched sound may need retuning. A button turns gray when a note would leave C1–C7.
 
 ## Make a new song and come back to it
 
-Open **Songs → New ensemble**. To go back one arrangement, use **Bring back previous mix** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed, change octaves or leave notes to chance, and now and then one plays arpeggios. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
-Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs.
+Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces or duplicates songs you already have. If the backup also holds an unsaved mix, Meridian asks whether to add it.
 
-**If the music stops while you work**, keep Meridian visible in its own window beside your work and press Play again. Hiding the tab pauses playback. If one part is silent, check its speaker, volume, colored voice buttons and hit chances.
+To play through other speakers on iPhone, start a song, open Control Center or the player on your lock screen, then tap the AirPlay icon. Wireless speakers can play late. Planets wait for them when your browser reports the delay.
+
+**If the music stops while you work**, press Play again. Meridian tries to keep playing behind other windows, but phones can interrupt it. **Help → Playback report** shows what happened. If one part is silent, check its speaker, volume, colored voice buttons and hit chances.
