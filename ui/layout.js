@@ -19,18 +19,30 @@ export function layout() {
       w: stage.width,
       h: stage.height,
     },
-    { W, H, x, y, w, h } = room,
-    PAD = 26;
-  // Only this area is repainted while the planets move.
-  const area = { x: Math.max(0, x - PAD), y: Math.max(0, y - PAD) };
-  area.w = Math.min(W, x + w + PAD) - area.x;
-  area.h = Math.min(H, y + h + PAD) - area.y;
+    { W, H, w, h } = room;
   const { places, row } = !page.wide
     ? oneGalaxy(room)
     : page.showing && h > w * 1.25
       ? zigzag(room)
       : threeGalaxies(room);
-  return { W, H, area, places, row };
+  return { W, H, area: areaOf(places, room), places, row };
+}
+
+// The part of the stage that the planets, their glow and the note names can reach. Only this is
+// repainted while they move, which matters most in a wide window.
+function areaOf(places, { W, H, x, y, w, h }) {
+  const PAD = 26,
+    far = places[0].R * 1.4,
+    xs = places.map(place => place.x),
+    ys = places.map(place => place.y),
+    left = Math.max(0, x - PAD, Math.min(...xs) - far),
+    top = Math.max(0, y - PAD, Math.min(...ys) - far);
+  return {
+    x: left,
+    y: top,
+    w: Math.min(W, x + w + PAD, Math.max(...xs) + far) - left,
+    h: Math.min(H, y + h + PAD, Math.max(...ys) + far) - top,
+  };
 }
 
 function oneGalaxy({ W, x, y, w, h }) {
@@ -94,7 +106,7 @@ function threeGalaxies({ W, H, x, y, w, h }) {
       })),
     };
   }
-  const step = Math.min(span / 3, D * 2.6),
+  const step = Math.min(span / 3, D * 2.2),
     line = y + (h - 2 * D - 6 - name) / 2 + D + 6;
   return {
     row: true,

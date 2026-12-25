@@ -16,6 +16,7 @@ body {
   --violet: #cfc4ff;
   --dim: #a9abc9;
   --line: #a59cff40;
+  --controls: 520px;
   --thin: 1px solid var(--line);
   --glass: linear-gradient(180deg, #4a43784d, #1c1b3a66);
   -webkit-text-size-adjust: 100%;
@@ -262,9 +263,6 @@ header {
   gap: 13px;
   font: 26px var(--serif);
   letter-spacing: 0.02em;
-}
-.short {
-  display: none;
 }
 .bar {
   display: flex;
@@ -599,9 +597,6 @@ label {
   display: flex;
   align-items: center;
 }
-aside {
-  gap: 12px;
-}
 .edit {
   gap: 7px;
 }
@@ -611,8 +606,6 @@ aside {
 #voices button {
   background: transparent;
   border-color: transparent;
-  gap: 6px;
-  padding: 0 9px;
   font: 13px var(--mono);
 }
 #voices button {
@@ -637,18 +630,10 @@ aside {
   left: calc(50% - 10px);
   top: calc(50% - 20px);
 }
-#rack {
-  display: flex;
-  gap: 24px;
-  width: min(100%, 960px);
-}
 .track {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: auto minmax(50px, 99px) 44px;
-  gap: 2px 8px;
-  justify-content: center;
   align-items: center;
   justify-items: center;
 }
@@ -665,15 +650,8 @@ aside {
 .track input {
   width: 100%;
 }
-.track .steps {
-  grid-column: 1/4;
-  grid-row: 2;
-}
 .track > button:first-child {
   font-size: 15px;
-}
-.track.chosen > button:first-child {
-  border-color: var(--ink);
 }
 .track [aria-pressed='true'] {
   opacity: 0.5;
@@ -827,13 +805,6 @@ label {
 #ensemble {
   display: grid;
   justify-items: center;
-}
-#ensemble:before {
-  content: 'SONG BPM';
-  font: 600 9px var(--sans);
-  color: var(--dim);
-  letter-spacing: 0.14em;
-  margin-bottom: -5px;
 }
 dialog:focus,
 dialog:focus-visible,
@@ -1233,10 +1204,6 @@ details label {
     padding-top: max(8px, calc(env(safe-area-inset-top) * 1.6));
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
-  .brand,
-  .over #view {
-    display: none;
-  }
   .bar {
     display: contents;
   }
@@ -1249,134 +1216,191 @@ details label {
   h1 {
     font-size: 33px;
   }
-  aside {
-    flex-direction: column;
-    gap: 4px;
-    width: 100%;
-  }
-  .edit,
-  #voices {
-    width: 100%;
-    max-width: 520px;
-    justify-content: space-between;
-  }
-  .edit button {
-    flex: 1;
-  }
-  #voices button {
-    flex: 1;
-    padding: 0;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 12px;
-  }
-
-  /* One row per galaxy, and only the open galaxy while editing. */
-  #rack {
-    display: grid;
-    gap: 5px;
-    max-width: 520px;
-    padding: 0 4px;
-  }
-  .track {
-    grid-template-columns: 86px auto minmax(36px, 1fr) 44px;
-    gap: 0 6px;
-    justify-content: stretch;
-  }
-  main:not(.over) .track:not(.chosen) {
-    display: none;
-  }
-  main:not(.over) #rack .track {
-    grid-template-columns: auto minmax(36px, 1fr) 44px;
-    gap: 0 14px;
-  }
-  main:not(.over) #rack .track > button:first-child {
-    display: none;
-  }
-  main:not(.over) #rack .track .steps {
-    grid-column: 1;
-  }
-  main:not(.over) #rack .track input {
-    grid-column: 2;
-  }
-  main:not(.over) #rack .track > button:last-child {
-    grid-column: 3;
-  }
-  #rack .track > button:first-child {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 0 0 0 6px;
-    border-color: transparent;
-    background: transparent;
-  }
-  .track > *,
-  .track .steps,
-  .track > button:first-child {
-    grid-row: 1;
-    grid-column: auto;
-  }
-  .track > button:first-child {
-    grid-column: 1;
-  }
-  .track .steps {
-    grid-column: 2;
-  }
-  .track input {
-    grid-column: 3;
-  }
-  .track > button:last-child {
-    grid-column: 4;
-  }
-  .track > button:last-child {
-    border-color: transparent;
-    background: transparent;
-  }
-  .track .steps button,
-  footer .steps button {
-    background: transparent;
-    border-color: transparent;
-    font-size: 22px;
-  }
-  .track output {
-    width: 42px;
-  }
-  footer {
-    width: 100%;
-    max-width: 520px;
-    justify-content: space-between;
-    gap: 6px;
-    border-radius: 30px;
-    padding: 3px 14px 3px 5px;
-  }
-  footer label {
-    flex: 1;
-    max-width: 150px;
-  }
-  #volume {
-    width: 100%;
-  }
-  #ensemble:before {
-    display: none;
-  }
-  footer .steps output {
-    width: 58px;
-  }
-  footer .steps output:after {
-    content: 'SONG BPM';
-    font-size: 9px;
-    letter-spacing: 0.06em;
-  }
   select {
     font-size: 16px;
     padding: 2px 22px 2px 7px;
   }
 }
-@media (max-width: 900px), (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .long {
-    display: none;
+.over #view {
+  display: none;
+}
+aside {
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+.edit,
+#voices {
+  width: 100%;
+  max-width: var(--controls);
+  justify-content: space-between;
+}
+.edit button {
+  flex: 1;
+}
+#voices button {
+  flex: 1;
+  padding: 0;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+
+/* One row per galaxy, and only the open galaxy while editing. */
+#rack {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  max-width: var(--controls);
+  padding: 0 4px;
+}
+.track {
+  grid-template-columns: 86px auto minmax(36px, 1fr) 44px;
+  gap: 0 6px;
+  justify-content: stretch;
+}
+main:not(.over) .track:not(.chosen) {
+  display: none;
+}
+main:not(.over) #rack .track {
+  grid-template-columns: auto minmax(36px, 1fr) 44px;
+  gap: 0 14px;
+}
+main:not(.over) #rack .track > button:first-child {
+  display: none;
+}
+main:not(.over) #rack .track .steps {
+  grid-column: 1;
+}
+main:not(.over) #rack .track input {
+  grid-column: 2;
+}
+main:not(.over) #rack .track > button:last-child {
+  grid-column: 3;
+}
+#rack .track > button:first-child {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 0 0 6px;
+  border-color: transparent;
+  background: transparent;
+}
+.track > *,
+.track .steps,
+.track > button:first-child {
+  grid-row: 1;
+  grid-column: auto;
+}
+.track > button:first-child {
+  grid-column: 1;
+}
+.track .steps {
+  grid-column: 2;
+}
+.track input {
+  grid-column: 3;
+}
+.track > button:last-child {
+  grid-column: 4;
+}
+.track > button:last-child {
+  border-color: transparent;
+  background: transparent;
+}
+.track .steps button,
+footer .steps button {
+  background: transparent;
+  border-color: transparent;
+  font-size: 22px;
+}
+.track output {
+  width: 42px;
+}
+footer {
+  width: 100%;
+  max-width: var(--controls);
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: 30px;
+  padding: 3px 14px 3px 5px;
+}
+footer label {
+  flex: 1;
+  max-width: 150px;
+}
+#volume {
+  width: 100%;
+}
+footer .steps output {
+  width: 58px;
+}
+footer .steps output:after {
+  content: 'SONG BPM';
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+/* The same controls on a computer, a little larger. */
+@media (min-width: 901px) and (min-height: 521px) {
+  main {
+    padding-bottom: 22px;
   }
-  .short {
-    display: inline;
+  .title {
+    width: 420px;
+  }
+  .title > button span {
+    top: 100%;
+    width: 120px;
+    font-size: 12.5px;
+    color: #a9abc9b3;
+  }
+}
+@media (min-width: 901px) and (min-height: 900px) {
+  main {
+    --controls: 640px;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 42px;
+  }
+  .title {
+    width: 520px;
+  }
+  .title > button span {
+    font-size: 14px;
+  }
+  header button {
+    font-size: 13.5px;
+  }
+  #keyInfo {
+    font-size: 13px;
+  }
+  .edit button,
+  .track > button:first-child {
+    min-height: 40px;
+    font-size: 17px;
+  }
+  .track {
+    grid-template-columns: 116px auto minmax(36px, 1fr) 44px;
+  }
+  .steps output {
+    font-size: 19px;
+  }
+  #voices button {
+    font-size: 14px;
+  }
+  #voices {
+    margin: 8px 0 4px;
+  }
+  #voices .planet {
+    width: 72px;
+    height: 72px;
+    margin: -18px;
+  }
+  #voices button[aria-pressed='false']:after {
+    width: 32px;
+    height: 32px;
+    left: calc(50% - 16px);
+    top: calc(50% - 26px);
   }
 }
 @media (max-width: 380px), (max-width: 760px) and (min-aspect-ratio: 1/1) {
@@ -1672,12 +1696,8 @@ main:has(dialog[open] .signature) .brand {
     font-size: 11px;
     padding: 0 3px;
   }
-  header .long,
   header #view {
     display: none;
-  }
-  header .short {
-    display: inline;
   }
   main:not(.over) header #view {
     display: block;

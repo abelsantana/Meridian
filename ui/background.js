@@ -36,6 +36,9 @@ export function placeGalaxy({ places, row }) {
       ? Math.min(stage.width * 1.1, stage.height * 1.4)
       : Math.min(stage.width * 1.3, 1100);
   }
+  // In a wide window it reaches across the space beside the galaxies.
+  if (box.width > 900)
+    size = Math.max(size, Math.min(box.width * (wide ? 1.05 : 0.9), box.height * 2.1));
   Object.assign(el.galaxy.style, {
     width: size + 'px',
     height: size + 'px',

@@ -2357,3 +2357,99 @@ test('the screen stays on only while music plays in the visualizer', async t => 
   await holds(0);
   assert.deepEqual(p.problems, []);
 });
+test('planets wait for late speakers, so a note lights up when it is heard', async t => {
+  const p = await open(t);
+  // AirPlay can hold sound for about two seconds.
+  await p.evaluate(() => {
+    AudioContext.prototype.getOutputTimestamp = function () {
+      return { contextTime: Math.max(0, this.currentTime - 2), performanceTime: performance.now() };
+    };
+    const { engine } = meridian,
+      { ring } = engine;
+    window.due = [];
+    engine.ring = function (planet, at, ...rest) {
+      due.push({ planet, at });
+      return ring.call(this, planet, at, ...rest);
+    };
+  });
+  await p.click('#play');
+  await p.waitForFunction(() => meridian.engine.live);
+  await wait(p, 1000);
+  assert.equal(
+    await p.evaluate(() => meridian.engine.shown() === meridian.engine.began),
+    true,
+    'nothing moves until the first note is heard',
+  );
+  await wait(p, 4000);
+  assert.ok(Math.abs((await p.evaluate(() => meridian.engine.lag)) - 2) < 0.1);
+  // Each planet that lit up did so two seconds after its note left Meridian.
+  const late = await p.evaluate(() => {
+    const { engine, look } = meridian,
+      offset = engine.ctx.currentTime - performance.now() / 1000;
+    return due
+      .map(({ planet, at }) => look(planet).flash / 1000 + offset - at)
+      .filter(s => s > 1.5 && s < 2.5);
+  });
+  assert.ok(late.length > 3 && late.every(s => Math.abs(s - 2) < 0.35), late.join());
+  // A change and a pause leave the picture where it was.
+  const angle = () =>
+    p.evaluate(() => {
+      const { engine, tracks } = meridian;
+      return engine.clock.seen(tracks[1].planets[5], engine.shown());
+    });
+  const before = await angle();
+  await p.click('[aria-label="Mute Andromeda"]');
+  await p.click('#play');
+  assert.ok(Math.abs((await angle()) - before) < 0.05);
+  assert.deepEqual(p.problems, []);
+});
+test('a wide window lines up like the phone and never draws more than it can', async t => {
+  for (const [w, h] of [
+    [2370, 1220],
+    [1440, 820],
+    [1024, 640],
+  ]) {
+    const p = await open(t, { w, h, deviceScaleFactor: 2 }),
+      see = () =>
+        p.evaluate(() => {
+          const box = id => document.getElementById(id).getBoundingClientRect(),
+            { sky, app } = { sky: document.getElementById('sky'), app: box('app') },
+            footer = document.querySelector('footer').getBoundingClientRect(),
+            rows = meridian.tracks
+              .map(x => meridian.look(x).box.getBoundingClientRect())
+              .filter(r => r.height);
+          return {
+            pixels: sky.width * sky.height,
+            rows: rows.length,
+            stacked: rows.every((r, i) => !i || r.top >= rows[i - 1].bottom - 1),
+            centered: rows.every(r => Math.abs(r.left + r.right - app.width) < 3),
+            floor: app.bottom - footer.bottom,
+          };
+        });
+    const all = await see();
+    assert.ok(all.pixels <= 3.1e6, all.pixels + ' at ' + w);
+    assert.ok(
+      all.rows === 3 && all.stacked && all.centered && all.floor >= 12,
+      JSON.stringify(all),
+    );
+    await p.evaluate(() => meridian.focusTrack(0));
+    await wait(p, 200);
+    assert.equal((await see()).rows, 1);
+    // The dashed ring of a silent planet goes around it.
+    await p.click('#voices button:nth-child(4)');
+    const off = await p.evaluate(() => {
+      const button = document.querySelector('#voices button:nth-child(4)'),
+        ring = getComputedStyle(button, ':after'),
+        b = button.getBoundingClientRect(),
+        i = button.querySelector('.planet').getBoundingClientRect(),
+        size = parseFloat(ring.width);
+      return [
+        b.x + parseFloat(ring.left) + size / 2 - i.x - i.width / 2,
+        b.y + parseFloat(ring.top) + size / 2 - i.y - i.height / 2,
+      ].map(Math.abs);
+    });
+    assert.ok(Math.max(...off) < 3.5, w + ' ' + off);
+    assert.deepEqual(p.problems, []);
+    await p.context().close();
+  }
+});

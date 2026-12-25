@@ -233,6 +233,10 @@ export class Transport {
   at(p, t) {
     return p.held ? p.pos : p.pos + Math.max(0, t - this.t0) * this.speed(p);
   }
+  // Like `at`, but also looks back past t0, for a picture that follows late speakers.
+  seen(p, t) {
+    return p.held ? p.pos : p.pos + (t - this.t0) * this.speed(p);
+  }
   place(p, phase) {
     p.pos = p.done + frac(phase);
     p.next = p.done + 1;

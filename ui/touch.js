@@ -3,7 +3,7 @@
 // it, and a tap anywhere else shows or hides the controls.
 import { frac } from '../core.js';
 import { el } from './dom.js';
-import { engine, openPlanets, page } from './session.js';
+import { clock, engine, openPlanets, page } from './session.js';
 import { look } from './looks.js';
 import { backdrop, canvas, draw, flash, stage } from './stage.js';
 import { movePlanet } from './editing.js';
@@ -81,7 +81,7 @@ function dragPlanet(e) {
   if (!page.drag) {
     // Hold the planet where it is now, and keep the finger's distance from it.
     page.drag = p;
-    press.offset = engine.pos(p) - turnAt(x, y);
+    press.offset = clock.seen(p, engine.shown()) - turnAt(x, y);
     canvas.style.cursor = 'grabbing';
     engine.edit(() => (p.held = true));
   }
@@ -96,7 +96,9 @@ function endPress(e) {
   press = null;
   canvas.style.cursor = 'default';
   if (page.drag) {
-    movePlanet(page.drag, page.drag.pos);
+    // Placed where it is seen, which the engine reached a moment ago if the speakers are late.
+    const late = engine.now() - engine.shown();
+    movePlanet(page.drag, page.drag.pos + late * clock.speed(page.drag));
     page.drag = null;
   } else if (page.wide && !moved && !p && e.type === 'pointerup') {
     const far = place => Math.hypot(place.x - x, place.y - y),

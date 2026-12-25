@@ -337,6 +337,8 @@ export class Engine {
       hits: [],
       log: [],
       element: false,
+      began: 0,
+      lag: 0,
       slowest: 1,
       slow: false,
     });
@@ -351,6 +353,21 @@ export class Engine {
   now() {
     if (this.live) return this.ctx.currentTime;
     return this.coast ? this.coast.from + (COAST / 3) * (1 - this.slowing ** 3) : this.clock.t0;
+  }
+  // How long sound takes to leave the speakers, as far as the browser knows. AirPlay can hold it
+  // for about two seconds.
+  delay() {
+    const { ctx } = this,
+      { contextTime, performanceTime } = ctx.getOutputTimestamp?.() ?? {},
+      heard = contextTime + (performance.now() - performanceTime) / 1000,
+      behind = performanceTime > 0 ? ctx.currentTime - heard : 0;
+    return Math.min(4, Math.max(0, ctx.outputLatency || 0, behind || 0));
+  }
+  // The moment being heard, which the picture shows. A new song waits at its start for the sound.
+  shown() {
+    return this.live
+      ? Math.max(this.began, this.ctx.currentTime - this.lag)
+      : this.now() - this.lag * this.slowing;
   }
   // After a pause the orbits glide to rest: 1 as they start to slow, 0 once they are still.
   get slowing() {
@@ -475,7 +492,7 @@ export class Engine {
     if (run && !this.live) {
       this.settle();
       this.coast = null;
-      this.clock.t0 = this.ctx.currentTime + LEAD;
+      this.clock.t0 = this.began = this.ctx.currentTime + LEAD;
       this.clock.last = -1;
       this.seen = null;
       this.span = null;
@@ -557,6 +574,9 @@ export class Engine {
       wall = performance.now(),
       seen = this.seen;
     this.measure(t, wall);
+    // Small changes are only the clocks' own unevenness.
+    const delay = this.delay();
+    if (Math.abs(delay - this.lag) > 0.04) this.lag = delay;
     if (!seen || t !== seen.t) {
       if (seen && wall - seen.wall > 5000)
         this.note(
@@ -581,7 +601,7 @@ export class Engine {
     if (this.clock.skipped > missed)
       this.note(this.clock.skipped - missed + ' hits skipped after a stall');
     this.notes = this.notes.filter(n => n.end > t);
-    while (this.hits[0]?.t < t - 1) this.hits.shift();
+    while (this.hits[0]?.t < t - 1 - this.lag) this.hits.shift();
   }
   schedule(now, until) {
     for (const h of this.clock.crossings(now, until, this.random))
@@ -617,7 +637,7 @@ export class Engine {
     this.live = false;
     change();
     this.clock.reset();
-    this.clock.t0 = live ? this.ctx.currentTime + LEAD : 0;
+    this.clock.t0 = this.began = live ? this.ctx.currentTime + LEAD : 0;
     this.live = live;
     this.prepare();
     if (live) this.tick();

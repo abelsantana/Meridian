@@ -38,7 +38,9 @@ export function draw() {
     if (stale) refit();
     const { area, places } = stage.layout,
       now = glide(wall),
-      since = Math.min(100, wall - (drawnAt || wall));
+      gap = wall - (drawnAt || wall),
+      since = Math.min(100, gap);
+    ease(gap);
     drawnAt = wall;
     while (engine.hits[0]?.t <= now) played(engine.hits.shift(), wall);
     let fading = false;
@@ -68,16 +70,35 @@ export function flash(p) {
   draw();
 }
 
+// Pixels for each point: the screen's own, up to 2, or fewer in a window so large that drawing
+// them all would hold up the controls.
+const sharpness = (points, most) => Math.min(devicePixelRatio, 2, Math.sqrt(most / points));
+
+// If frames still take too long, the moving part is drawn with fewer pixels.
+let quality = 1,
+  usual = 16;
+function ease(gap) {
+  if (!engine.live || el.saver.checked || gap > 400) return;
+  usual += (gap - usual) * 0.04;
+  if (usual < 42 || quality <= 0.5) return;
+  quality -= 0.25;
+  usual = 16;
+  relayout();
+}
+export const pace = () =>
+  Math.round(1000 / usual) + ' frames a second, ' + canvas.width + '×' + canvas.height;
+
 function refit() {
   stale = false;
   if (page.showing) showNames();
   const { W, H, area, places } = (stage.layout = layout()),
-    scale = Math.min(devicePixelRatio, 2);
+    scale = sharpness(W * H, 6e6),
+    moving = sharpness(area.w * area.h, 3e6) * quality;
   if (page.showing && page.wide) el.showBrand.style.setProperty('--beside', places[1].y + 'px');
   backdrop.width = Math.max(1, W * scale);
   backdrop.height = Math.max(1, H * scale);
-  canvas.width = Math.max(1, area.w * scale);
-  canvas.height = Math.max(1, area.h * scale);
+  canvas.width = Math.max(1, area.w * moving);
+  canvas.height = Math.max(1, area.h * moving);
   Object.assign(canvas.style, {
     left: area.x + 'px',
     top: area.y + 'px',
@@ -86,7 +107,7 @@ function refit() {
   });
   const still = backdrop.getContext('2d');
   still.setTransform(scale, 0, 0, scale, 0, 0);
-  g.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
+  g.setTransform(moving, 0, 0, moving, -area.x * moving, -area.y * moving);
   placeGalaxy(stage.layout);
   paintBackdrop(still, stage.layout, scale, showsStars());
   if (showsStars()) placeStars(stage.layout);
@@ -95,14 +116,17 @@ function refit() {
 // Phones report audio time in coarse steps. Glide between them so motion stays even.
 let seen = null;
 function glide(wall) {
-  const now = engine.now();
-  if (!engine.live || !seen || wall - seen.wall > 250) {
-    seen = engine.live ? { now, wall } : null;
+  const now = engine.shown(),
+    moving = engine.live && now > engine.began;
+  if (!moving || !seen || wall - seen.wall > 250) {
+    seen = moving ? { now, wall } : null;
     return now;
   }
   const next = seen.now + (wall - seen.wall) / 1000,
     off = now - next;
-  seen = { now: Math.abs(off) > 0.25 ? now : next + off * 0.04, wall };
+  // The pull depends on time, not frames, so a slow screen catches up as soon as a quick one.
+  const pull = 1 - Math.exp((seen.wall - wall) / 350);
+  seen = { now: Math.abs(off) > 0.2 ? now : next + off * pull, wall };
   return seen.now;
 }
 

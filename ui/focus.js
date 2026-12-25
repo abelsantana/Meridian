@@ -41,11 +41,9 @@ export function focusTrack(index) {
   el.mode.value = track.scale;
   el.arp.value = track.arp;
   el.octave.value = track.octave;
-  el.view.replaceChildren(wide ? 'Edit Milky Way' : 'Galaxies');
-  el.view.setAttribute('aria-label', wide ? 'Edit Milky Way' : 'All galaxies');
   el.voices.replaceChildren(...track.planets.map(p => look(p).button));
   showTitle();
   showKey();
   relayout();
 }
-el.view.onclick = () => focusTrack(page.wide ? 0 : -1);
+el.view.onclick = () => focusTrack(-1);

@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { memory, KEYS } from './storage.js';
 import { clock, engine } from './session.js';
+import { pace } from './stage.js';
 
 const installed = !!(navigator.standalone || matchMedia('(display-mode:standalone)').matches);
 document.documentElement.classList.toggle('installed', installed);
@@ -52,6 +53,7 @@ function showReport() {
       (engine.element ? 'media element' : 'direct') +
       ' · media controls: ' +
       ('mediaSession' in navigator ? 'supported' : 'not supported'),
+    'Sound delay: ' + engine.lag.toFixed(2) + ' s · drawing: ' + pace(),
     'Offline copy: ' +
       (navigator.serviceWorker?.controller ? 'ready' : 'not active') +
       ' · hits skipped: ' +
