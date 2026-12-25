@@ -2252,10 +2252,21 @@ test('iPhone and iPad play through a media element unless told otherwise', async
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
     Mac =
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15',
-    uses = async options =>
-      (await open(t, options)).evaluate(() => [meridian.engine.element, route.checked].join());
+    uses = async (options, touches) => {
+      const p = await open(t, options);
+      // Safari's engine on a computer reports no touch screen, even when it stands in for an iPad.
+      if (touches) {
+        await p.addInitScript(
+          n => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => n }),
+          touches,
+        );
+        await p.reload();
+        await wait(p, 250);
+      }
+      return p.evaluate(() => [meridian.engine.element, route.checked].join());
+    };
   assert.equal(await uses({ ...phone, userAgent: iPhone }), 'true,false');
-  assert.equal(await uses({ ...phone, userAgent: Mac }), 'true,false', 'an iPad');
+  assert.equal(await uses({ userAgent: Mac }, 5), 'true,false', 'an iPad');
   assert.equal(await uses({ userAgent: Mac }), 'false,false');
   assert.equal(
     await uses({ userAgent: iPhone, storage: { 'meridian.v3.route': 'direct' } }),
