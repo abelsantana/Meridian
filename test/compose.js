@@ -2,6 +2,7 @@
 import { chancePatterns, scaleNotes, scales } from './core.js';
 import { balance } from './balance.js';
 import { newSeed } from './form.js';
+import { writeChords } from './harmony.js';
 import { arrange, instruments, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
@@ -146,15 +147,25 @@ const beginnings = ['Blue', 'Low', 'Soft', 'Pale', 'Red', 'Cold', 'Gold', 'Deep'
   endings = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'],
   gentle = ['Low', 'Soft', 'Slow', 'Still'];
 
-export function composeSong(random = Math.random) {
-  const int = n => Math.floor(random() * n),
-    pick = list => list[int(list.length)],
-    choose = (...list) => pick(list),
+// Ways to leave things to chance.
+export function chooserFrom(random = Math.random) {
+  const int = n => Math.floor(random() * n);
+  return {
+    int,
+    pick: list => list[int(list.length)],
+    often: percent => random() * 100 < percent,
     // Several different items, in random order.
-    some = (list, count) => {
+    some(list, count) {
       const left = [...list];
       return Array.from({ length: count }, () => left.splice(int(left.length), 1)[0]);
     },
+  };
+}
+
+export function composeSong(random = Math.random) {
+  const chooser = chooserFrom(random),
+    { int, pick, often, some } = chooser,
+    choose = (...list) => pick(list),
     orbits = rows => rows.map(pick).sort((a, b) => a - b);
   const mood = choose('calm', 'steady', 'bright'),
     { tempos, melody, chords, bass, drums, speeds } = moods[mood],
@@ -167,8 +178,7 @@ export function composeSong(random = Math.random) {
     third = steps.find(step => step >= 3),
     fifth = 7;
   // Each kind of movement comes up on its own, and lands on any galaxy that can use it.
-  const often = percent => random() * 100 < percent,
-    luck = often(50) ? choose([0], [1], [0, 1]) : [];
+  const luck = often(50) ? choose([0], [1], [0, 1]) : [];
 
   const duet = pick(duets).map(id),
     pad = id(choose('Warm organ', 'Flute', 'Bowed strings', 'Dusk pad')),
@@ -248,6 +258,15 @@ export function composeSong(random = Math.random) {
       Object.assign(song.parts[i], { num, den });
       if (num > den) fast.push(i);
     }
-  Object.assign(song, { arranged: true, seed: newSeed(random) });
-  return balance(song, { mood, fast, chooser: { often, pick, some } });
+  // How far it strays from the rules. Most songs stray a little, and a few a lot.
+  const daring = Math.round(random() ** 1.4 * 100) / 100;
+  Object.assign(song, {
+    arranged: true,
+    seed: newSeed(random),
+    daring,
+    answers: often(40),
+    // Many songs stay on one chord, which has a pull of its own.
+    chords: often(30) ? null : writeChords(home, song.bpm, daring, chooser),
+  });
+  return balance(song, { mood, fast, chooser });
 }

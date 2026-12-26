@@ -1,8 +1,10 @@
-// About this song: its description, its key, and moving the whole song up or down.
+// About this song: its description, its key and chords, and moving the whole song up or down.
 import { wrap } from '../core.js';
+import { chooserFrom } from '../compose.js';
+import { Harmony, chordName, writeChords } from '../harmony.js';
 import { piece, scene } from '../words.js';
 import { el, make } from './dom.js';
-import { mix, openTrack, tracks } from './session.js';
+import { clock, engine, mix, openTrack, tracks } from './session.js';
 import { look, showPlanet } from './looks.js';
 import { hasNotes } from './layout.js';
 import { edit } from './editing.js';
@@ -21,6 +23,7 @@ el.title.onclick = el.keyInfo.onclick = () => {
       return make('p', {}, name, piece(mix.tale, track.index, track, mix.home));
     }),
   );
+  showChords();
   el.keyGuide.showModal();
   el.keyGuide.scrollTop = 0;
 };
@@ -36,7 +39,28 @@ export function moveSong(semitones) {
   el.rootNote.value = openTrack().root;
   for (const track of tracks) track.planets.forEach(showPlanet);
   showKey();
+  showChords();
 }
 el.moveDown.onclick = () => moveSong(-1);
 el.moveUp.onclick = () => moveSong(1);
 el.moveHome.onclick = () => moveSong(-mix.drift);
+
+// ---- Chords -------------------------------------------------------------
+function showChords() {
+  const { chords, home } = mix;
+  el.chordLine.textContent = chords
+    ? chords.loop.map(chord => chordName(chord, home)).join(' → ') +
+      (chords.bars > 1 ? ' · ' + chords.bars + ' bars each' : ' · a bar each') +
+      '. Andromeda and the bass move with them, and the melody goes its own way.'
+    : 'One chord throughout. New chords make Andromeda and the bass move.';
+  el.oneChord.disabled = !chords;
+}
+function setChords(chords) {
+  edit(() => {
+    mix.chords = chords;
+    engine.harmony = chords && new Harmony(chords);
+  });
+  showChords();
+}
+el.newChords.onclick = () => setChords(writeChords(mix.home, clock.bpm, mix.daring, chooserFrom()));
+el.oneChord.onclick = () => setChords(null);

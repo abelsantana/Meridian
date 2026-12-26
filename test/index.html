@@ -2,11 +2,12 @@
 <meta name=description content="A generative music sequencer you play by moving planets."><meta name=theme-color content="#050816">
 <meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Meridian><meta name=apple-mobile-web-app-status-bar-style content=default>
 <link rel=icon href=icons/192.png><link rel=apple-touch-icon href=icons/180.png>
-<meta name=build content=f5578500>
+<meta name=build content=5b7eaf9e>
 <link rel=stylesheet href=style.css>
 <!-- Fetch every module at once, instead of one import at a time. -->
 <link rel=modulepreload href=core.js>
 <link rel=modulepreload href=form.js>
+<link rel=modulepreload href=harmony.js>
 <link rel=modulepreload href=movement.js>
 <link rel=modulepreload href=presets.js>
 <link rel=modulepreload href=songs.js>
@@ -72,6 +73,9 @@
 <p>Move every galaxy up or down together. The song keeps its shape, and drums stay the same.</p>
 <div class=two><button id=moveDown>▾ Lower</button><button id=moveUp>Higher ▴</button></div>
 <div class=where><span id=moveHint role=status></span><button id=moveHome>Back to start</button></div>
+<h3>Chords</h3>
+<p id=chordLine role=status></p>
+<div class=two><button id=newChords>New chords</button><button id=oneChord>Stay on one</button></div>
 <form method=dialog><button>Done</button></form></dialog>
 
 <dialog id=songSheet aria-label=Songs><svg class="signature" aria-hidden="true" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg><h2 tabindex=-1 autofocus>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits.</p>
@@ -118,7 +122,7 @@
 <h3>Explore the controls</h3>
 <details><summary>Discover a new sky</summary><p>Open <b>Songs</b> and tap <b>New sky</b> to generate an entirely new composition.</p>
 <p>Some are calm, some steady and some quick. Meridian chooses the key, scale, tempo, instruments and orbits, then may add movement to a galaxy or a single planet: its own speed, any of the arpeggios and octave patterns, or notes left to chance. Some planets may start switched off to leave room. Tap one below its galaxy to bring it in.</p>
-<p>New skies are <b>arranged</b>: planets come and go through intros, builds, breakdowns and drops, and every time through is different. The countdown shows what comes next. Tap <b>Arrange</b> at the bottom to switch this off, or to try it on any other song.</p>
+<p>New skies are <b>arranged</b>: planets come and go through intros, builds, breakdowns and drops, and every time through is different. Many also move through chords, which you can see and change by tapping the title. The countdown shows what comes next. Tap <b>Arrange</b> at the bottom to switch this off, or to try it on any other song.</p>
 <p>Save the compositions you enjoy, or make them your own by changing the planets, harmonies and rhythms.</p></details>
 <details><summary>Explore the galaxies</summary><p>Tap a galaxy or its name to explore and edit it while the others continue playing.</p>
 <p>Each galaxy has its own musical role:</p>

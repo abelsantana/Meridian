@@ -2,7 +2,7 @@
 import { scales, LOW, HIGH } from './core.js';
 import { isArp, octaves } from './movement.js';
 import { presets } from './presets.js';
-export const VERSION = 2,
+export const VERSION = 3,
   LEVELS = [0.36, 0.72, 0.95];
 // Append only: saved arrangements refer to instruments by numeric ID.
 export const instruments = [
@@ -67,6 +67,41 @@ export const note = (n, voice, period, start, chance = 100, level = 1) => ({
   octave: null,
   eachNote: false,
 });
+// A song's character, apart from its notes.
+export const PLAIN = {
+  // Whether it moves through intros, drops and so on, and the seed that picks which.
+  arranged: false,
+  seed: 0,
+  // How often it goes against the rules, from 0 to 1.
+  daring: 0,
+  // The bars its riff takes, and whether the rest of the melody answers it.
+  phrase: 2,
+  answers: false,
+  // The chords it moves through, or null for one chord throughout. See harmony.js.
+  chords: null,
+};
+export const characterOf = from =>
+  Object.fromEntries(Object.keys(PLAIN).map(name => [name, from[name]]));
+const isSmall = (x, most) => Number.isInteger(x) && Math.abs(x) <= most;
+function readChords(c) {
+  const fine =
+    Array.isArray(c?.loop) &&
+    c.loop.length > 0 &&
+    c.loop.length <= 8 &&
+    c.loop.every(chord => isSmall(chord?.step ?? chord?.jump, 6)) &&
+    [1, 2, 4].includes(c.bars);
+  if (!fine) return null;
+  const loop = c.loop.map(({ step, jump }) => (jump === undefined ? { step } : { jump }));
+  return { loop, bars: c.bars, blur: c.blur === true };
+}
+const readCharacter = s => ({
+  arranged: s.arranged === true,
+  seed: whole(s.seed, 0, 2 ** 31) ? s.seed : 0,
+  daring: between(s.daring, 0, 1) ? s.daring : 0,
+  phrase: [1, 2, 4].includes(s.phrase) ? s.phrase : 2,
+  answers: s.answers === true,
+  chords: readChords(s.chords),
+});
 export const arrange = (title, home, bpm, parts) => ({
   v: VERSION,
   title,
@@ -74,9 +109,7 @@ export const arrange = (title, home, bpm, parts) => ({
   home,
   drift: 0,
   beat: 0,
-  // Whether it moves through intros, drops and so on, and which ones.
-  arranged: false,
-  seed: 0,
+  ...PLAIN,
   parts: parts.map((notes, i) => ({
     num: 1,
     den: 1,
@@ -198,8 +231,7 @@ export function readSong(s) {
       home: { root: s.home.root, scale: s.home.scale },
       drift: whole(s.drift, -11, 11) ? s.drift : 0,
       beat,
-      arranged: s.arranged === true,
-      seed: whole(s.seed, 0, 2 ** 31) ? s.seed : 0,
+      ...readCharacter(s),
       parts,
     },
     replaced,

@@ -1,5 +1,6 @@
 // Synthesis and playback. Every sound starts at an explicit time on the audio clock.
-import { SNAP, Transport, frequency, heardPlanets, isLucky } from './core.js';
+import { HIGH, SNAP, Transport, frac, frequency, heardPlanets, isLucky } from './core.js';
+import { follows, moved } from './harmony.js';
 import { advances, phrase, pitchesOf } from './movement.js';
 import { isDrum, isPitched, lowVoices } from './songs.js';
 import { NoteStore } from './notestore.js';
@@ -292,8 +293,10 @@ const oscillatorSeconds = voice => recipes[voice][1].reduce((sum, [, , len]) => 
 const ARPEGGIO = 0.56;
 const softness = steps => (steps.flatMap(step => step.pitches).length > 1 ? ARPEGGIO : 1);
 // What a crossing plays. Drums have no arpeggio and no octaves.
-const stepsOf = (p, i, dice) =>
-  isDrum(p.voice) ? [{ at: 0, shift: 0, pitches: [p.n] }] : phrase(p, i, dice);
+const stepsOf = (p, i, dice, n) =>
+  isDrum(p.voice) ? [{ at: 0, shift: 0, pitches: [p.n] }] : phrase(p, i, dice, n);
+// The most often that a daring song lets a planet slip onto a wrong note.
+const SLIPS = 0.14;
 // How quickly a note fades when it is let go: short ones, and ones that make way for the next.
 const LET_GO = 0.03,
   MAKE_WAY = 0.12;
@@ -333,6 +336,9 @@ export class Engine {
       clock: new Transport(tracks),
       // Which planets play when, for a song that is arranged. See form.js.
       form: null,
+      // The chords that a song moves through, or null. See harmony.js.
+      harmony: null,
+      daring: 0,
       // Drops and held breaths are planned up to here.
       planned: 0,
       wanted: false,
@@ -632,32 +638,68 @@ export class Engine {
       p.runs = [...p.runs.slice(Math.max(0, begun)), { i, r, t, played: [] }];
     }
     for (const p of this.clock.planets) this.unfold(p, now, until);
-    if (this.form) this.shape(Math.max(now, this.planned), until);
+    if (this.form || this.harmony) this.shape(Math.max(now, this.planned), until);
     this.hits.sort((a, b) => a.t - b.t);
   }
-  // Ends the sound for a held breath, and opens a drop or an intro together.
+  // Plays what belongs to the whole song: held breaths, parts that open together, new chords and
+  // answers.
   shape(from, until) {
-    const { clock, form } = this;
+    const { clock, form, harmony } = this;
     if (until <= from) return;
     this.planned = until;
-    for (const { beat, strikes } of form.moments(clock.beatAt(from), clock.beatAt(until))) {
+    const span = [clock.beatAt(from), clock.beatAt(until)],
+      together = (planets, t) =>
+        planets.filter(p => this.isHeard(p, t)).forEach(p => this.strike(p, t));
+    for (const { beat, strikes } of form?.moments(...span) ?? []) {
       const t = clock.timeOf(beat);
-      if (!strikes) for (const p of clock.planets) this.letGo(p, t);
-      else
-        for (const p of form.strikers(strikes))
-          if (!p.held && this.isHeard(p, t)) this.strike(p, t);
+      if (strikes) together(form.strikers(strikes), t);
+      else for (const p of clock.planets) this.letGo(p, t);
     }
+    for (const beat of harmony?.changes(...span, form) ?? []) {
+      const t = clock.timeOf(beat),
+        movers = clock.planets.filter(follows);
+      if (!harmony.blur) for (const p of movers) this.letGo(p, t);
+      // The lowest and the highest say where the harmony went.
+      const heard = movers.filter(p => this.isHeard(p, t)).sort((a, b) => a.n - b.n);
+      together([...new Set([heard[0], heard.at(-1)])].filter(Boolean), t);
+    }
+    for (const { beat, p } of form?.answersIn(...span) ?? [])
+      if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)
+        this.strike(p, clock.timeOf(beat), true);
   }
-  // Plays a planet on a drop, wherever it is. One that is about to cross needs no help.
-  strike(p, t) {
+  // Plays a planet at a time, wherever it is. One that is about to cross needs no help, unless
+  // its own crossings are silent.
+  strike(p, t, always = false) {
+    if (p.held || p.struck === t) return;
     const turns = this.clock.at(p, t),
       wait = (Math.ceil(turns - 1e-6) - turns) / this.clock.speed(p);
-    if (wait < 30 / this.clock.bpm) return;
-    const steps = stepsOf(p, Math.floor(turns), 0.5),
+    if (!always && wait < 30 / this.clock.bpm) return;
+    p.struck = t;
+    const steps = stepsOf(p, Math.floor(turns), 0.5, this.noteAt(p, t)),
       [{ shift, pitches }] = steps;
     this.letGo(p, t);
     this.ring(p, t, t, steps[0], softness(steps));
     this.hits.push({ p, t, first: true, shift, pitches });
+  }
+  // A planet's note at a time, after the chords and the riff's surprises have moved it.
+  noteAt(p, t) {
+    const beat = this.clock.beatAt(t),
+      n = this.harmony ? this.harmony.noteOf(p, beat, this.form) : p.n,
+      twist = this.form?.twistOf(p, beat);
+    if (twist?.octave && n + twist.octave <= HIGH) return n + twist.octave;
+    return twist?.move ? moved(n, twist.move, p.track) : n;
+  }
+  // What a crossing plays, with a wrong note now and then. Half of them find the right one a
+  // moment later. The riff is spared, since its surprises are planned.
+  stepsAt(p, { i, r, t }) {
+    const steps = stepsOf(p, i, r, this.noteAt(p, t)),
+      slip = frac(r * 7919.3);
+    if (steps.length > 1 || isDrum(p.voice) || slip >= this.daring * SLIPS) return steps;
+    if (lowVoices.includes(p.voice) || this.form?.isLead(p)) return steps;
+    const [right] = steps,
+      off = frac(r * 104729.7) < 0.5 ? 1 : -1,
+      wrong = { ...right, pitches: right.pitches.map(n => n + off) };
+    return frac(r * 1299.7) < 0.5 ? [wrong] : [wrong, { ...right, at: 1 }];
   }
   // Plays the notes of a planet's latest crossing that fall due by `until`.
   unfold(p, now, until) {
@@ -665,8 +707,8 @@ export class Engine {
       run = p.runs.at(-1);
     if (!run || p.held) return;
     const earliest = Math.max(now, clock.t0) - SNAP,
-      steps = stepsOf(p, run.i, run.r);
-    for (const step of steps) {
+      steps = this.stepsAt(p, run);
+    for (let [k, step] of steps.entries()) {
       if (step.at <= (run.played.at(-1)?.at ?? -1)) continue;
       const first = step.at === 0,
         t = first ? run.t : clock.when(p, run.i + step.at / (4 * p.period));
@@ -674,12 +716,15 @@ export class Engine {
       run.played.push({ at: step.at, t });
       // Notes that passed in silence, such as while the orbits came to rest, are over.
       if (t < earliest || !this.isHeard(p, t)) continue;
+      // A long arpeggio can reach into the next chord.
+      if (!first && steps.length > 2) step = stepsOf(p, run.i, run.r, this.noteAt(p, t))[k];
       this.ring(p, t, run.t, step, softness(steps));
       this.hits.push({ p, t, first, shift: step.shift, pitches: step.pitches });
     }
   }
   // Forgets every note after t, so that it can be planned again.
   rewind(t) {
+    for (const p of this.clock.planets) if (p.struck > t) p.struck = 0;
     this.planned = Math.min(this.planned, t);
     for (const p of this.clock.planets) {
       p.runs = p.runs.filter(run => run.t <= t);
@@ -825,7 +870,7 @@ export class Engine {
     const notes = new Map();
     if (planets.reduce((sum, { load }) => sum + load, 0) > BUSY)
       for (const { p, scale } of planets)
-        for (const pitch of pitchesOf(p))
+        for (const pitch of this.harmony?.placesOf(p).flatMap(n => pitchesOf(p, n)) ?? pitchesOf(p))
           notes.set(keyOf(p.voice, pitch, scale), { voice: p.voice, pitch, scale });
     this.store.want(notes);
   }

@@ -112,9 +112,8 @@ el.arrange.onclick = () => {
   mix.arranged = !mix.arranged;
   mix.seed ||= newSeed();
   edit(() => {
-    const { seed } = mix,
-      { bpm, total: beat } = clock;
-    engine.form = mix.arranged ? new Form({ seed, bpm, beat, midway: true }) : null;
+    const { bpm, total: beat } = clock;
+    engine.form = mix.arranged ? new Form({ ...mix, bpm, beat, midway: true }) : null;
   });
   showArranged();
   say(

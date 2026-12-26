@@ -189,6 +189,15 @@ function writeForm(seed, bpm, opening) {
   // Without a drop, the last Main is where everything comes in.
   if (dropAt < 0) parts.at(-1).layers = EVERYTHING;
   add('Outro', 2, GROOVE);
+  // Where each part, with all its steps, began, and how many Mains came before.
+  let mains = -1;
+  parts.forEach((part, i) => {
+    const before = parts[i - 1],
+      goesOn = before?.name === part.name && !part.lands;
+    if (part.name === 'Main' && !goesOn) mains++;
+    part.first = goesOn ? before.first : part.at;
+    part.main = Math.max(0, mains);
+  });
   return { parts, length: at };
 }
 
@@ -198,8 +207,8 @@ export const newSeed = (random = Math.random) => 1 + Math.floor(random() * 2e9);
 export class Form {
   // `beat` is the ensemble beat it starts from. Parts begin on its bars. `midway` starts with
   // everything playing, for a song that is already under way.
-  constructor({ seed, bpm, beat, midway = false }) {
-    Object.assign(this, { seed, bpm, from: 0, rounds: [] });
+  constructor({ seed, bpm, beat, daring = 0, phrase = 2, answers = false, midway = false }) {
+    Object.assign(this, { seed, bpm, daring, phrase, answers, from: 0, rounds: [] });
     const skip = midway ? this.round(0).parts.find(part => part.name === 'Main').at : 0;
     this.from = Math.floor(beat / BAR) * BAR - skip;
     this.rounds = [];
@@ -212,6 +221,8 @@ export class Form {
       const heard = !p.track.mute && p.track.level > 0 && p.level > 0;
       if (heard) this.hits[layer] = (this.hits[layer] ?? 0) + activity(p);
     }
+    // Nobody can answer if the rest of the melody is off.
+    this.answering = this.answers && this.hits.tune > 0;
   }
   round(i) {
     const before = i ? this.round(i - 1) : null;
@@ -234,6 +245,7 @@ export class Form {
     return {
       ...parts[k],
       start: start + parts[k].at,
+      since: start + parts[k].first,
       next: following
         ? { name: following.name, start: start + following.at }
         : { name: again.parts[0].name, start: again.start },
@@ -244,10 +256,74 @@ export class Form {
     const layer = this.cast.get(p),
       { layers } = this.at(beat);
     if (!layer) return false;
-    if (layers.includes(layer)) return true;
+    if (this.answering && (layer === 'lead' || layer === 'tune')) {
+      const turn = this.turnAt(beat);
+      // The riff leaves a gap, and the rest of the melody speaks only then. See `answer`.
+      if (turn) return layer === 'lead' && !turn.answer;
+    }
+    if (layers.includes(layer)) return this.twistOf(p, beat)?.silent !== true;
     if (!layers.length || layer === 'guest') return false;
     return layers.reduce((sum, name) => sum + (this.hits[name] ?? 0), 0) < THIN;
   }
+  // ---- Listening to each other ---
+  // Whose turn it is in a Main where the melody answers the riff. The answer is the last quarter.
+  turnAt(beat) {
+    const { name, since } = this.at(beat);
+    if (name !== 'Main') return null;
+    const length = Math.max(4, 2 * this.phrase) * BAR,
+      into = (beat + EARLY - since) % length;
+    return { answer: into >= length * 0.75 };
+  }
+  // The answers that begin in a span of beats: a few notes, passed between the planets of the
+  // rest of the melody.
+  answersIn(from, to) {
+    if (!this.answering) return [];
+    const found = [],
+      planets = this.planetsOf('tune');
+    // Answers can have started a little before the span.
+    for (let bar = Math.ceil(from / BAR) * BAR - BAR; bar <= to; bar += BAR) {
+      if (!this.turnAt(bar)?.answer || this.turnAt(bar - BAR)?.answer) continue;
+      const random = warm(this.seed + bar * 31),
+        gap = [0.5, 0.5, 1, 0.75][Math.floor(random() * 4)],
+        count = 2 + Math.floor(random() * 3),
+        first = Math.floor(random() * planets.length);
+      for (let k = 0; k < count; k++) {
+        const beat = bar + k * gap;
+        if (beat > from && beat <= to)
+          found.push({ beat, p: planets[(first + k) % planets.length] });
+      }
+    }
+    return found;
+  }
+  // The riff plays three times the same. On the fourth its second half can change. Returns how,
+  // or null. `move` is as in harmony.js.
+  twistOf(p, beat) {
+    if (!this.isLead(p)) return null;
+    const { name, since } = this.at(beat);
+    if (name !== 'Main') return null;
+    const bars = (beat + EARLY - since) / BAR,
+      time = Math.floor(bars / this.phrase);
+    if (time % 4 !== 3 || bars % this.phrase < this.phrase / 2) return null;
+    const random = warm(this.seed + since * 13 + time * 101);
+    // Sometimes the surprise is that nothing changes.
+    if (random() < 0.25) return null;
+    // Out of the key, for songs that dare.
+    if (random() < this.daring * 0.4) return { move: { jump: random() < 0.5 ? 1 : -1 } };
+    const steps = [1, 2, -1, -2];
+    return [
+      { octave: 12 },
+      { silent: true },
+      { move: { step: steps[Math.floor(random() * 4)] } },
+      { move: { step: steps[Math.floor(random() * 4)] } },
+    ][Math.floor(random() * 4)];
+  }
+  isLead(p) {
+    return this.cast.get(p) === 'lead';
+  }
+  planetsOf(name) {
+    return [...this.cast].filter(([, layer]) => layer === name).map(([p]) => p);
+  }
+
   // The parts in a span of beats that open together or hold their breath, from just after `from`
   // up to `to`.
   moments(from, to) {
@@ -262,7 +338,7 @@ export class Form {
   // One planet from each layer: the lowest bass, and the first of any other.
   strikers(layers) {
     return layers.flatMap(name => {
-      const planets = [...this.cast].filter(([, layer]) => layer === name).map(([p]) => p);
+      const planets = this.planetsOf(name);
       if (name === 'bass') planets.sort((a, b) => a.n - b.n);
       return planets.slice(0, 1);
     });

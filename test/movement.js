@@ -116,15 +116,15 @@ export const canMoveEachNote = p => hasPattern(p) && playsRun(p);
 // A planet's own pattern brings its own way of moving.
 const movesEachNote = p => (p.octave === null || p.octave === undefined ? p.track : p).eachNote;
 
-const chord = p => [0, ...triad(p.n, p.track), 12];
-const liftOf = (p, lift = 0) => shiftInRange(p.n, lift / 12);
+const chord = (p, n) => [0, ...triad(n, p.track), 12];
+const liftOf = (n, lift = 0) => shiftInRange(n, lift / 12);
 // Everything that crossing `i` of a pitched planet plays. `at` and `length` are in sixteenths at
 // the galaxy's tempo, and a missing length lets the note ring. `shift` is the octave pattern's
-// share of the pitches, in semitones.
-export function phrase(p, i = 0, dice = 0) {
+// share of the pitches, in semitones. `n` is the note it starts from, when a chord has moved it.
+export function phrase(p, i = 0, dice = 0, n = p.n) {
   const { order, step, gate, lift, advance } = arpOf(p),
-    tones = chord(p),
-    base = p.n + liftOf(p, lift),
+    tones = chord(p, n),
+    base = n + liftOf(n, lift),
     steps = advance ? [order[wrap(i, order.length)]] : order,
     each = movesEachNote(p) && steps.length > 1;
   return steps.map((together, k) => {
@@ -140,15 +140,15 @@ export function phrase(p, i = 0, dice = 0) {
 // Whether a planet's phrases follow on from each other rather than starting over.
 export const advances = p => !!arpOf(p).advance;
 // How far above the written note a planet's arpeggio reaches, before any octave moves.
-export function reach(p) {
-  const tones = chord(p);
+export function reach(p, n = p.n) {
+  const tones = chord(p, n);
   return [...new Set(arpOf(p).order.flat())].map(tone => tones[tone]);
 }
 // Every pitch that a planet can play.
-export function pitchesOf(p) {
-  const base = p.n + liftOf(p, arpOf(p).lift),
+export function pitchesOf(p, n = p.n) {
+  const base = n + liftOf(n, arpOf(p).lift),
     shifts = (patternOf(p) ?? [0, 1, -1]).map(steps => shiftInRange(base, steps));
-  return [...new Set(shifts.flatMap(shift => reach(p).map(tone => base + shift + tone)))];
+  return [...new Set(shifts.flatMap(shift => reach(p, n).map(tone => base + shift + tone)))];
 }
 
 // How visible an octave arrow is: full until 6 o'clock, gone by 11, the next hit at 12.
