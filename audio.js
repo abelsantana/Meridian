@@ -666,8 +666,7 @@ export class Engine {
     const { clock, form, harmony } = this,
       { planets } = clock,
       movers = harmony && !harmony.blur ? planets.filter(follows) : [],
-      heard = (list, beat) =>
-        list.filter(p => p.chance > 0 && this.isHeard(p, clock.timeOf(beat))),
+      heard = (list, beat) => list.filter(p => p.chance > 0 && this.isHeard(p, clock.timeOf(beat))),
       cues = [];
     for (const { beat, strikes } of form?.moments(from, to) ?? [])
       // The build's chord makes way, wherever in the bar the drop lands.
