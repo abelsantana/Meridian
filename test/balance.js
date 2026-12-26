@@ -181,6 +181,8 @@ function addStar(song, fast, funky, { often, pick, some }) {
 // ---- The bass line ----------------------------------------------------------
 const PLUCK = instruments.indexOf('Pluck bass'),
   PULSE = instruments.indexOf('Pulse bass'),
+  ACID = instruments.indexOf('Acid bass'),
+  FUZZ = instruments.indexOf('Fuzz bass'),
   arpId = name => String(arps.findIndex(arp => arp[0] === name)),
   // Jumps that only go up, since a bass much lower would hardly be heard.
   jumps = ['Up and back', 'Double bounce', 'Odd spark', 'Staircase pair'].map(name =>
@@ -192,7 +194,7 @@ const lowestOf = ({ notes }) => notes.reduce((low, p) => (p.n <= low.n ? p : low
 function addBassLine([, harmony], mood, { often, pick }) {
   const bass = lowestOf(harmony);
   Object.assign(bass, {
-    voice: pick([PLUCK, PLUCK, PULSE]),
+    voice: pick([PLUCK, PLUCK, PULSE, ACID, FUZZ]),
     arp: pick([INSTRUMENT_ARP, INSTRUMENT_ARP, arpId('Root anchor')]),
     period: pick(mood === 'bright' ? [2, 4] : [4]),
     // A hair before the meridian, so that it lands on the first beat.

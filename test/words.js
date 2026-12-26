@@ -410,6 +410,104 @@ const leads = {
     'Choir pad, a cathedral the size of a pocket.',
     'The choir holds one door open for everyone.',
   ],
+  32: [
+    'Synth pluck, sparks off a spinning coin.',
+    'The synth pluck taps the glass and runs away laughing.',
+    'Synth pluck, neon rain on a tin roof.',
+    'The synth pluck snaps its fingers in three colors.',
+    'Synth pluck, a firefly with a schedule.',
+  ],
+  33: [
+    'Soft lead, whistling on the walk home.',
+    'The soft lead leans on a note until it starts to shiver.',
+    'Soft lead, a kite that knows the wind by name.',
+    'The soft lead tells the story and leaves out the ending.',
+    'Soft lead, one voice with the streetlights behind it.',
+  ],
+  34: [
+    'FM bell, two waves arguing until they shine.',
+    'The FM bell rings from the bottom of a clear lake.',
+    'FM bell, frost with a memory of brass.',
+    'The FM bell drops a silver spoon in slow motion.',
+    'FM bell, a clock tower on a very small planet.',
+  ],
+  35: [
+    'Acid bass, rubber boots in a puddle of light.',
+    'The acid bass talks with its mouth full.',
+    'Acid bass, a grin that moves around the room.',
+    'The acid bass chews the corner off every beat.',
+    'Acid bass, wet paint that learned to dance.',
+  ],
+  36: [
+    'Wobble bass, a big dog shaking off the sea.',
+    'The wobble bass rocks the floor like a slow boat.',
+    'Wobble bass, jelly with ambitions.',
+    'The wobble bass opens and closes one enormous eye.',
+    'Wobble bass, thunder learning to hula.',
+  ],
+  37: [
+    'Synth brass, sunrise with its shoulders back.',
+    'The synth brass throws the door open and wipes its feet.',
+    'Synth brass, a parade seen from orbit.',
+    'The synth brass holds up the sky with both hands.',
+    'Synth brass, gold leaf on a loud idea.',
+  ],
+  38: [
+    'Solar wind, breath with a long way to go.',
+    'The solar wind plays the gaps between things.',
+    'Solar wind, a seashell held to the ear of the moon.',
+    'The solar wind turns the pages when nobody is reading.',
+    'Solar wind, a note made almost entirely of weather.',
+  ],
+  39: [
+    'Moon chime, silver knocking on silver.',
+    'The moon chime hangs in a window with no house.',
+    'Moon chime, a coin that never finishes falling.',
+    'The moon chime answers in moonlight.',
+    'Moon chime, ice learning to sing.',
+  ],
+  40: [
+    'Comet pluck, always arriving from somewhere higher.',
+    'The comet pluck falls an octave and sticks the landing.',
+    'Comet pluck, a match struck across the sky.',
+    'The comet pluck leaves a scratch of light on the dark.',
+    'Comet pluck, make a wish and make it quick.',
+  ],
+  41: [
+    'Android choir, slowly remembering how to say ahh.',
+    'The android choir dreams in vowels.',
+    'Android choir, warm breath from a polished face.',
+    'The android choir opens its mouth and a door slides back.',
+    'Android choir, forty voices and one power cord.',
+  ],
+  42: [
+    'Arcade lead, one more coin and one more try.',
+    'The arcade lead jumps over a barrel and keeps singing.',
+    'Arcade lead, high score in a dark room.',
+    'The arcade lead has three lives and spends them gladly.',
+    'Arcade lead, a small square hero with a big tune.',
+  ],
+  43: [
+    'Star static, a radio tuning itself to Saturn.',
+    'The star static blinks in a code with no message.',
+    'Star static, a hundred tiny switches in the dark.',
+    'The star static thinks out loud in colors.',
+    'Star static, the sky flipping through its channels.',
+  ],
+  44: [
+    'Fuzz bass, a bear in a wool sweater.',
+    'The fuzz bass drags a sofa across the galaxy.',
+    'Fuzz bass, gravel with rhythm.',
+    'The fuzz bass smiles with all of its teeth.',
+    'Fuzz bass, a warm engine with a bad attitude.',
+  ],
+  45: [
+    'Pulsar, a lighthouse for ships that fly.',
+    'The pulsar winks four times and never explains.',
+    'Pulsar, a slow heart with a bright idea.',
+    'The pulsar sweeps the room and finds everyone dancing.',
+    'Pulsar, dark and light taking turns.',
+  ],
 };
 const partners = [
   '{} keeps it company.',
@@ -672,7 +770,7 @@ const called = v =>
     ? 'A Meridian chime'
     : v === 16
       ? 'A string section'
-      : 'The ' + (v === 11 ? 'electric piano' : instruments[v].toLowerCase());
+      : 'The ' + (v === 11 ? 'electric piano' : instruments[v].toLowerCase().replace('fm', 'FM'));
 
 // `tale` is the title the song was born with, so renaming a song keeps its story.
 export function scene(tale, home) {

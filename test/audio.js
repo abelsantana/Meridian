@@ -4,9 +4,9 @@ import { HOME, above, follows, moved } from './harmony.js';
 import { advances, phrase, pitchesOf } from './movement.js';
 import { isDrum, isPitched, lowVoices } from './songs.js';
 import { NoteStore } from './notestore.js';
-import { isPad, padLength, padLoad, playPad } from './waves.js';
-// Attack in seconds and partials [frequency ratio, peak gain, decay end]. The pads in waves.js
-// are made another way.
+import { isSynth, synthLength, synthLoad, playSynth } from './waves.js';
+// Attack in seconds and partials [frequency ratio, peak gain, decay end]. The synths in
+// waves.js are made another way.
 const recipes = {
   0: [
     0.014,
@@ -253,8 +253,8 @@ const tremolos = { 6: [5.3, 0.23], 11: [3.7, 0.13] };
 // Basses that start a little sharp and settle.
 const slides = { 18: 1.042, 19: 1.13 };
 function tone(ctx, n, voice, base, at, scale) {
-  if (isPad(voice))
-    return playPad(ctx, voice, base, at, scale, n.into ?? n.out, (...source) =>
+  if (isSynth(voice))
+    return playSynth(ctx, voice, base, at, scale, n.into ?? n.out, (...source) =>
       begin(n, ...source),
     );
   const [attack, partials] = recipes[voice];
@@ -294,9 +294,9 @@ function tone(ctx, n, voice, base, at, scale) {
 // Above this many oscillators sounding on average, notes are prepared ahead and replayed.
 const BUSY = 120;
 const lengthOf = voice =>
-  isPad(voice) ? padLength(voice) : Math.max(...recipes[voice][1].map(([, , len]) => len));
+  isSynth(voice) ? synthLength(voice) : Math.max(...recipes[voice][1].map(([, , len]) => len));
 const oscillatorSeconds = voice =>
-  isPad(voice) ? padLoad(voice) : recipes[voice][1].reduce((sum, [, , len]) => sum + len, 0);
+  isSynth(voice) ? synthLoad(voice) : recipes[voice][1].reduce((sum, [, , len]) => sum + len, 0);
 // Arpeggios play softer, which also changes how a note fades, so they are kept apart.
 const ARPEGGIO = 0.56;
 const softness = steps => (steps.flatMap(step => step.pitches).length > 1 ? ARPEGGIO : 1);
@@ -660,8 +660,12 @@ export class Engine {
         planets.filter(p => this.isHeard(p, t)).forEach(p => this.strike(p, t));
     for (const { beat, strikes } of form?.moments(...span) ?? []) {
       const t = clock.timeOf(beat);
-      if (strikes) together(form.strikers(strikes), t);
-      else for (const p of clock.planets) this.letGo(p, t);
+      if (strikes) {
+        // The build's chord makes way, wherever in the bar the drop lands.
+        if (harmony && !harmony.blur)
+          for (const p of clock.planets.filter(follows)) this.letGo(p, t);
+        together(form.strikers(strikes, beat), t);
+      } else for (const p of clock.planets) this.letGo(p, t);
     }
     for (const beat of harmony?.changes(...span, form) ?? []) {
       const t = clock.timeOf(beat),
@@ -869,7 +873,7 @@ export class Engine {
   // Decides from the arrangement itself whether it is too busy to make every note live, and
   // if so has its notes prepared, busiest planets first.
   prepare() {
-    this.form?.follow(this.tracks);
+    this.form?.follow(this.tracks, this.clock);
     if (!this.live || this.fixed) return;
     const planets = this.tracks
       .flatMap(heardPlanets)

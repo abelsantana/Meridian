@@ -122,7 +122,11 @@ export class Harmony {
     if (['Intro', 'Groove', 'Outro'].includes(name)) return HOME;
     if (name === 'Build') return this.loop.at(-1);
     const hint = (name === 'Main' && !main) || name === 'Breakdown';
-    return this.pick(hint ? this.loop.slice(0, 2) : this.loop, beat - since);
+    return this.pick(
+      hint ? this.loop.slice(0, 2) : this.loop,
+      // Parts can begin within a bar, and chords change on the bar.
+      beat - Math.floor((since + 0.01) / BAR) * BAR,
+    );
   }
   pick(loop, beat) {
     return loop[wrap(Math.floor((beat + 0.01) / (BAR * this.bars)), loop.length)];

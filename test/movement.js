@@ -68,7 +68,7 @@ export const isArp = id => typeof id === 'string' && Object.hasOwn(arps, id) && 
 const orderOf = name => arps.find(arp => arp[0] === name)[1];
 // Plucked basses leave out the third, which would muddy the low end.
 const rootAndFifth = singly(0, 2, 0, 3),
-  pluckedBasses = [18, 19];
+  pluckedBasses = [18, 19, 35, 44];
 // What `Instrument default` means for each pitched instrument, by its ID in songs.js.
 // `step` is the time between notes in sixteenths. `gate` is the share of it that a note is held;
 // without one, notes ring out. `lift` raises everything an octave. With `advance`, each crossing
@@ -94,6 +94,20 @@ const instrumentArps = {
   29: own('Up', 8, { advance: true }),
   30: own('Off', 8),
   31: own('Dyad pairs', 8, { advance: true }),
+  38: own('Off', 8),
+  39: own('Outside-in', 2),
+  40: own('Top anchor', 2),
+  41: own('Dyad pairs', 8, { advance: true }),
+  42: own('Up', 1, { gate: 1 }),
+  43: own('Up', 8, { advance: true }),
+  44: { order: rootAndFifth, step: 2, gate: 0.75 },
+  45: own('Dyad pairs', 8, { advance: true }),
+  32: own('Up & down', 1),
+  33: own('Off', 8),
+  34: own('Odd cell (5)', 2),
+  35: { order: rootAndFifth, step: 1, gate: 0.75 },
+  36: own('Off', 8),
+  37: own('Dyad pairs', 4, { gate: 1 }),
   18: { order: rootAndFifth, step: 2, gate: 0.5 },
   19: { order: rootAndFifth, step: 1, gate: 0.5 },
   25: own('Outside-in', 2),

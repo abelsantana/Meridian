@@ -38,6 +38,20 @@ export const instruments = [
   'Triangle pad',
   'Sweep pad',
   'Choir pad',
+  'Synth pluck',
+  'Soft lead',
+  'FM bell',
+  'Acid bass',
+  'Wobble bass',
+  'Synth brass',
+  'Solar wind',
+  'Moon chime',
+  'Comet pluck',
+  'Android choir',
+  'Arcade lead',
+  'Star static',
+  'Fuzz bass',
+  'Pulsar',
 ];
 export const drumLabels = {
   7: 'Kick',
@@ -52,7 +66,7 @@ export const drumLabels = {
 };
 export const isDrum = id => Object.hasOwn(drumLabels, id);
 export const isPitched = p => !isDrum(p.voice);
-export const lowVoices = [5, 18, 19];
+export const lowVoices = [5, 18, 19, 35, 36, 44];
 export const PRESETS = presets.length,
   titles = presets.map(s => s.title);
 export const note = (n, voice, period, start, chance = 100, level = 1) => ({

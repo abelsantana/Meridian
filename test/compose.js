@@ -139,9 +139,21 @@ const families = [
     ['Marimba', 'Kalimba', 'Xylophone'],
     ['Felt piano', 'Rhodes-style', 'Acoustic piano'],
     ['Harp', 'Meridian', 'Flute'],
+    ['Synth pluck', 'Soft lead', 'FM bell'],
+    ['Moon chime', 'Comet pluck', 'Arcade lead'],
   ],
   // The soft ones among them, which can also color the harmony.
-  soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Vibraphone', 'Handpan', 'Meridian', 'Flute'];
+  soft = [
+    'Harp',
+    'Felt piano',
+    'Rhodes-style',
+    'Vibraphone',
+    'Handpan',
+    'Meridian',
+    'Flute',
+    'Synth brass',
+    'FM bell',
+  ];
 // The pitches of a melody and how much each is heard, for choosing chords to go under it.
 export const tuneOf = planets =>
   planets.filter(p => p.on && isPitched(p)).map(p => [p.n, (p.chance * p.level) / p.period]);
@@ -165,7 +177,9 @@ export function chooserFrom(random = Math.random) {
 }
 
 // The long sounds behind a song's harmony.
+// The saw pad is a favorite, so it comes up twice as often.
 const padSounds = [
+  'Saw pad',
   'Warm organ',
   'Flute',
   'Bowed strings',
@@ -175,6 +189,10 @@ const padSounds = [
   'Triangle pad',
   'Sweep pad',
   'Choir pad',
+  'Solar wind',
+  'Android choir',
+  'Star static',
+  'Pulsar',
 ];
 
 export function composeSong(random = Math.random) {
