@@ -502,8 +502,14 @@ test('new songs use everything Meridian can do, without crowding', () => {
       backbeat = p => ['Snare', 'Clap'].includes(instruments[p.voice]) && p.chance >= 90,
       basses = planets.filter(p => jobOf(p) === 'bass'),
       lowest = Math.min(...basses.map(p => p.n));
-    assert.ok(planets.some(p => p.on && backbeat(p)), 'the backbeat plays');
-    assert.ok(basses.some(p => p.on && p.n === lowest), 'the lowest bass plays');
+    assert.ok(
+      planets.some(p => p.on && backbeat(p)),
+      'the backbeat plays',
+    );
+    assert.ok(
+      basses.some(p => p.on && p.n === lowest),
+      'the lowest bass plays',
+    );
     for (const track of parts)
       for (const note of track.notes) {
         const p = { ...note, track },
@@ -665,9 +671,8 @@ test('some songs have a bass line, and the bass gets time to itself', () => {
     const song = composeSong(random),
       tracks = toTracks(song),
       form = new Form(song),
-      bass = tracks
-        .flatMap(track => track.planets)
-        .find(p => jobOf(p) === 'bass' && p.arp !== null);
+      planets = tracks.flatMap(track => track.planets),
+      bass = planets.find(p => jobOf(p) === 'bass' && p.arp !== null);
     form.follow(tracks, clockOf(tracks));
     for (const [p, layer] of form.cast) if (layer === 'guest') called[jobOf(p)]++;
     if (bass) {
@@ -864,11 +869,8 @@ test('sounds are dealt like cards, and the decks survive a visit', () => {
   let decks = new Decks();
   for (let k = 0; k < 600; k++) {
     decks = new Decks(JSON.parse(JSON.stringify(decks)));
-    const used = new Set(
-      planetsOf(composeSong(random, { decks }))
-        .filter(p => jobOf(p) === 'bass')
-        .map(p => instruments[p.voice]),
-    );
+    const planets = planetsOf(composeSong(random, { decks })),
+      used = new Set(planets.filter(p => jobOf(p) === 'bass').map(p => instruments[p.voice]));
     assert.equal(used.size, 1, 'one bass sound in each song');
     basses.push(...used);
   }
@@ -968,7 +970,7 @@ test('planets are steered to the meridian for every note, and never turn back', 
         ends = [from, to].map(beat => along({ from, to, ...path }, beat));
       assert.ok(Math.abs(from - call) < 0.021, 'a stretch begins on the call');
       if (path.natural) continue;
-      assert.ok(ends.every(turn => Math.abs(turn - Math.round(turn)) < 1e-6), ends.join());
+      for (const turn of ends) assert.ok(Math.abs(turn - Math.round(turn)) < 1e-6, ends.join());
       let before = 0;
       for (let i = 0; i <= 40; i++) {
         const turn = along({ from, to, ...path }, from + ((to - from) * i) / 40);
