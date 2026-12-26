@@ -38,7 +38,7 @@ function showReport() {
   el.route.checked = engine.element;
   el.report.textContent = [
     [
-      'Meridian V3.2',
+      'Meridian V4.0',
       installed ? 'installed app' : 'browser tab',
       innerWidth + '×' + innerHeight + ' of ' + screen.width + '×' + screen.height,
     ].join(' · '),

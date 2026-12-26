@@ -1,7 +1,7 @@
 // The song that is open, the engine that plays it and which part of it is on screen.
 // Nothing here knows how a galaxy looks. Colors, buttons and drawings are in looks.js.
 import { wrap, frac } from '../core.js';
-import { VERSION, LEVELS, Library } from '../songs.js';
+import { VERSION, LEVELS, Library, PLAIN, characterOf } from '../songs.js';
 import { Engine } from '../audio.js';
 import { memory, KEYS } from './storage.js';
 
@@ -38,9 +38,8 @@ export const mix = {
   home: { root: 2, scale: 'Major' },
   // Semitones the whole song has moved since it began.
   drift: 0,
-  // Whether the song moves through intros, builds and drops, and the seed that picks them.
-  arranged: false,
-  seed: 0,
+  // Whether it is arranged, how daring it is, its chords and so on. See songs.js.
+  ...PLAIN,
   // What Restart returns to: a preset's number, or a song with the key of its place in the list.
   start: 0,
   previous: null,
@@ -66,8 +65,7 @@ export function capture(title = mix.title) {
     home: { ...mix.home },
     drift: mix.drift,
     beat: wrap(clock.beatAt(now), 48),
-    arranged: mix.arranged,
-    seed: mix.seed,
+    ...characterOf(mix),
     parts: tracks.map(track => ({
       num: track.num,
       den: track.den,

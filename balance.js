@@ -68,6 +68,53 @@ function riffOf([melody]) {
   return threes.reduce((best, three) => (length(three) < length(best) ? three : best));
 }
 
+// Shapes that a tune can follow, from 0 to 1 over its length. Rising and falling back is the most
+// familiar, so it comes up most.
+const arch = x => Math.sin(Math.PI * x),
+  shapes = [arch, arch, arch, x => x, x => 1 - x, x => 1 - arch(x)];
+// Gives the riff the pitches that follow a shape best, and swaps the others around. Daring songs
+// can leave them where chance put them, or keep one wrong note, which repeats until it is right.
+function shapeRiff(parts, daring, { often, pick }) {
+  const [melody] = parts,
+    riff = riffOf(parts),
+    loop = together(riff.map(p => p.period)),
+    hits = riff
+      .flatMap((p, who) =>
+        Array.from({ length: loop / p.period }, (_, k) => ({
+          who,
+          at: (k + 1 - p.phase) * p.period,
+        })),
+      )
+      .sort((a, b) => a.at - b.at),
+    shape = pick(shapes);
+  if (!often(daring * 50)) {
+    const pitches = melody.notes.map(p => p.n),
+      low = Math.min(...pitches),
+      span = Math.max(1, Math.max(...pitches) - low),
+      miss = three =>
+        hits.reduce(
+          (sum, { who, at }) => sum + ((three[who] - low) / span - shape(at / loop)) ** 2,
+          0,
+        ),
+      threes = pitches.flatMap((a, i) =>
+        pitches.flatMap((b, j) =>
+          pitches.flatMap((c, k) => (i !== j && j !== k && i !== k ? [[a, b, c]] : [])),
+        ),
+      ),
+      best = threes.reduce((a, b) => (miss(b) < miss(a) ? b : a)),
+      left = [...pitches];
+    for (const n of best) left.splice(left.indexOf(n), 1);
+    for (const p of melody.notes) p.n = riff.includes(p) ? best[riff.indexOf(p)] : left.shift();
+  }
+  if (often(daring * 40)) pick(riff).n += pick([-1, 1]);
+}
+// The bars that the riff takes to come around, as 1, 2 or 4.
+function riffBars(parts) {
+  const [{ num, den }] = parts,
+    beats = (together(riffOf(parts).map(p => p.period)) * den) / num;
+  return [1, 2, 4].find(bars => beats <= bars * 4) ?? 4;
+}
+
 // ---- What makes it special ------------------------------------------------
 const everyArp = Object.keys(arps).slice(1),
   everyPattern = octaves.map((pattern, i) => i).slice(1),
@@ -134,6 +181,8 @@ function addStar(song, fast, funky, { often, pick, some }) {
 // ---- The bass line ----------------------------------------------------------
 const PLUCK = instruments.indexOf('Pluck bass'),
   PULSE = instruments.indexOf('Pulse bass'),
+  ACID = instruments.indexOf('Acid bass'),
+  FUZZ = instruments.indexOf('Fuzz bass'),
   arpId = name => String(arps.findIndex(arp => arp[0] === name)),
   // Jumps that only go up, since a bass much lower would hardly be heard.
   jumps = ['Up and back', 'Double bounce', 'Odd spark', 'Staircase pair'].map(name =>
@@ -145,7 +194,7 @@ const lowestOf = ({ notes }) => notes.reduce((low, p) => (p.n <= low.n ? p : low
 function addBassLine([, harmony], mood, { often, pick }) {
   const bass = lowestOf(harmony);
   Object.assign(bass, {
-    voice: pick([PLUCK, PLUCK, PULSE]),
+    voice: pick([PLUCK, PLUCK, PULSE, ACID, FUZZ]),
     arp: pick([INSTRUMENT_ARP, INSTRUMENT_ARP, arpId('Root anchor')]),
     period: pick(mood === 'bright' ? [2, 4] : [4]),
     // A hair before the meridian, so that it lands on the first beat.
@@ -204,10 +253,14 @@ function restPlanets(song, room, carriers, { pick, some }) {
 
 // Tries stars until one fits. A song too full for any of them goes without.
 export function balance(song, { mood, fast, chooser }) {
-  const room = ROOM[mood];
-  steadyKick(song.parts);
-  for (const p of riffOf(song.parts))
-    p.chance = Math.max(p.chance, chooser.pick([85, 90, 95, 100]));
+  const room = ROOM[mood],
+    { daring, parts } = song,
+    { often, pick } = chooser;
+  steadyKick(parts);
+  shapeRiff(parts, daring, chooser);
+  // The riff can be counted on. Daring songs sometimes let a note of it go missing.
+  for (const p of riffOf(parts)) p.chance = often(daring * 60) ? pick([85, 90, 95]) : 100;
+  song.phrase = riffBars(parts);
   for (let left = TRIES; ; left--) {
     const draft = structuredClone(song),
       funky = left > 0 && !fast.includes(1) && chooser.often(45),

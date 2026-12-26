@@ -244,3 +244,17 @@ test('an unsaved mix in a backup can be recovered, once', () => {
   delete older.unsaved;
   assert.ok(to.openMix(JSON.stringify(older)), 'older backups do not say, so ask');
 });
+test('a song keeps its character, and odd values fall back', () => {
+  const song = composeSong(seeded(9)),
+    strange = {
+      ...song,
+      daring: 7,
+      phrase: 3,
+      answers: 'yes',
+      chords: { loop: [{ step: 40 }], bars: 2 },
+    },
+    read = readSong(strange).song;
+  assert.deepEqual([read.daring, read.phrase, read.answers, read.chords], [0, 2, false, null]);
+  const chords = { loop: [{ step: 0 }, { jump: -2 }], bars: 4, blur: true };
+  assert.deepEqual(readSong({ ...song, chords }).song.chords, chords);
+});

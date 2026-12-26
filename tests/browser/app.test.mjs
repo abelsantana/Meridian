@@ -105,7 +105,7 @@ const more = page =>
 const KEY = 'meridian.v3.saved.1',
   fixture = () => readFileSync('tests/fixtures/v3-saved.json', 'utf8');
 
-test('V1, V2 and V3.2 load without errors', async t => {
+test('V1, V2 and V4.0 load without errors', async t => {
   for (const path of ['', 'versions/v1/', 'versions/v2/'])
     assert.deepEqual((await open(t, { path })).problems, []);
 });
@@ -275,7 +275,7 @@ test('pause, reset and song changes cancel notes that have not started', async t
 test('output never exceeds full scale, even with every hit aligned', async t => {
   const p = await open(t, { songs: true });
   const peaks = await p.evaluate(async () => {
-    const { core, book } = meridian,
+    const { book, form, harmony } = meridian,
       { Engine } = await import('/audio.js'),
       out = {};
     const render = async (name, song, volume = 0.6, seconds = 20) => {
@@ -289,6 +289,11 @@ test('output never exceeds full scale, even with every hit aligned', async t => 
       e.clock.bpm = song.bpm;
       e.clock.reset();
       e.open();
+      // Everything that a new song can do at once.
+      if (song.arranged) e.form = new form.Form(song);
+      if (song.chords) e.harmony = new harmony.Harmony(song.chords);
+      e.daring = song.daring;
+      e.prepare();
       e.clock.t0 = 0.05;
       e.schedule(0, seconds);
       const b = await ctx.startRendering();
@@ -2122,7 +2127,7 @@ test('a stored note is the same as a live one, for every pitched instrument', as
     }
     return worst;
   });
-  assert.equal(Object.keys(off).length, 36);
+  assert.equal(Object.keys(off).length, 74);
   for (const name in off) assert.ok(off[name] < 1e-4, name + ' ' + off[name]);
 });
 test('music carries on by itself when the sound is taken without warning and given back', async t => {
@@ -2782,22 +2787,31 @@ test('an arranged song breaks down, drops on the beat, and can be set free', asy
     e.edit(() => {
       const beat = e.form.from + drop.at;
       for (const track of tracks) for (const q of track.planets) e.clock.place(q, 0.3);
-      e.clock.total = beat - 2;
-      window.dropAt = beat;
+      e.clock.total = beat - 6;
     });
+    // The drop has moved to where the kick comes around.
+    window.dropAt = e.form.from + e.form.round(0).parts.find(part => part.lands).at;
     rung.length = 0;
     return dropAt;
   });
   await p.waitForFunction(
     beat => meridian.engine.clock.beatAt(meridian.engine.now()) > beat + 0.5,
     beat,
-    { timeout: 9000 },
+    { timeout: 25000 },
   );
   const together = await p.evaluate(() => {
     const t = meridian.engine.clock.timeOf(dropAt);
     return new Set(rung.filter(n => Math.abs(n.t - t) < 0.002).map(n => n.p)).size;
   });
-  assert.ok(together >= 4, together + ' planets on the drop');
+  assert.ok(together >= 3, together + ' planets on the drop');
+  const due = await p.evaluate(() => {
+    const { engine: e } = meridian,
+      t = e.clock.timeOf(dropAt),
+      [kick] = e.form.planetsOf('kick'),
+      turns = e.clock.at(kick, t);
+    return Math.abs(turns - Math.round(turns)) * kick.period;
+  });
+  assert.ok(due < 0.02, 'the kick is due by itself: ' + due);
   await p.click('#arrange');
   assert.equal(await text('#arrange'), 'Arrange off');
   assert.equal(await p.evaluate(() => meridian.engine.form), null);
@@ -2893,5 +2907,119 @@ test('new songs are one tap away on the main page', async t => {
   assert.equal(await title(), 'Slow Bloom');
   await p.evaluate(() => meridian.focusTrack(0));
   assert.ok(await p.isHidden('#explore'));
+  assert.deepEqual(p.problems, []);
+});
+test('chords can be heard, changed and taken away, and are saved', async t => {
+  const p = await open(t, { w: 402, h: 874, ...phone }),
+    line = () => p.textContent('#chordLine');
+  await p.click('#title');
+  assert.match(await line(), /^One chord throughout/);
+  assert.ok(await p.isDisabled('#oneChord'));
+  await p.click('#newChords');
+  const chords = await line();
+  assert.match(chords, /^[A-G][♯♭]?[m°]?( → [A-G][♯♭]?[m°]?)+ · /);
+  await p.click('#keyGuide form button');
+  // The bass follows, and the melody stays.
+  const heard = await p.evaluate(() => {
+    const { engine: e, tracks } = meridian,
+      { loop, bars } = e.harmony,
+      at = loop.findIndex(c => c.step !== 0) * bars * 4 + 1,
+      [low] = [...tracks[1].planets].sort((a, b) => a.n - b.n),
+      t = e.clock.timeOf(at);
+    return [
+      e.noteAt(low, t) !== low.n,
+      e.noteAt(tracks[0].planets[0], t) === tracks[0].planets[0].n,
+    ];
+  });
+  assert.deepEqual(heard, [true, true]);
+  await p.click('#play');
+  await wait(p, 6000);
+  assert.equal(await p.evaluate(() => meridian.engine.status), 'playing');
+  await p.reload();
+  await wait(p, 300);
+  await p.click('#title');
+  assert.equal(await line(), chords);
+  await p.click('#oneChord');
+  assert.match(await line(), /^One chord/);
+  assert.equal(await p.evaluate(() => meridian.capture().chords), null);
+  assert.deepEqual(p.problems, []);
+});
+test('new songs play on through chords, answers and surprises', async t => {
+  const p = await open(t);
+  await p.evaluate(() => {
+    const { book, change } = meridian;
+    let song;
+    do song = book.composeSong();
+    while (!song.chords || !song.answers || song.daring < 0.5);
+    change({ ...song, bpm: 150 }, 0, true);
+  });
+  await p.click('#play');
+  for (let i = 0; i < 12; i++) {
+    await wait(p, 1500);
+    if (i === 5) await p.evaluate(() => meridian.engine.edit(() => {}));
+  }
+  const r = await p.evaluate(() => ({
+    status: meridian.engine.status,
+    skipped: meridian.engine.clock.skipped,
+    notes: meridian.engine.notes.length,
+  }));
+  assert.deepEqual([r.status, r.skipped], ['playing', 0]);
+  assert.ok(r.notes < 120, String(r.notes));
+  assert.deepEqual(p.problems, []);
+});
+test('pads swell, hold and fade at a level that sits with the others', async t => {
+  const p = await open(t);
+  const heard = await p.evaluate(async () => {
+    const { book } = meridian,
+      { Engine } = await import('/audio.js'),
+      rate = 24000,
+      out = {};
+    const play = async (voice, pitch) => {
+      const ctx = new OfflineAudioContext(1, rate * 7, rate),
+        tracks = book.preset(0).parts.map((x, i) => {
+          const track = { ...x, index: i };
+          track.planets = x.notes.map((n, j) => ({ ...n, track, index: j }));
+          return track;
+        }),
+        engine = new Engine(tracks, { ctx });
+      engine.clock.reset();
+      engine.open();
+      engine.pitched({ out: ctx.destination, sources: [], end: 0 }, voice, pitch, 0, 1);
+      const wave = (await ctx.startRendering()).getChannelData(0),
+        level = (from, to) => {
+          const part = wave.slice(from * rate, to * rate);
+          return Math.sqrt(part.reduce((sum, x) => sum + x * x, 0) / part.length);
+        };
+      return [
+        level(0, 0.05),
+        level(1, 2),
+        level(6.6, 7),
+        wave.reduce((most, x) => Math.max(most, Math.abs(x)), 0),
+      ];
+    };
+    const names = [
+      'Dusk pad',
+      'Saw pad',
+      'Square pad',
+      'Triangle pad',
+      'Sweep pad',
+      'Choir pad',
+      'Solar wind',
+      'Android choir',
+      'Star static',
+      'Pulsar',
+    ];
+    for (const name of names)
+      out[name] = await Promise.all([48, 60, 72].map(n => play(book.instruments.indexOf(name), n)));
+    return out;
+  });
+  const { 'Dusk pad': usual, ...pads } = heard;
+  for (const [name, notes] of Object.entries(pads))
+    notes.forEach(([start, middle, end, peak], i) => {
+      const [, level] = usual[i];
+      assert.ok(start < middle * 0.4, name + ' swells in');
+      assert.ok(middle > level * 0.35 && middle < level * 2, name + ' ' + middle / level);
+      assert.ok(end < 1e-3 && peak < 0.4, name + ' ends, and never bursts');
+    });
   assert.deepEqual(p.problems, []);
 });

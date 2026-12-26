@@ -1,4 +1,4 @@
-# Playing Meridian V3.2
+# Playing Meridian V4.0
 
 Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. In *Slow Bloom*, Andromeda's fifth planet is its fastest. All three galaxies play together, even when you zoom in on one.
 
@@ -26,7 +26,7 @@ For commercial music and media, use **Made with Meridian**. For commercial apps 
 | Andromeda | Bass and harmony | Try Sparse to leave space while the outermost planet keeps playing. |
 | Whirlpool | Percussion | Lower the hi-hat chance and leave the kick steady. |
 
-Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview. Any of the 18 planets can play any of the 27 instruments.
+Tap a galaxy or its name to edit it. Use **Galaxies** to return to the overview. Any of the 18 planets can play any of the 46 instruments.
 
 - **Change timing.** Drag a planet around its orbit. Release it just before the golden meridian to hear it soon. Its speed stays the same. For small moves, or from a keyboard, use the quarter-beat buttons in **Celestials**.
 - **Shape each planet.** Open a galaxy and choose **Celestials** to set its sound, volume and hit chance. **More** holds its timing, octave and arpeggio, and names the ones you have changed. When you move a planet in time, Meridian shows how far it is from where the song began, and one tap takes it back. Volume goes from 0% to 150%, and 100% is the original level.
@@ -75,6 +75,10 @@ Meridian uses the least power when it isn't drawing. The music sounds the same w
 
 Open **Harmonies**. Planet 1 is closest to the sun and planet 6 is farthest away. Pick a pitch for each one. Sounds are on the **Celestials** page. In C3 and C4 the number tells you the octave. C4 sounds one octave higher.
 
+For long, wide chords, try the pads. **Saw pad** is warm and full, **Square pad** hollow, **Triangle pad** soft, **Sweep pad** opens and closes slowly, and **Choir pad** sings an open vowel. The other synths are livelier. **Synth pluck** is short and bright, **Soft lead** sings with a late vibrato, **FM bell** rings, and **Synth brass** swells. Under them, **Acid bass** squelches and **Wobble bass** rocks slowly.
+
+Some come from farther out. **Solar wind** is tuned air, **Android choir** opens its mouth as it sings, **Star static** jumps between colors and **Pulsar** flashes. **Moon chime** is metallic, **Comet pluck** falls onto its note, **Arcade lead** is thin and bright, and **Fuzz bass** growls.
+
 **All planets** gives the six planets the same instrument. **Piano & melody** and **Drums & percussion** each assign six different sounds. These sets keep your pitches. Choose an **Arpeggio** to hear a short sequence on a pitched hit, or **Off** for single notes. In seven-note scales the arpeggio plays the chord built on that step, so B in C major gives B–D–F. In pentatonic, blues and chromatic scales, or on a note outside the scale, it uses the nearest scale notes at least three and seven semitones above.
 
 Every arpeggio uses four tones: the note, the third and fifth above it, and its octave.
@@ -90,7 +94,7 @@ Every arpeggio uses four tones: the note, the third and fifth above it, and its 
 | **Root anchor** | The note itself between every other tone. Pluck bass and Pulse bass leave out the third |
 | **Odd cell (3)** and **(5)** | Three or five steps, for rhythms that don't divide by four |
 
-If a planet comes around before its arpeggio ends, the arpeggio starts over. With **Instrument default**, Bowed strings and Dusk pad play the next step at each crossing instead, so a slow chord builds over several orbits. Drums never play arpeggios. Xylophone, Kalimba, Glass bells and Flute play their default an octave higher, which the note names don't show.
+If a planet comes around before its arpeggio ends, the arpeggio starts over. With **Instrument default**, Bowed strings and most of the pads play the next step at each crossing instead, so a slow chord builds over several orbits. Drums never play arpeggios. Xylophone, Kalimba, Glass bells and Flute play their default an octave higher, which the note names don't show.
 
 **Octave shift** moves a whole galaxy down or up an octave. **Celestials → More** has the same buttons for one planet. **Octave pattern** moves each note between octaves as it plays:
 
@@ -148,13 +152,21 @@ To move the whole song higher or lower, tap the key. **Lower** and **Higher** mo
 | Part | What happens |
 | --- | --- |
 | Groove | The bass, kick and riff. A new song opens here, so you soon know what it sounds like |
-| Main | The heart of the song: the riff over steady bass and drums, for most of a minute. There is always a Main between changes |
+| Main | The heart of the song: the riff over steady bass and drums, for most of a minute. There is always a Main between changes, and it waits for the riff to finish |
 | Breakdown | The song thins out: to the riff and the kick, to the drums, to the melody, or to the bass line on its own |
 | Variation | Resting planets take over part of the melody |
-| Build and Drop | The bass or the chords go, then the kick, sometimes with a held breath. Then every planet lands on one beat, with the extra drums and the resting planets. In some drops the chords wait, and leave the first half to the bass |
+| Build and Drop | The bass or the chords go, then the kick, sometimes with a held breath. The drop waits for the beat where the kick and the bass would come in by themselves, and brings the extra drums and the resting planets. In some drops the chords wait, and leave the first half to the bass |
 | Outro and Intro | Two bars to thin out, and two quiet bars to begin again with a different plan |
 
+The parts listen to each other. The riff plays three times the same, and the fourth time it can jump, change, pause or land on a wrong note. In some songs it leaves a gap, and the rest of the melody answers.
+
 The countdown shows what comes next. Planets that are waiting are dimmed, and they keep moving, so they stay in time. If you switch a planet off, it stays off in every part.
+
+## Move through chords
+
+Tap the song's title to see its **Chords**. In about seven new songs in ten, the bass and Andromeda move through two to five chords, under a melody they were picked to suit. In an arranged song the first Main hints at them, later ones use them all, and a drop starts them again. **New chords** rolls a different set for any song, and **Stay on one** takes them away.
+
+Theory sets the odds here. Long notes keep to the chord, because a wrong one lingers, and the wrong notes are left to the melody. Each new song rolls how daring it is. Gentle ones mostly stay in key. Daring ones borrow chords from outside it, let the melody slip onto wrong notes, or build the riff around one wrong note until it sounds right.
 
 ## Make a new song and come back to it
 

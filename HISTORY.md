@@ -99,6 +99,19 @@ The developer supplied the octave patterns, the arpeggio orders, the settings fo
 | Updates that arrive whole | The developer’s iPhone paired a new page with older code after an update | A page that checks its code and refreshes itself, and an offline copy that is only kept once every file is verified |
 | Timing marker | The developer wanted to see where a moved planet started | The distance from its start, and a way back |
 
+## V4.0 · Musicianship
+
+The developer supplied research on music theory, set the rule that theory guides and never decides, and tuned the results by ear. Claude did follow-up research, measured thousands of generated songs and wrote the code.
+
+| Addition | Idea and direction | What Claude built |
+| --- | --- | --- |
+| Musicians who listen | The developer wanted the galaxies to sound like players listening to each other, and supplied research on music theory and perception | Chords that move, a riff with a shape, planned surprises and answers between parts |
+| Theory as a guide | The developer asked for clashes, wrong notes and experiments, with no strict rules | A daring that each song rolls for itself, which sets how often every rule is broken |
+| Pads with more to them | The developer wanted saw and other waves behind the harmony | Five pads made from saw, square and triangle waves through moving filters |
+| Long notes in tune | The developer heard chords that were off more often than not, and the same few melody sounds | Pads and basses that share one chord, chords picked to suit the melody, and equal odds for twelve melody sounds |
+| Drops that belong to the song | The developer heard drops land on a timed interval instead of the song's own pattern | A drop waits for the beat where the kick and the bass are due, so its build can be shorter or longer. Other changes wait for the riff to finish |
+| More from the synth | The developer liked the pads and wanted other sounds made the same way | Fourteen more synths, using FM, ring modulation, tuned noise, distortion, pulse waves, pitch dives, stepped filters and moving vowels |
+
 ## Why the randomizer works this way
 
 The developer wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.

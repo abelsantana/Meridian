@@ -2,7 +2,8 @@
 import { chancePatterns, scaleNotes, scales } from './core.js';
 import { balance } from './balance.js';
 import { newSeed } from './form.js';
-import { arrange, instruments, lowVoices, note, titles } from './songs.js';
+import { writeChords } from './harmony.js';
+import { arrange, instruments, isPitched, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
 // Each row lists the choices for one planet. Orbits are in beats, chances in percent.
@@ -131,30 +132,73 @@ const loudness = {
   Shaker: [0.3, 0.4, 0.5],
   Ride: [0.2, 0.3, 0.4],
 };
-const duets = [
-  ['Meridian', 'Marimba'],
-  ['Vibraphone', 'Rhodes-style'],
-  ['Kalimba', 'Harp'],
-  ['Handpan', 'Meridian'],
-  ['Felt piano', 'Vibraphone'],
-  ['Marimba', 'Kalimba'],
-  ['Acoustic piano', 'Rhodes-style'],
-  ['Xylophone', 'Vibraphone'],
-  ['Glass bells', 'Felt piano'],
-];
+// The sounds that carry melodies, by family. A melody is shared by two sounds from different
+// families, so that no two songs in a row lean on the same kind of sound for long.
+const families = [
+    ['Vibraphone', 'Handpan', 'Glass bells'],
+    ['Marimba', 'Kalimba', 'Xylophone'],
+    ['Felt piano', 'Rhodes-style', 'Acoustic piano'],
+    ['Harp', 'Meridian', 'Flute'],
+    ['Synth pluck', 'Soft lead', 'FM bell'],
+    ['Moon chime', 'Comet pluck', 'Arcade lead'],
+  ],
+  // The soft ones among them, which can also color the harmony.
+  soft = [
+    'Harp',
+    'Felt piano',
+    'Rhodes-style',
+    'Vibraphone',
+    'Handpan',
+    'Meridian',
+    'Flute',
+    'Synth brass',
+    'FM bell',
+  ];
+// The pitches of a melody and how much each is heard, for choosing chords to go under it.
+export const tuneOf = planets =>
+  planets.filter(p => p.on && isPitched(p)).map(p => [p.n, (p.chance * p.level) / p.period]);
 const beginnings = ['Blue', 'Low', 'Soft', 'Pale', 'Red', 'Cold', 'Gold', 'Deep', 'Slow', 'Still'],
   endings = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'],
   gentle = ['Low', 'Soft', 'Slow', 'Still'];
 
-export function composeSong(random = Math.random) {
-  const int = n => Math.floor(random() * n),
-    pick = list => list[int(list.length)],
-    choose = (...list) => pick(list),
+// Ways to leave things to chance.
+export function chooserFrom(random = Math.random) {
+  const int = n => Math.floor(random() * n);
+  return {
+    int,
+    pick: list => list[int(list.length)],
+    often: percent => random() * 100 < percent,
     // Several different items, in random order.
-    some = (list, count) => {
+    some(list, count) {
       const left = [...list];
       return Array.from({ length: count }, () => left.splice(int(left.length), 1)[0]);
     },
+  };
+}
+
+// The long sounds behind a song's harmony.
+// The saw pad is a favorite, so it comes up twice as often.
+const padSounds = [
+  'Saw pad',
+  'Warm organ',
+  'Flute',
+  'Bowed strings',
+  'Dusk pad',
+  'Saw pad',
+  'Square pad',
+  'Triangle pad',
+  'Sweep pad',
+  'Choir pad',
+  'Solar wind',
+  'Android choir',
+  'Star static',
+  'Pulsar',
+];
+
+export function composeSong(random = Math.random) {
+  const chooser = chooserFrom(random),
+    { int, pick, often, some } = chooser,
+    choose = (...list) => pick(list),
     orbits = rows => rows.map(pick).sort((a, b) => a - b);
   const mood = choose('calm', 'steady', 'bright'),
     { tempos, melody, chords, bass, drums, speeds } = moods[mood],
@@ -167,11 +211,11 @@ export function composeSong(random = Math.random) {
     third = steps.find(step => step >= 3),
     fifth = 7;
   // Each kind of movement comes up on its own, and lands on any galaxy that can use it.
-  const often = percent => random() * 100 < percent,
-    luck = often(50) ? choose([0], [1], [0, 1]) : [];
+  const luck = often(50) ? choose([0], [1], [0, 1]) : [];
 
-  const duet = pick(duets).map(id),
-    pad = id(choose('Warm organ', 'Flute', 'Bowed strings', 'Dusk pad')),
+  const duet = some(families, 2).map(family => id(pick(family))),
+    pad = id(pick(padSounds)),
+    color = pick(soft.map(id).filter(v => !duet.includes(v) && v !== pad)),
     low = pick(lowVoices),
     // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
     // sing over slow ones, and sometimes in any order.
@@ -204,7 +248,7 @@ export function composeSong(random = Math.random) {
       ...orbits(chords).map(period =>
         note(
           root + 12 + choose(0, third, fifth),
-          choose(pad, pad, id('Meridian')),
+          choose(pad, pad, color),
           period,
           int(period),
           dice(1, 60, 70, 80, 90, 100),
@@ -248,6 +292,13 @@ export function composeSong(random = Math.random) {
       Object.assign(song.parts[i], { num, den });
       if (num > den) fast.push(i);
     }
-  Object.assign(song, { arranged: true, seed: newSeed(random) });
-  return balance(song, { mood, fast, chooser: { often, pick, some } });
+  // How far it strays from the rules. Most songs stray a little, and a few a lot.
+  const daring = Math.round(random() ** 1.4 * 100) / 100;
+  Object.assign(song, { arranged: true, seed: newSeed(random), daring, answers: often(40) });
+  const done = balance(song, { mood, fast, chooser });
+  // Many songs stay on one chord, which has a pull of its own.
+  done.chords = often(30)
+    ? null
+    : writeChords(home, song.bpm, daring, chooser, tuneOf(done.parts[0].notes));
+  return done;
 }

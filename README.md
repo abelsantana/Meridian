@@ -44,7 +44,7 @@ Try **Harmonies** to change the scale or build an arpeggio. Leave **Beat Lock** 
 
 The countdown tracks when all 18 planets return to their starting positions. Even then, the notes you hear may be different. Each planet gets a fresh chance to play on every pass.
 
-**New sky** writes calm, steady or quick songs. It chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 27 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
+**New sky** writes calm, steady or quick songs. It chooses notes, instruments and rhythms from a set of musical rules. Web Audio synthesizes all 46 instruments on your device. No recordings, remote generation services or AI models are involved in playback.
 
 ## On your phone
 
@@ -66,6 +66,8 @@ No build step and no runtime dependencies.
 | `core.js` | Scales, chords, spelling, transposition, loop length and the transport. No browser access |
 | `movement.js` | Arpeggios and octave patterns, for a galaxy or a planet |
 | `form.js` | Arrangements: which planets play in each part, and where drops land |
+| `harmony.js` | Chords: how they are chosen, and how the bass and Andromeda follow them |
+| `waves.js` | Synth sounds made from saw, square and triangle waves, moving filters, FM, ring modulation and tuned noise |
 | `presets.js` | The six built-in songs |
 | `songs.js` | The song format, checks and the saved library |
 | `compose.js` | The rules that **New sky** writes songs with |
@@ -109,7 +111,7 @@ npm run stamp         # after changing any app file, before committing
 
 It started with an open invitation to ChatGPT: build anything you want. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
 
-Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1 and V3.2. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
+Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1 through V4.0. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
 
 *Born from curiosity. Built through collaboration. Brought to life by you.*
 
