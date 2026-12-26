@@ -11,6 +11,13 @@ const THIN = 0.2;
 // The most resting planets that are called in at once.
 const GUESTS = 2;
 
+// Random numbers for a seed. The first few of nearby seeds are alike, so they are skipped.
+function warm(seed) {
+  const random = seeded(1 + (seed % 2147483646));
+  for (let i = 0; i < 5; i++) random();
+  return random;
+}
+
 // ---- Layers -----------------------------------------------------------------
 // Every planet belongs to one layer. `guest` planets rest until the form calls them in.
 const KICK = 7,
@@ -24,8 +31,9 @@ const activity = p => ((p.chance / 100) * p.track.num) / p.track.den / p.period;
 // Likely enough to play that a listener will know the tune when it comes around.
 const isSteady = p => p.chance >= 80;
 const busiestFirst = planets => [...planets].sort((a, b) => activity(b) - activity(a));
-// `tracks` are galaxies with their planets. Returns a map from planet to layer.
-export function castOf(tracks) {
+// `tracks` are galaxies with their planets. Returns a map from planet to layer. `seed` picks which
+// of the resting planets are called in, so that every galaxy gets a turn.
+export function castOf(tracks, seed = 1) {
   const cast = new Map(),
     playing = tracks.flatMap(track => track.planets).filter(p => p.on),
     give = (planets, layer) => planets.forEach(p => cast.set(p, layer)),
@@ -50,8 +58,10 @@ export function castOf(tracks) {
     pitched.filter(p => p.track.index !== 0),
     'chords',
   );
-  const resting = tracks.flatMap(track => track.planets).filter(p => !p.on && p.rests);
-  give(resting.slice(0, GUESTS), 'guest');
+  const resting = tracks.flatMap(track => track.planets).filter(p => !p.on && p.rests),
+    random = warm(seed);
+  for (let i = 0; i < GUESTS && resting.length; i++)
+    give(resting.splice(Math.floor(random() * resting.length), 1), 'guest');
   return cast;
 }
 
@@ -71,10 +81,8 @@ const OPENING = 5;
 // a drop, `strikes` names the layers that play together on the first beat, and an empty part is a
 // held breath. Every time through is different. Changes always have a Main between them.
 function writeForm(seed, bpm, opening) {
-  const random = seeded(1 + (seed % 2147483646));
-  // The first numbers of nearby seeds are alike.
-  for (let i = 0; i < 5; i++) random();
-  const often = percent => random() * 100 < percent,
+  const random = warm(seed),
+    often = percent => random() * 100 < percent,
     pick = list => list[Math.floor(random() * list.length)],
     calm = bpm < 80,
     second = bpm / 60 / BAR,
@@ -93,10 +101,16 @@ function writeForm(seed, bpm, opening) {
   const steps = (name, bars, list) => list.forEach(layers => add(name, bars / list.length, layers));
   const main = seconds => add('Main', lasting(seconds, 12, 32), MAIN);
 
-  // The kick stays through most of these.
+  // The kick stays through most of these, and the chords step out of most.
   const breakdowns = [
-    // Down to the pulse and the riff.
-    bars => add('Breakdown', bars, ['lead', 'chords', 'kick']),
+    // Down to the riff and the pulse.
+    bars => add('Breakdown', bars, ['lead', 'kick']),
+    // The bass line on its own over the drums, then with the riff.
+    bars =>
+      steps('Breakdown', bars, [
+        ['bass', 'kick', 'tick'],
+        ['bass', 'kick', 'tick', 'lead'],
+      ]),
     // The rhythm alone, then the riff over the kick.
     bars =>
       steps('Breakdown', bars, [
@@ -123,13 +137,14 @@ function writeForm(seed, bpm, opening) {
       main(STAY);
     },
     drop() {
-      // The bass goes first and the kick last, just before the drop. That gap is what makes it hit.
+      // Either the bass or the chords go first, and the kick last, just before the drop. That gap
+      // is what makes it hit.
       const bars = lasting([10, 15], 4, 8),
-        gap = calm ? 1 : 2;
-      add('Build', bars / 2, ['lead', 'tune', 'chords', 'kick', 'tick']);
-      if (bars / 2 > gap)
-        add('Build', bars / 2 - gap, ['lead', 'tune', 'chords', 'kick', 'tick', 'back']);
-      add('Build', gap, ['lead', 'tune', 'chords', 'tick', 'back', 'fill']);
+        gap = calm ? 1 : 2,
+        under = often(50) ? ['lead', 'tune', 'bass'] : ['lead', 'tune', 'chords'];
+      add('Build', bars / 2, [...under, 'kick', 'tick']);
+      if (bars / 2 > gap) add('Build', bars / 2 - gap, [...under, 'kick', 'tick', 'back']);
+      add('Build', gap, [...under, 'tick', 'back', 'fill']);
       // A held breath: the last beats before the drop are silent.
       if (often(60)) {
         at -= pick([1, 2, 2]);
@@ -138,7 +153,12 @@ function writeForm(seed, bpm, opening) {
       }
       // Now and then the first drop is a false one.
       if (often(15)) add('Drop', 2, ['lead']);
-      add('Drop', 8, FULL, { lands: true, strikes: CARRIERS });
+      // Some drops belong to the bass, and the chords wait for the second half.
+      if (often(40)) {
+        const bassy = list => list.filter(layer => layer !== 'chords');
+        add('Drop', 4, bassy(FULL), { lands: true, strikes: bassy(CARRIERS) });
+        add('Drop', 4, FULL);
+      } else add('Drop', 8, FULL, { lands: true, strikes: CARRIERS });
       main(STAY_LONG);
     },
   };
@@ -186,7 +206,7 @@ export class Form {
   }
   // Call when the planets, or what they play, have changed.
   follow(tracks) {
-    this.cast = castOf(tracks);
+    this.cast = castOf(tracks, this.seed);
     this.hits = {};
     for (const [p, layer] of this.cast) {
       const heard = !p.track.mute && p.track.level > 0 && p.level > 0;

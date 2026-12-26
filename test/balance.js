@@ -74,7 +74,7 @@ const everyArp = Object.keys(arps).slice(1),
   dips = i => !octaves[i][1] || octaves[i][1].some(step => step < 0);
 // Returns the planets that carry it, which never rest. `fast` lists the galaxies at more than the
 // song's own speed, where an arpeggio would be a blur.
-function addStar(song, fast, { often, pick, some }) {
+function addStar(song, fast, funky, { often, pick, some }) {
   const calm = [0, 1].filter(i => !fast.includes(i)),
     // Slower planets have longer orbits, which leave room for an arpeggio.
     soloists = calm
@@ -112,10 +112,10 @@ function addStar(song, fast, { often, pick, some }) {
   if (soloists.length) choices.push('soloArp', 'soloArp');
   const star = pick(choices),
     carriers = stars[star]();
-  // One small extra, unless a galaxy already runs at its own speed.
+  // One small extra, unless a galaxy already runs at its own speed or the bass is busy.
   const spare = soloists.filter(p => p.arp === null && p.octave === null),
     even = song.parts.every(track => track.num === track.den);
-  if (even && star !== 'none' && spare.length && often(35)) {
+  if (even && !funky && star !== 'none' && spare.length && often(35)) {
     const extra = pick(spare);
     extra.octave = pick(everyPattern);
     carriers.push(extra);
@@ -131,6 +131,31 @@ function addStar(song, fast, { often, pick, some }) {
   return carriers;
 }
 
+// ---- The bass line ----------------------------------------------------------
+const PLUCK = instruments.indexOf('Pluck bass'),
+  PULSE = instruments.indexOf('Pulse bass'),
+  arpId = name => String(arps.findIndex(arp => arp[0] === name)),
+  // Jumps that only go up, since a bass much lower would hardly be heard.
+  jumps = ['Up and back', 'Double bounce', 'Odd spark', 'Staircase pair'].map(name =>
+    octaves.findIndex(pattern => pattern[0] === name),
+  );
+const lowestOf = ({ notes }) => notes.reduce((low, p) => (p.n <= low.n ? p : low));
+// Turns the lowest bass into a line that moves: root, fifth and octave, in quick short notes that
+// start on the beat and leave a gap to breathe.
+function addBassLine([, harmony], mood, { often, pick }) {
+  const bass = lowestOf(harmony);
+  Object.assign(bass, {
+    voice: pick([PLUCK, PLUCK, PULSE]),
+    arp: pick([INSTRUMENT_ARP, INSTRUMENT_ARP, arpId('Root anchor')]),
+    period: pick(mood === 'bright' ? [2, 4] : [4]),
+    // A hair before the meridian, so that it lands on the first beat.
+    phase: 1 - 1e-9,
+    chance: 100,
+    level: 1,
+  });
+  if (often(60)) Object.assign(bass, { octave: pick(jumps), eachNote: true });
+}
+
 // ---- Who rests ------------------------------------------------------------
 // The planets a song would fall apart without: the riff, the lowest bass, and the kick, backbeat
 // and ticking that keep the pulse.
@@ -139,7 +164,7 @@ const pillars = ([melody, harmony, drums]) => [
   firstKick(drums),
   drums.notes[0],
   drums.notes[2],
-  harmony.notes.reduce((low, p) => (p.n <= low.n ? p : low)),
+  lowestOf(harmony),
 ];
 // Planets switched off at the start are still there for anyone who wants to bring them in.
 function restPlanets(song, room, carriers, { pick, some }) {
@@ -185,7 +210,9 @@ export function balance(song, { mood, fast, chooser }) {
     p.chance = Math.max(p.chance, chooser.pick([85, 90, 95, 100]));
   for (let left = TRIES; ; left--) {
     const draft = structuredClone(song),
-      carriers = left ? addStar(draft, fast, chooser) : [];
+      funky = left > 0 && !fast.includes(1) && chooser.often(45),
+      carriers = left ? addStar(draft, fast, funky, chooser) : [];
+    if (funky) addBassLine(draft.parts, mood, chooser);
     restPlanets(draft, room, carriers, chooser);
     if (!left || busiest(draft) <= room) return draft;
   }
