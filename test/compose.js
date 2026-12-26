@@ -253,8 +253,8 @@ export function composeSong(
     colors = (often(15) ? softBells : soft).filter(v => ![leader, second].includes(v)),
     [color, color2] = some(colors, 2).map(id),
     padSlots = some([...chords.keys()], Math.min(padCount, chords.length)),
-    // With no chord changes to wait for, they come in by themselves more often.
-    padChances = still ? [40, 50, 60] : [15, 20, 25, 30],
+    // With no chord changes to wait for, they come in by themselves a little more often.
+    padChances = still ? [25, 30, 35] : [15, 20, 25, 30],
     low = id(decks.draw('bass', chooser)),
     // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
     // sing over slow ones, and sometimes in any order.
