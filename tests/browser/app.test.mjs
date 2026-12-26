@@ -3047,7 +3047,7 @@ test('long names fit on small phones, and nothing below them moves', async t => 
           ];
         }, title),
       [, usual] = await measure('Soft Rain');
-    for (const title of ['Eight Weightless Red Quasars', 'Lighthouse on the Moon'])
+    for (const title of ['Twenty-One Moonlit Orchids', 'Lighthouse on the Moon'])
       assert.deepEqual(await measure(title), [true, usual, true], title);
     assert.deepEqual(p.problems, []);
   }

@@ -1,2 +1,2 @@
 // Which build this code is. `npm run stamp` writes the same id into index.html.
-export const BUILD = '75e4e489';
+export const BUILD = 'a123b300';

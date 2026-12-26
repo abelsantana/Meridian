@@ -144,7 +144,7 @@ const shapes = [
 
 const MOST_WORDS = 4;
 // The longest name that fits beside the arrows on a small phone.
-const LONGEST = 28;
+const LONGEST = 26;
 // Words that carry a name, in the singular, near enough.
 const keyWords = name =>
   name

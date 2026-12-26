@@ -870,7 +870,7 @@ test('names of new songs hardly ever repeat', () => {
     const words = name.split(' '),
       before = names.slice(Math.max(0, i - 40), i).flatMap(n => n.split(' '));
     lengths[words.length] = (lengths[words.length] ?? 0) + 1;
-    assert.ok(name.length <= 28 && !titles.includes(name) && !jars(name), name);
+    assert.ok(name.length <= 26 && !titles.includes(name) && !jars(name), name);
     assert.ok(!/undefined|\[|\d/.test(name), name);
     for (const word of words)
       if (word.length > 3 && !few.test(word)) assert.ok(!before.includes(word), name);
