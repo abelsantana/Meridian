@@ -1,10 +1,12 @@
 // Synthesis and playback. Every sound starts at an explicit time on the audio clock.
 import { HIGH, SNAP, Transport, frac, frequency, heardPlanets, isLucky } from './core.js';
-import { follows, moved } from './harmony.js';
+import { HOME, above, follows, moved } from './harmony.js';
 import { advances, phrase, pitchesOf } from './movement.js';
 import { isDrum, isPitched, lowVoices } from './songs.js';
 import { NoteStore } from './notestore.js';
-// Attack in seconds and partials [frequency ratio, peak gain, decay end].
+import { isPad, padLength, padLoad, playPad } from './waves.js';
+// Attack in seconds and partials [frequency ratio, peak gain, decay end]. The pads in waves.js
+// are made another way.
 const recipes = {
   0: [
     0.014,
@@ -251,6 +253,10 @@ const tremolos = { 6: [5.3, 0.23], 11: [3.7, 0.13] };
 // Basses that start a little sharp and settle.
 const slides = { 18: 1.042, 19: 1.13 };
 function tone(ctx, n, voice, base, at, scale) {
+  if (isPad(voice))
+    return playPad(ctx, voice, base, at, scale, n.into ?? n.out, (...source) =>
+      begin(n, ...source),
+    );
   const [attack, partials] = recipes[voice];
   let into = n.into ?? n.out;
   if (tremolos[voice]) {
@@ -287,14 +293,16 @@ function tone(ctx, n, voice, base, at, scale) {
 // ---- Stored notes ---------------------------------------------------------
 // Above this many oscillators sounding on average, notes are prepared ahead and replayed.
 const BUSY = 120;
-const lengthOf = voice => Math.max(...recipes[voice][1].map(([, , len]) => len));
-const oscillatorSeconds = voice => recipes[voice][1].reduce((sum, [, , len]) => sum + len, 0);
+const lengthOf = voice =>
+  isPad(voice) ? padLength(voice) : Math.max(...recipes[voice][1].map(([, , len]) => len));
+const oscillatorSeconds = voice =>
+  isPad(voice) ? padLoad(voice) : recipes[voice][1].reduce((sum, [, , len]) => sum + len, 0);
 // Arpeggios play softer, which also changes how a note fades, so they are kept apart.
 const ARPEGGIO = 0.56;
 const softness = steps => (steps.flatMap(step => step.pitches).length > 1 ? ARPEGGIO : 1);
 // What a crossing plays. Drums have no arpeggio and no octaves.
-const stepsOf = (p, i, dice, n) =>
-  isDrum(p.voice) ? [{ at: 0, shift: 0, pitches: [p.n] }] : phrase(p, i, dice, n);
+const stepsOf = (p, i, dice, n, over) =>
+  isDrum(p.voice) ? [{ at: 0, shift: 0, pitches: [p.n] }] : phrase(p, i, dice, n, over);
 // The most often that a daring song lets a planet slip onto a wrong note.
 const SLIPS = 0.14;
 // How quickly a note fades when it is let go: short ones, and ones that make way for the next.
@@ -675,7 +683,7 @@ export class Engine {
       wait = (Math.ceil(turns - 1e-6) - turns) / this.clock.speed(p);
     if (!always && wait < 30 / this.clock.bpm) return;
     p.struck = t;
-    const steps = stepsOf(p, Math.floor(turns), 0.5, this.noteAt(p, t)),
+    const steps = this.phraseAt(p, Math.floor(turns), 0.5, t),
       [{ shift, pitches }] = steps;
     this.letGo(p, t);
     this.ring(p, t, t, steps[0], softness(steps));
@@ -689,13 +697,18 @@ export class Engine {
     if (twist?.octave && n + twist.octave <= HIGH) return n + twist.octave;
     return twist?.move ? moved(n, twist.move, p.track) : n;
   }
+  phraseAt(p, i, dice, t) {
+    const over = this.harmony?.over(p, this.clock.beatAt(t), this.form);
+    return stepsOf(p, i, dice, this.noteAt(p, t), over);
+  }
   // What a crossing plays, with a wrong note now and then. Half of them find the right one a
-  // moment later. The riff is spared, since its surprises are planned.
+  // moment later. The riff is spared, since its surprises are planned, and so are the chords and
+  // the bass, whose notes last too long to be wrong in passing.
   stepsAt(p, { i, r, t }) {
-    const steps = stepsOf(p, i, r, this.noteAt(p, t)),
+    const steps = this.phraseAt(p, i, r, t),
       slip = frac(r * 7919.3);
     if (steps.length > 1 || isDrum(p.voice) || slip >= this.daring * SLIPS) return steps;
-    if (lowVoices.includes(p.voice) || this.form?.isLead(p)) return steps;
+    if (follows(p) || this.form?.isLead(p)) return steps;
     const [right] = steps,
       off = frac(r * 104729.7) < 0.5 ? 1 : -1,
       wrong = { ...right, pitches: right.pitches.map(n => n + off) };
@@ -717,7 +730,7 @@ export class Engine {
       // Notes that passed in silence, such as while the orbits came to rest, are over.
       if (t < earliest || !this.isHeard(p, t)) continue;
       // A long arpeggio can reach into the next chord.
-      if (!first && steps.length > 2) step = stepsOf(p, run.i, run.r, this.noteAt(p, t))[k];
+      if (!first && steps.length > 2) step = this.phraseAt(p, run.i, run.r, t)[k];
       this.ring(p, t, run.t, step, softness(steps));
       this.hits.push({ p, t, first, shift: step.shift, pitches: step.pitches });
     }
@@ -792,7 +805,8 @@ export class Engine {
   preview(p) {
     this.wake();
     const t = this.ctx.currentTime + 0.01,
-      steps = stepsOf(p);
+      over = this.harmony && follows(p) ? above(p, HOME) : null,
+      steps = stepsOf(p, 0, 0, p.n, over);
     this.cancel(t, n => n.p === p && !n.hit);
     for (const step of steps) {
       const wait = step.at * this.sixteenth(p),
@@ -870,7 +884,8 @@ export class Engine {
     const notes = new Map();
     if (planets.reduce((sum, { load }) => sum + load, 0) > BUSY)
       for (const { p, scale } of planets)
-        for (const pitch of this.harmony?.placesOf(p).flatMap(n => pitchesOf(p, n)) ?? pitchesOf(p))
+        for (const pitch of this.harmony?.placesOf(p).flatMap(place => pitchesOf(p, ...place)) ??
+          pitchesOf(p))
           notes.set(keyOf(p.voice, pitch, scale), { voice: p.voice, pitch, scale });
     this.store.want(notes);
   }

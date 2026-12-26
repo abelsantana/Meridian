@@ -33,6 +33,11 @@ export const instruments = [
   'Ride',
   'Acoustic piano',
   'Xylophone',
+  'Saw pad',
+  'Square pad',
+  'Triangle pad',
+  'Sweep pad',
+  'Choir pad',
 ];
 export const drumLabels = {
   7: 'Kick',

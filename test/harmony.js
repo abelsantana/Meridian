@@ -9,7 +9,8 @@ export const HOME = { step: 0 };
 // `jump` counts semitones, which can leave the key.
 const same = (a, b) => a.step === b.step && a.jump === b.jump;
 
-// Moves a pitch with a chord. Notes outside the scale move as far as its root does.
+// Moves a pitch by steps of the scale, or out of it. Notes outside the scale move as far as the
+// root does.
 export function moved(n, chord, { root, scale }) {
   if (chord.jump) return n + chord.jump;
   if (!chord.step) return n;
@@ -28,6 +29,32 @@ export function chordName(chord, key) {
     kind = scales[key.scale].length < 7 ? '' : fifth === 6 ? '°' : third === 3 ? 'm' : '';
   return pitchName(n, key) + kind;
 }
+// The three notes of a chord, as semitones above the home note.
+export function tonesOf(chord, key) {
+  const at = moved(60 + key.root, chord, key),
+    from = at - 60 - key.root;
+  return [0, ...triad(chord.jump ? 60 + key.root : at, key)].map(tone => from + tone);
+}
+// Which note of the home chord a pitch is: 0 the root, 1 the third, 2 the fifth, or -1 for others.
+const roleOf = (n, key) =>
+  tonesOf(HOME, key).findIndex(tone => wrap(n - key.root - tone, 12) === 0);
+// Moves a pitch to its place in another chord, so that a third stays the third. Pitches that are
+// not in the home chord move by the scale instead.
+export function fitted(n, chord, key) {
+  const role = roleOf(n, key);
+  return role < 0 ? moved(n, chord, key) : n - tonesOf(HOME, key)[role] + tonesOf(chord, key)[role];
+}
+// How far above a planet's note the next two notes of the chord are, for its arpeggio. Long notes
+// stay in tune with each other this way, where a chord built on each of them would not. A bass
+// keeps to the root and the fifth. Null for notes outside the chord.
+export function above(p, chord) {
+  const key = p.track,
+    role = roleOf(p.n, key);
+  if (role < 0) return null;
+  const tones = tonesOf(chord, key),
+    up = by => tones[(role + by) % 3] - tones[role] + (role + by > 2 ? 12 : 0);
+  return role === 2 && lowVoices.includes(p.voice) ? [up(1), up(1)] : [up(1), up(2)];
+}
 // The planets that follow the chords: Andromeda's, and basses anywhere.
 export const follows = p =>
   !isDrum(p.voice) && (p.track.index === 1 || lowVoices.includes(p.voice));
@@ -38,19 +65,35 @@ export const follows = p =>
 const WANTED = { 7: [0, 1, 1, 4, 3, 3, 2], 6: [0, 2, 3, 1, 3, 2], 5: [0, 2, 3, 3, 2] };
 const PATTERNS = ['0a', '0a', '0abc', '0abc', '0a0b', '00ab', '0aba'];
 const ODD_PATTERNS = ['0ab', 'a0b0', 'abca', '0abcd'];
-// Theory sets the odds and `daring` says how often to ignore them.
-export function writeChords(key, bpm, daring, { often, pick }) {
+// How well a chord sits under a melody, from about 1 down to -1. `tune` is a list of pitches and
+// how much each is heard. Melody notes in the chord help it, and those a semitone from one of its
+// notes hurt twice as much, since the chord goes on sounding under them.
+export function fitOf(chord, key, tune) {
+  const tones = tonesOf(chord, key),
+    total = tune.reduce((sum, [, weight]) => sum + weight, 0);
+  if (!total) return 0;
+  return (
+    tune.reduce((sum, [n, weight]) => {
+      const gaps = tones.map(tone => wrap(n - key.root - tone, 12));
+      return sum + weight * (gaps.includes(0) ? 1 : gaps.some(g => g === 1 || g === 11) ? -2 : 0);
+    }, 0) / total
+  );
+}
+// Theory and the melody set the odds, and `daring` says how often to ignore them.
+export function writeChords(key, bpm, daring, { often, pick }, tune = []) {
   const { length } = scales[key.scale],
-    // A chord on a note with a diminished fifth is unstable, so only daring songs visit it.
-    steady = step => triad(60 + moved(key.root, { step }, key), key)[1] !== 6,
+    // Held chords need a real fifth. Without one they sound sour rather than daring.
+    steady = step => triad(60 + moved(key.root, { step }, key), key)[1] === 7,
+    odds = (chord, weight) => Math.ceil(weight * 4 * Math.exp(2.5 * fitOf(chord, key, tune))),
     choices = WANTED[length].flatMap((weight, step) =>
-      steady(step) || often(daring * 40) ? Array(weight).fill(step) : [],
+      weight && steady(step) ? Array(odds({ step }, weight)).fill(step) : [],
     ),
     used = {},
     chordFor = letter => {
       if (letter === '0') return HOME;
       // A chord from outside the key: a neighbor, or one borrowed from another mode.
-      if (often(daring * 35)) return { jump: pick([-2, -2, 3, -4, 1, -1, 6]) };
+      if (often(daring * 20))
+        return pick([-2, -2, 3, -4].flatMap(jump => Array(odds({ jump }, 2)).fill({ jump })));
       const fresh = choices.filter(step => !Object.values(used).some(c => c.step === near(step)));
       return { step: near(pick(fresh.length ? fresh : choices)) };
     },
@@ -62,7 +105,7 @@ export function writeChords(key, bpm, daring, { often, pick }) {
     loop,
     bars: pick(bpm < 80 ? [1, 2, 2] : [1, 2, 2, 2, 4]),
     // Old notes can ring on into the next chord and rub against it.
-    blur: often(15 + daring * 40),
+    blur: often(daring * 12),
   };
 }
 
@@ -70,7 +113,7 @@ export function writeChords(key, bpm, daring, { often, pick }) {
 // Which chord it is at a beat. In an arranged song every part starts the loop again, the first
 // Main only hints at it, and a build waits on the chord before home, so that the drop comes home.
 export class Harmony {
-  constructor({ loop, bars, blur }) {
+  constructor({ loop, bars, blur = false }) {
     Object.assign(this, { loop, bars, blur });
   }
   at(beat, form) {
@@ -86,7 +129,11 @@ export class Harmony {
   }
   // Where a planet's note is at a beat.
   noteOf(p, beat, form) {
-    return follows(p) ? moved(p.n, this.at(beat, form), p.track) : p.n;
+    return follows(p) ? fitted(p.n, this.at(beat, form), p.track) : p.n;
+  }
+  // The notes over it that its arpeggio can use, or null for a chord of its own.
+  over(p, beat, form) {
+    return follows(p) ? above(p, this.at(beat, form)) : null;
   }
   // The beats in a span, from just after `from` up to `to`, on which the chord changes.
   changes(from, to, form) {
@@ -95,8 +142,16 @@ export class Harmony {
       if (!same(this.at(beat, form), this.at(beat - 0.1, form))) found.push(beat);
     return found;
   }
-  // Every note that a planet can be moved to.
+  // Every note that a planet can be moved to, with the notes over it.
   placesOf(p) {
-    return follows(p) ? this.loop.map(chord => moved(p.n, chord, p.track)) : [p.n];
+    if (!follows(p)) return [[p.n]];
+    return [HOME, ...this.loop].map(chord => [
+      fitted(p.n, chord, p.track),
+      above(p, chord) ?? undefined,
+    ]);
   }
 }
+// The harmony of a song. New songs on one chord still keep their long notes to it. Songs written
+// by hand are left as they are.
+export const harmonyOf = ({ chords, seed }) =>
+  chords ? new Harmony(chords) : seed ? new Harmony({ loop: [HOME], bars: 4 }) : null;

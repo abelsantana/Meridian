@@ -1,7 +1,7 @@
 // Opens songs. Presets, saved songs, new songs and the working mix all load here.
 import { ratioOf } from '../core.js';
 import { Form } from '../form.js';
-import { Harmony } from '../harmony.js';
+import { harmonyOf } from '../harmony.js';
 import { characterOf, preset, PRESETS, readSong } from '../songs.js';
 import { memory, KEYS } from './storage.js';
 import { capture, clock, engine, mix, page, tracks } from './session.js';
@@ -27,7 +27,7 @@ export function load(song, origin) {
     clock.bpm = song.bpm;
     clock.total = song.beat;
     engine.form = song.arranged ? new Form(song) : null;
-    engine.harmony = song.chords ? new Harmony(song.chords) : null;
+    engine.harmony = harmonyOf(song);
     engine.daring = song.daring;
     for (const track of tracks) {
       const { notes, ...settings } = song.parts[track.index];

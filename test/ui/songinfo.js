@@ -1,7 +1,7 @@
 // About this song: its description, its key and chords, and moving the whole song up or down.
 import { wrap } from '../core.js';
-import { chooserFrom } from '../compose.js';
-import { Harmony, chordName, writeChords } from '../harmony.js';
+import { chooserFrom, tuneOf } from '../compose.js';
+import { chordName, harmonyOf, writeChords } from '../harmony.js';
 import { piece, scene } from '../words.js';
 import { el, make } from './dom.js';
 import { clock, engine, mix, openTrack, tracks } from './session.js';
@@ -51,16 +51,17 @@ function showChords() {
   el.chordLine.textContent = chords
     ? chords.loop.map(chord => chordName(chord, home)).join(' → ') +
       (chords.bars > 1 ? ' · ' + chords.bars + ' bars each' : ' · a bar each') +
-      '. Andromeda and the bass move with them, and the melody goes its own way.'
+      '. Andromeda and the bass move with them, and are picked to suit the melody.'
     : 'One chord throughout. New chords make Andromeda and the bass move.';
   el.oneChord.disabled = !chords;
 }
 function setChords(chords) {
   edit(() => {
     mix.chords = chords;
-    engine.harmony = chords && new Harmony(chords);
+    engine.harmony = harmonyOf(mix);
   });
   showChords();
 }
-el.newChords.onclick = () => setChords(writeChords(mix.home, clock.bpm, mix.daring, chooserFrom()));
+el.newChords.onclick = () =>
+  setChords(writeChords(mix.home, clock.bpm, mix.daring, chooserFrom(), tuneOf(tracks[0].planets)));
 el.oneChord.onclick = () => setChords(null);
