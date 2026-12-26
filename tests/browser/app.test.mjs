@@ -3025,3 +3025,22 @@ test('pads swell, hold and fade at a level that sits with the others', async t =
     });
   assert.deepEqual(p.problems, []);
 });
+test('long names fit on small phones, and nothing below them moves', async t => {
+  for (const [w, h] of [
+    [320, 568],
+    [402, 874],
+  ]) {
+    const p = await open(t, { w, h, ...phone }),
+      measure = title =>
+        p.evaluate(title => {
+          const song = meridian.book.composeSong();
+          meridian.change({ ...song, title }, 0, true);
+          const e = document.querySelector('#title');
+          return [e.scrollWidth <= e.clientWidth, e.getBoundingClientRect().height];
+        }, title),
+      [, usual] = await measure('Soft Rain');
+    for (const title of ['Eight Weightless Red Quasars', 'Lighthouse on the Moon'])
+      assert.deepEqual(await measure(title), [true, usual], title);
+    assert.deepEqual(p.problems, []);
+  }
+});

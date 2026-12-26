@@ -1,5 +1,6 @@
 // The Songs page: new songs, saved songs, and backups.
 import { composeSong } from '../compose.js';
+import { Namer } from '../names.js';
 import { preset } from '../songs.js';
 import { el, make } from './dom.js';
 import { capture, engine, library, mix } from './session.js';
@@ -45,9 +46,12 @@ function play(song, origin, unsaved) {
   el.songSheet.close();
   if (engine.status !== 'playing') engine.start();
 }
+const namer = new Namer();
 // On the Songs page, and on the main page for anyone who just wants to look around.
 el.createSong.onclick = el.explore.onclick = () => {
-  const song = composeSong();
+  let taken = [];
+  attempt(() => (taken = library.list().map(s => s.title)));
+  const song = composeSong(Math.random, { taken, namer });
   play(song, originOf(song), true);
 };
 el.undoSong.onclick = () => {

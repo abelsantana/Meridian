@@ -7,7 +7,8 @@ import { ROOM, busiest } from '../balance.js';
 import { Form } from '../form.js';
 import * as h from '../harmony.js';
 import { composeSong } from '../compose.js';
-import { scene, scenes, piece } from '../words.js';
+import { scene, scenes, piece, wide } from '../words.js';
+import { Namer, jars, plural } from '../names.js';
 import { seeded, toTracks } from './helpers.mjs';
 const names = (root, scale) =>
   m
@@ -351,7 +352,7 @@ test('every song has its own words, and they match what is playing', () => {
   const build = s => s.parts.map(t => ({ ...t, planets: t.notes })),
     all = Object.values(scenes).flat();
   assert.equal(all.length, 100);
-  assert.equal(new Set(all).size, 100);
+  assert.equal(new Set([...all, ...wide]).size, 180);
   const s = preset(titles.indexOf('Slow Bloom')),
     [melody, bass, drums] = build(s),
     say = (t, i = 0, tale = 'Slow Bloom') => piece(tale, i, t);
@@ -376,7 +377,7 @@ test('every song has its own words, and they match what is playing', () => {
     const s = composeSong(random),
       t = scene(s.title, s.home);
     assert.ok(!titles.includes(s.title), 'a new song never takes a built-in name');
-    assert.ok(Object.values(scenes).flat().includes(t));
+    assert.ok([...all, ...wide].includes(t));
     heard.add(t);
     build(s).forEach((tr, i) => {
       const text = piece(s.title, i, tr, s.home);
@@ -399,8 +400,7 @@ test('every song has its own words, and they match what is playing', () => {
       .map(x => x.replace(called, ''));
     assert.equal(new Set(lines).size, lines.length, 'no line twice in a song: ' + lines);
   }
-  // The five names that built-in songs use have words of their own.
-  assert.equal(heard.size, 95);
+  assert.ok(heard.size > 170, heard.size + ' scenes');
   for (const n of ['2', ' 3', ' (2)']) {
     assert.equal(scene('Still Sea' + n, s.home), scene('Still Sea', s.home));
     assert.equal(scene('Still Haze' + n, s.home), scenes.Still[8]);
@@ -856,4 +856,36 @@ test('drops land on the steady kick, even when planets have been moved', () => {
     }
   }
   assert.ok(drops > 500);
+});
+test('names of new songs hardly ever repeat', () => {
+  const random = seeded(23),
+    namer = new Namer(),
+    names = Array.from({ length: 1000 }, () => composeSong(random, { namer }).title),
+    lengths = {},
+    // Colors and numbers come back sooner, since there are few of them.
+    few =
+      /^(Red|Orange|Yellow|Green|Blue|Indigo|Violet|Pink|White|Black|Silver|Gold|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|.*teen|Twenty-One|Thirty|Forty|Fifty|Ninety-Nine|Hundred|Thousand|Million|the|for|of|on|at|in)$/;
+  assert.equal(new Set(names).size, 1000);
+  names.forEach((name, i) => {
+    const words = name.split(' '),
+      before = names.slice(Math.max(0, i - 40), i).flatMap(n => n.split(' '));
+    lengths[words.length] = (lengths[words.length] ?? 0) + 1;
+    assert.ok(name.length <= 28 && !titles.includes(name) && !jars(name), name);
+    assert.ok(!/undefined|\[|\d/.test(name), name);
+    for (const word of words)
+      if (word.length > 3 && !few.test(word)) assert.ok(!before.includes(word), name);
+  });
+  assert.deepEqual(Object.keys(lengths), ['2', '3', '4']);
+  assert.ok(
+    Object.values(lengths).every(n => n > 100),
+    JSON.stringify(lengths),
+  );
+  assert.deepEqual(
+    ['Lily', 'Fox', 'Wolf', 'Moth', 'Galaxy', 'Valley', 'Jellyfish', 'Black Hole'].map(plural),
+    ['Lilies', 'Foxes', 'Wolves', 'Moths', 'Galaxies', 'Valleys', 'Jellyfish', 'Black Holes'],
+  );
+  assert.ok(!jars('Burning Cathedral') && jars('Two Red Pilgrims') && !jars('Red Fox'));
+  const { title } = composeSong(seeded(5)),
+    again = composeSong(seeded(5), { taken: [title] }).title;
+  assert.notEqual(again, title);
 });

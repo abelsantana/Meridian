@@ -67,6 +67,7 @@ No build step and no runtime dependencies.
 | `movement.js` | Arpeggios and octave patterns, for a galaxy or a planet |
 | `form.js` | Arrangements: which planets play in each part, and where drops land |
 | `harmony.js` | Chords: how they are chosen, and how the bass and Andromeda follow them |
+| `names.js` | Names for new songs |
 | `waves.js` | Synth sounds made from saw, square and triangle waves, moving filters, FM, ring modulation and tuned noise |
 | `presets.js` | The six built-in songs |
 | `songs.js` | The song format, checks and the saved library |

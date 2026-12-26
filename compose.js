@@ -2,6 +2,7 @@
 import { chancePatterns, scaleNotes, scales } from './core.js';
 import { balance } from './balance.js';
 import { newSeed } from './form.js';
+import { Namer } from './names.js';
 import { writeChords } from './harmony.js';
 import { arrange, instruments, isPitched, lowVoices, note, titles } from './songs.js';
 
@@ -157,9 +158,6 @@ const families = [
 // The pitches of a melody and how much each is heard, for choosing chords to go under it.
 export const tuneOf = planets =>
   planets.filter(p => p.on && isPitched(p)).map(p => [p.n, (p.chance * p.level) / p.period]);
-const beginnings = ['Blue', 'Low', 'Soft', 'Pale', 'Red', 'Cold', 'Gold', 'Deep', 'Slow', 'Still'],
-  endings = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'],
-  gentle = ['Low', 'Soft', 'Slow', 'Still'];
 
 // Ways to leave things to chance.
 export function chooserFrom(random = Math.random) {
@@ -195,16 +193,15 @@ const padSounds = [
   'Pulsar',
 ];
 
-export function composeSong(random = Math.random) {
+// `taken` are names that other songs already have, and `namer` remembers the ones it gave lately.
+export function composeSong(random = Math.random, { taken = [], namer = new Namer() } = {}) {
   const chooser = chooserFrom(random),
     { int, pick, often, some } = chooser,
     choose = (...list) => pick(list),
     orbits = rows => rows.map(pick).sort((a, b) => a - b);
   const mood = choose('calm', 'steady', 'bright'),
     { tempos, melody, chords, bass, drums, speeds } = moods[mood],
-    // Built-in songs keep their names to themselves, and quick songs are never called slow.
-    first = pick(mood === 'bright' ? beginnings.filter(w => !gentle.includes(w)) : beginnings),
-    title = first + ' ' + pick(endings.filter(w => !titles.includes(first + ' ' + w)));
+    title = namer.name(chooser, { taken: [...titles, ...taken], quick: mood === 'bright' });
   const home = { root: int(12), scale: pick(Object.keys(scales).filter(s => s !== 'Chromatic')) },
     root = 36 + home.root,
     steps = scales[home.scale],

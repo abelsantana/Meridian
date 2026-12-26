@@ -111,6 +111,7 @@ The developer supplied research on music theory, set the rule that theory guides
 | Long notes in tune | The developer heard chords that were off more often than not, and the same few melody sounds | Pads and basses that share one chord, chords picked to suit the melody, and equal odds for twelve melody sounds |
 | Drops that belong to the song | The developer heard drops land on a timed interval instead of the song's own pattern | A drop waits for the beat where the kick and the bass are due, so its build can be shorter or longer. Other changes wait for the riff to finish |
 | More from the synth | The developer liked the pads and wanted other sounds made the same way | Fourteen more synths, using FM, ring modulation, tuned noise, distortion, pulse waves, pitch dives, stepped filters and moving vowels |
+| Names | The developer noticed that names repeat, and asked for science, earth, sky, plants, animals, religion, twelve colors and spelled-out numbers, in up to four words | A name maker with hundreds of words that rest after they are used, thirty of them Claude’s choice, and eighty more scenes |
 
 ## Why the randomizer works this way
 

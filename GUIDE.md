@@ -135,7 +135,7 @@ Open a melody or bass galaxy to see its notes around the edge. They follow the *
 
 ## Read about a song
 
-Tap the song's title. You'll see a short scene for the song and a line for each galaxy. Every name Meridian can invent has its own scene, and a renamed song keeps the one it was born with. The galaxy lines follow the sounds: swap the marimba for a harp and the line changes too.
+Tap the song's title. You'll see a short scene for the song and a line for each galaxy. A renamed song keeps the scene it was born with. The galaxy lines follow the sounds: swap the marimba for a harp and the line changes too.
 
 ## Read the key
 
