@@ -1,7 +1,7 @@
-// A few words for every song. Each title Meridian can invent has its own scene, and each
-// galaxy's line starts from the sounds it is really playing.
+// A few words for every song. Every title gets a scene, and each galaxy's line starts from the sounds it is really playing.
 import { heardPlanets } from './core.js';
 import { instruments, isDrum, preset, PRESETS } from './songs.js';
+// The first names that Meridian could invent, which still have scenes of their own below.
 const nouns = ['Tide', 'Moon', 'Drift', 'Lake', 'Rain', 'Dawn', 'Dust', 'Glow', 'Haze', 'Sea'];
 export const scenes = {
   Blue: [
@@ -772,6 +772,89 @@ const called = v =>
       ? 'A string section'
       : 'The ' + (v === 11 ? 'electric piano' : instruments[v].toLowerCase().replace('fm', 'FM'));
 
+// Scenes for any other name.
+export const wide = [
+  'A vending machine at the end of the world, fully stocked.',
+  'The elevator opens on a floor made of sky.',
+  'Someone has watered the satellites.',
+  'Two umbrellas meet in the wind and decide to travel.',
+  'The map folds itself back up, correctly, for once.',
+  'A postcard arrives from next Thursday.',
+  'The streetlights practice their constellations.',
+  'An octopus conducts traffic. Nobody is late.',
+  'The jukebox knows what you did and plays it anyway.',
+  'A small robot learns to skip.',
+  'Every door in the hallway hums a different note.',
+  'The kite is flying the kid today.',
+  'A piano rolls downhill and lands in tune.',
+  'The museum lets the dinosaurs stretch at night.',
+  'Laundry on the line, waving at a passing comet.',
+  'The ferry leaves without the island.',
+  'Somewhere a toaster is having its big moment.',
+  'The road bends to get a better look at the sea.',
+  'A thousand bicycles, all coasting.',
+  'The clouds are rearranging the furniture again.',
+  'A fox crosses the empty parking lot like it owns the place.',
+  'The lighthouse winks. The ships pretend not to notice.',
+  'There’s a disco ball in the well, and it’s turning.',
+  'The night train carries nobody, first class.',
+  'A cactus blooms at three in the morning, just to see.',
+  'The tide returns your other shoe.',
+  'Popcorn and rocket fuel, drifting over the fairground.',
+  'A moth reads by the only lamp in town.',
+  'The bridge hums when you walk across it barefoot.',
+  'Gravity takes a long lunch.',
+  'The radio picks up a station that closed in the summer.',
+  'A dragon warms her hands around a cup of tea.',
+  'The stairs keep going. So do you.',
+  'Snow in the swimming pool, footprints up to the edge.',
+  'The tiger is made of paper. The roar is not.',
+  'A marble rolls the whole length of the train.',
+  'Neighbors on every balcony, each with half of the song.',
+  'The moon has left its keys on the counter.',
+  'A submarine surfaces in the duck pond and apologizes.',
+  'The last bus is full of flowers.',
+  'Sparks from the tram, blue as a secret.',
+  'The desert remembers being a sea and tries it on.',
+  'Your shadow gets home first and puts the kettle on.',
+  'A telescope pointed the wrong way finds something better.',
+  'The bakery opens, and the whole street turns its head.',
+  'Coins in the fountain, trading wishes.',
+  'The owl asks the question. Nobody knows the answer.',
+  'A paper plane clears the rooftops and keeps going.',
+  'The arcade is dark but one machine still wants to play.',
+  'Whoever painted this sunset ran out of patience and used everything.',
+  'A mirror in the forest, very popular with deer.',
+  'The clock strikes thirteen and looks around, embarrassed.',
+  'Mangoes on the dashboard, windows down.',
+  'The astronaut waves. The whole town waves back.',
+  'A parade of one, and still the crowd goes wild.',
+  'Fireflies spell out a word and lose their nerve.',
+  'The carousel horses have been talking.',
+  'An escalator, a sea breeze, no explanation.',
+  'The volcano clears its throat politely.',
+  'Ticket stubs, warm asphalt, and one more encore.',
+  'A whale swims under the city without setting off an alarm.',
+  'The library whispers back.',
+  'Lightning takes a photograph of everybody dancing.',
+  'The satellites are all looking at the same thing. It’s you.',
+  'A coyote sings the harmony part.',
+  'The suitcase is packed with nothing but daylight.',
+  'Rain on a drum kit somebody left outside.',
+  'The last page is blank, on purpose.',
+  'A slow leak in the hourglass, sand all over Tuesday.',
+  'The diner’s neon misses a letter and says something truer.',
+  'Jellyfish rise past the window. You’re on the ninth floor.',
+  'The wind tries every doorknob on the street.',
+  'Somebody taught the elevator to swing.',
+  'A crooked little house with excellent acoustics.',
+  'The orchard drops one peach, right on the beat.',
+  'Fog rolls in and asks for a table by the window.',
+  'The compass spins, laughing.',
+  'A garden on the roof of a moving train.',
+  'All the lost buttons turn up at once.',
+  'The stars come out early to get good seats.',
+];
 // `tale` is the title the song was born with, so renaming a song keeps its story.
 export function scene(tale, home) {
   // "Still Sea2" and "Still Sea (2)" are versions of "Still Sea".
@@ -781,16 +864,14 @@ export function scene(tale, home) {
   if (Object.hasOwn(written, born)) return written[born][0];
   if (Object.hasOwn(scenes, first) && at >= 0) return scenes[first][at];
   const n = hash(tale);
+  // Half of the time one that goes with the key.
+  if (n % 2) return pick(wide, Math.floor(n / 2));
+  const moods = home.scale.startsWith('Major')
+    ? ['Gold', 'Soft', 'Slow', 'Still']
+    : ['Blue', 'Low', 'Cold', 'Deep', 'Red', 'Pale'];
   return pick(
-    scenes[
-      pick(
-        home.scale.startsWith('Major')
-          ? ['Gold', 'Soft', 'Slow', 'Still']
-          : ['Blue', 'Low', 'Cold', 'Deep', 'Red', 'Pale'],
-        n,
-      )
-    ],
-    Math.floor(n / 7),
+    moods.flatMap(mood => scenes[mood]),
+    Math.floor(n / 2),
   );
 }
 export function piece(tale, i, track, home) {

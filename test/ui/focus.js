@@ -9,6 +9,21 @@ import { relayout } from './stage.js';
 
 export const neighborGalaxy = step => tracks[(page.world + step + 3) % 3];
 
+// Long names get smaller letters rather than being cut off, down to a size that is still a title.
+const SMALLEST = 0.5;
+function fitTitle() {
+  const { style } = el.title;
+  style.fontSize = style.lineHeight = '';
+  const share = el.title.clientWidth / el.title.scrollWidth;
+  if (share >= 1) return;
+  const { fontSize, lineHeight } = getComputedStyle(el.title),
+    size = parseFloat(fontSize);
+  // The row keeps its height, so that nothing below it moves.
+  style.lineHeight = lineHeight;
+  style.fontSize = Math.floor(size * Math.max(SMALLEST, share * 0.98) * 10) / 10 + 'px';
+}
+addEventListener('resize', fitTitle);
+
 // On the main page the arrows change the song. Inside a galaxy they change the galaxy.
 export function showTitle() {
   const { wide } = page,
@@ -16,6 +31,7 @@ export function showTitle() {
   showNames();
   el.title.textContent = wide ? mix.title : track.name;
   el.song.textContent = wide ? '' : mix.title;
+  fitTitle();
   el.title.style.setProperty('--ink', look(track).ink);
   for (const [button, step] of [
     [el.prev, -1],
