@@ -273,7 +273,8 @@ export class Form {
     if (!this.due) return planned;
     const heard = name =>
         this.planetsOf(name).filter(p => !p.track.mute && p.track.level > 0 && p.level > 0),
-      kicks = heard('kick'),
+      // The steady kick, rather than an extra one that comes around now and then.
+      kicks = busiestFirst(heard('kick')).slice(0, 1),
       basses = heard('bass').sort((a, b) => a.n - b.n),
       due = (p, beat) => crossesAt(this.due.get(p), beat),
       worth = beat =>

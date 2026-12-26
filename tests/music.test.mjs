@@ -836,3 +836,24 @@ test('melodies share out their sounds evenly', () => {
   for (const [v, times] of songs)
     assert.ok(times > count * 0.08 && times < count * 0.15, instruments[v] + ': ' + times);
 });
+test('drops land on the steady kick, even when planets have been moved', () => {
+  const random = seeded(19);
+  let drops = 0;
+  for (let k = 0; k < 1500; k++) {
+    const song = composeSong(random),
+      tracks = toTracks(song),
+      form = new Form(song),
+      clock = clockOf(tracks);
+    for (const p of tracks.flatMap(t => t.planets)) p.pos = k % 2 ? 0.3 : random();
+    form.follow(tracks, clock);
+    const cycle = p => (p.period * p.track.den) / p.track.num,
+      [kick] = form.planetsOf('kick').sort((a, b) => cycle(a) - cycle(b));
+    for (const { at, lands } of form.round(0).parts) {
+      if (!lands) continue;
+      drops++;
+      const turns = kick.pos + at / cycle(kick);
+      assert.ok(Math.abs(turns - Math.round(turns)) * cycle(kick) < 0.02, song.title);
+    }
+  }
+  assert.ok(drops > 500);
+});

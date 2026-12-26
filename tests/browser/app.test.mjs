@@ -2807,7 +2807,7 @@ test('an arranged song breaks down, drops on the beat, and can be set free', asy
   const due = await p.evaluate(() => {
     const { engine: e } = meridian,
       t = e.clock.timeOf(dropAt),
-      [kick] = e.form.planetsOf('kick'),
+      [kick] = e.form.planetsOf('kick').sort((a, b) => a.period - b.period),
       turns = e.clock.at(kick, t);
     return Math.abs(turns - Math.round(turns)) * kick.period;
   });
