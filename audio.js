@@ -683,8 +683,7 @@ export class Engine {
       if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)
         cues.push({ beat, yields: [], plays: [p], always: true });
     for (const { beat, p } of form?.extrasIn(from, to) ?? [])
-      if (heard([p], beat).length)
-        cues.push({ beat, yields: [], plays: [p], always: true });
+      if (heard([p], beat).length) cues.push({ beat, yields: [], plays: [p], always: true });
     const merged = [];
     for (const cue of cues.sort((a, b) => a.beat - b.beat)) {
       const plays = cue.plays.filter(p => p && this.needsCue(p, cue)),
