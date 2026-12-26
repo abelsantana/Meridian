@@ -5,6 +5,7 @@ import { Decks, slow } from './decks.js';
 import { newSeed } from './form.js';
 import { Namer } from './names.js';
 import { writeChords } from './harmony.js';
+import { placePads, steadySounds } from './pads.js';
 import { arrange, instruments, isDrum, isPitched, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
@@ -138,9 +139,9 @@ const loudness = {
 // and then, since the melody has plenty of them.
 const soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Acoustic piano', 'Flute', 'Synth pluck'],
   softBells = ['Vibraphone', 'Handpan', 'Meridian', 'FM bell'];
-// How many of the harmony's planets are pads. In a lush song most of them are, and never rest.
-const LUSH = 9,
-  padCounts = [...Array(5).fill(0), ...Array(9).fill(1), ...Array(4).fill(2), LUSH, LUSH];
+// Nearly half of all songs have no pads behind them. Some have a light one or two, and a quarter
+// are pad songs, where several play together. See pads.js.
+const padPlans = [...Array(9).fill('none'), ...Array(6).fill('light'), ...Array(5).fill('many')];
 // Who joins the sound that leads a melody. It is always from another group, and seldom a bell.
 const partners = ['pianos', 'pianos', 'synths', 'synths', 'air', 'air', 'bells'];
 // Where a melody sits. Most sit lower than its highest notes would like, and none so low that it
@@ -246,9 +247,11 @@ export function composeSong(
     // Many songs stay on one chord, which has a pull of its own.
     still = often(30),
     // A melody of long sounds needs no pads behind it.
-    padCount = pick(padCounts),
-    lush = padCount === LUSH,
-    padless = !padCount || (!lush && [leader, second].some(v => slow.includes(v))),
+    long = [leader, second].some(v => slow.includes(v)),
+    padPlan = pick(padPlans),
+    padSong = padPlan === 'many',
+    padless = padPlan === 'none' || (!padSong && long),
+    padCount = padPlan === 'light' ? choose(1, 1, 1, 2) : 0,
     pad = padless ? null : id(decks.draw('pad', chooser, v => v !== leader && v !== second)),
     colors = (often(15) ? softBells : soft).filter(v => ![leader, second].includes(v)),
     [color, color2] = some(colors, 2).map(id),
@@ -288,11 +291,10 @@ export function composeSong(
     ),
     [
       ...orbits(chords).map((period, j) => {
-        const isPad = pad !== null && (lush ? often(67) : padSlots.includes(j)),
-          swells = isPad && !lush;
+        const swells = pad !== null && padSlots.includes(j);
         return note(
           root + 12 + choose(0, third, fifth),
-          isPad ? pad : choose(color, color, color2),
+          swells ? pad : choose(color, color, color2),
           period,
           // Pads that swell come in with the chords. Now and then one crosses between them.
           swells ? choose(1, 1.5, 2.5, 3) : int(period),
@@ -345,9 +347,19 @@ export function composeSong(
     daring,
     answers: often(40),
     shifts: true,
-    swells: !lush,
+    swells: !padSong,
   });
   const done = balance(song, { mood, fast, chooser, shining });
+  if (padSong) {
+    const steady = pick(steadySounds.map(id).filter(v => v !== pad && !duet.includes(v))),
+      [low3, low5] = [third, fifth].map(step => root + 12 + step);
+    placePads(
+      done,
+      done.parts[1].notes.slice(0, chords.length),
+      { root: root + 12, third: low3, fifth: low5, voices: [steady, pad], few: long },
+      chooser,
+    );
+  }
   done.chords = still
     ? null
     : writeChords(home, song.bpm, daring, chooser, tuneOf(done.parts[0].notes));
