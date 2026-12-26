@@ -16,6 +16,7 @@ import {
 import { ROOM, busiest } from '../balance.js';
 import { Form } from '../form.js';
 import * as h from '../harmony.js';
+import { Engine } from '../audio.js';
 import { composeSong } from '../compose.js';
 import { Decks, groups, slow } from '../decks.js';
 import { gapIn } from '../pads.js';
@@ -976,6 +977,82 @@ test('planets are steered to the meridian for every note, and never turn back', 
         const turn = along({ from, to, ...path }, from + ((to - from) * i) / 40);
         assert.ok(turn >= before - 1e-9, 'it went backwards');
         before = turn;
+      }
+    }
+  }
+});
+// An engine that writes down what it would play, over a stretch of time.
+function rehearse(song, { seconds, ahead, every }) {
+  const tracks = toTracks(song),
+    // Always the same roll, since a longer runway asks for them in another order.
+    engine = new Engine(tracks, { random: () => 0.5 }),
+    played = [];
+  for (const track of tracks) track.beat = 0;
+  engine.clock.bpm = song.bpm;
+  engine.clock.reset();
+  engine.clock.t0 = 1;
+  engine.ctx = { currentTime: 0 };
+  engine.form = new Form(song);
+  engine.harmony = h.harmonyOf(song);
+  engine.form.follow(tracks, engine.clock);
+  // A step of an arpeggio can meet a note that opens a part, and each of them is a note.
+  engine.ring = (p, t, _, { at }) =>
+    played.push([p.track.index + ':' + p.index, t.toFixed(4), at].join(' '));
+  for (let t = 0.95; t < seconds; t += every) engine.schedule(t, Math.min(t + ahead, seconds));
+  return played.sort();
+}
+test('a hidden page plays the same notes as a visible one, each of them once', () => {
+  // Six seconds at a time, as after an edit or on the way back from another app.
+  const songs = [composeSong(seeded(3))];
+  for (let k = 0; k < 30; k++) songs.push(composeSong(seeded(900 + k * 13)));
+  for (const song of songs) {
+    const hidden = rehearse(song, { seconds: 240, ahead: 6, every: 6 }),
+      visible = rehearse(song, { seconds: 240, ahead: 0.3, every: 0.05 });
+    assert.equal(new Set(hidden).size, hidden.length, song.title);
+    assert.deepEqual(hidden, visible, song.title);
+  }
+});
+test('planets at 0% never play', () => {
+  for (let k = 0; k < 20; k++) {
+    const song = composeSong(seeded(900 + k * 13)),
+      notes = song.parts.flatMap(part => part.notes),
+      quiet = notes.filter((_, i) => i % 2);
+    for (const p of quiet) p.chance = 0;
+    const played = rehearse(song, { seconds: 90, ahead: 0.3, every: 0.05 }),
+      silent = song.parts.flatMap((part, i) =>
+        part.notes.flatMap((p, j) => (p.chance ? [] : [i + ':' + j])),
+      );
+    for (const note of played) assert.ok(!silent.includes(note.split(' ')[0]), note);
+  }
+});
+test('edits leave the song in the part that is playing', () => {
+  for (let k = 0; k < 40; k++) {
+    const song = composeSong(seeded(900 + k * 13)),
+      { form, planets } = formOf(song),
+      tracks = [...new Set(planets.map(p => p.track))],
+      where = beat => {
+        const { name, round, start } = form.at(beat);
+        return [name, round, start].join();
+      };
+    for (const total of [0, 37, 100, 280, 500, 900]) {
+      const clock = { total };
+      form.follow(tracks, clock);
+      const past = [];
+      for (let beat = 0; beat <= total; beat += 4) past.push(where(beat));
+      for (const layer of ['chords', 'kick', 'bass']) {
+        const changed = form.planetsOf(layer),
+          levels = changed.map(p => p.level);
+        for (const p of changed) p.level = 0;
+        form.follow(tracks, clock);
+        past.forEach((part, i) => assert.equal(where(i * 4), part, song.title));
+        // Nobody is left to take the tune, so what is still to come does without.
+        if (layer === 'chords')
+          for (const { name, at } of form.round(form.at(total).round).parts)
+            if (name === 'Handoff')
+              assert.ok(form.round(form.at(total).round).start + at <= total + 0.01);
+        changed.forEach((p, i) => (p.level = levels[i]));
+        form.follow(tracks, clock);
+        past.forEach((part, i) => assert.equal(where(i * 4), part, song.title));
       }
     }
   }

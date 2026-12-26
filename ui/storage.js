@@ -1,6 +1,8 @@
 // What Meridian remembers on this device. Browsers may refuse, so neither call ever throws.
 export const KEYS = {
-  working: 'meridian.v3.working',
+  working: 'meridian.v4.working',
+  // Where V3 and V4.0 kept the open song. It is only read, since one of them may be open too.
+  workingBefore: 'meridian.v3.working',
   main: 'meridian.v3.builtin',
   route: 'meridian.v3.route',
   names: 'meridian.v3.names',

@@ -225,7 +225,7 @@ test('hidden pages keep playing with a longer runway', async t => {
     status: meridian.engine.status,
     frames: window.frames,
     ahead: Math.max(...rung.map(x => x.t)) - meridian.engine.ctx.currentTime,
-    saved: !!localStorage['meridian.v3.working'],
+    saved: !!localStorage['meridian.v4.working'],
   }));
   assert.equal(r.status, 'playing');
   assert.equal(r.frames, 0);
@@ -2292,6 +2292,21 @@ test('a visit from before the new built-in songs keeps changed music and drops u
   await mine.click('#songs');
   assert.match(await text(mine, '#undoSong'), /Slow Bloom|Night Ferry/);
   for (const p of [plain, mine]) assert.deepEqual(p.problems, []);
+});
+test('an older Meridian in another tab cannot replace the open song', async t => {
+  const older = title =>
+      JSON.stringify({ v: 2, song: { ...classic(0), title }, start: 0, edited: true, volume: 40 }),
+    legacy = 'meridian.v3.working',
+    p = await open(t, { storage: { [legacy]: older('From before') } });
+  assert.equal(await p.textContent('#title'), 'From before');
+  // The older one writes its own song as it closes.
+  await p.evaluate(([key, song]) => localStorage.setItem(key, song), [legacy, older('Old tab')]);
+  await p.reload();
+  await wait(p, 300);
+  assert.equal(await p.textContent('#title'), 'From before');
+  // And going back to it finds what it left.
+  assert.equal(await p.evaluate(key => localStorage[key], legacy), older('Old tab'));
+  assert.deepEqual(p.problems, []);
 });
 test('iPhone and iPad play through a media element unless told otherwise', async t => {
   const iPhone =

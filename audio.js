@@ -194,6 +194,8 @@ const AHEAD = 0.3,
   TICK_HIDDEN = 1000,
   LEAD = 0.06,
   IDLE = 9000;
+// Cues this close, in beats, are one.
+const TOGETHER = 0.01;
 
 // Straight below 0.8, then rounds peaks off below full scale.
 function ceiling(ctx) {
@@ -659,12 +661,13 @@ export class Engine {
   }
   // What belongs to the whole song in a span of beats, from just after `from` up to `to`: held
   // breaths, parts that open together, new chords and answers. Each says whose notes make way, and
-  // who plays.
+  // who plays. They are in order, and what falls on one beat is one cue, so nobody plays twice.
   cuesIn(from, to) {
     const { clock, form, harmony } = this,
       { planets } = clock,
       movers = harmony && !harmony.blur ? planets.filter(follows) : [],
-      heard = (list, beat) => list.filter(p => this.isHeard(p, clock.timeOf(beat))),
+      heard = (list, beat) =>
+        list.filter(p => p.chance > 0 && this.isHeard(p, clock.timeOf(beat))),
       cues = [];
     for (const { beat, strikes } of form?.moments(from, to) ?? [])
       // The build's chord makes way, wherever in the bar the drop lands.
@@ -681,10 +684,18 @@ export class Engine {
       if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)
         cues.push({ beat, yields: [], plays: [p], always: true });
     for (const { beat, p } of form?.extrasIn(from, to) ?? [])
-      if (p.chance > 0 && heard([p], beat).length)
+      if (heard([p], beat).length)
         cues.push({ beat, yields: [], plays: [p], always: true });
-    for (const cue of cues) cue.plays = cue.plays.filter(p => p && this.needsCue(p, cue));
-    return cues;
+    const merged = [];
+    for (const cue of cues.sort((a, b) => a.beat - b.beat)) {
+      const plays = cue.plays.filter(p => p && this.needsCue(p, cue)),
+        last = merged.at(-1);
+      if (last && cue.beat - last.beat < TOGETHER) {
+        last.yields = [...new Set([...last.yields, ...cue.yields])];
+        last.plays = [...new Set([...last.plays, ...plays])];
+      } else merged.push({ beat: cue.beat, yields: cue.yields, plays });
+    }
+    return merged;
   }
   // One that is about to cross needs no help, unless its own crossings are silent.
   needsCue(p, { beat, always }) {

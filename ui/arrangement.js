@@ -86,7 +86,7 @@ export function recall() {
           near: typeof start.near === 'string' ? start.near : 'p0',
         };
   try {
-    const saved = JSON.parse(memory.get(KEYS.working));
+    const saved = JSON.parse(memory.get(KEYS.working) ?? memory.get(KEYS.workingBefore));
     if (saved?.v !== 1 && saved?.v !== 2) return false;
     old = saved.v === 1;
     const { song } = readSong(saved.song);
