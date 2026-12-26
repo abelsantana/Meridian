@@ -336,7 +336,13 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
     }
   // How far it strays from the rules. Most songs stray a little, and a few a lot.
   const daring = Math.round(random() ** 1.4 * 100) / 100;
-  Object.assign(song, { arranged: true, seed: newSeed(random), daring, answers: often(40), shifts: true });
+  Object.assign(song, {
+    arranged: true,
+    seed: newSeed(random),
+    daring,
+    answers: often(40),
+    shifts: true,
+  });
   const done = balance(song, { mood, fast, chooser });
   // Many songs stay on one chord, which has a pull of its own.
   done.chords = often(30)

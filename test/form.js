@@ -254,7 +254,16 @@ export const newSeed = (random = Math.random) => 1 + Math.floor(random() * 2e9);
 export class Form {
   // `beat` is the ensemble beat it starts from. Parts begin on its bars. `midway` starts with
   // everything playing, for a song that is already under way.
-  constructor({ seed, bpm, beat, daring = 0, phrase = 2, answers = false, shifts = false, midway = false }) {
+  constructor({
+    seed,
+    bpm,
+    beat,
+    daring = 0,
+    phrase = 2,
+    answers = false,
+    shifts = false,
+    midway = false,
+  }) {
     Object.assign(this, { seed, bpm, daring, phrase, answers, shifts, from: 0, rounds: [] });
     const skip = midway ? this.round(0).parts.find(part => part.name === 'Main').at : 0;
     this.from = Math.floor(beat / BAR) * BAR - skip;

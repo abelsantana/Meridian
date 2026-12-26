@@ -67,7 +67,9 @@ function setChords(chords) {
   showChords();
 }
 el.newChords.onclick = () =>
-  setChords(writeChords(mix.home, clock.bpm, mix.daring, chooserFrom(), tuneOf(tracks.flatMap(sung))));
+  setChords(
+    writeChords(mix.home, clock.bpm, mix.daring, chooserFrom(), tuneOf(tracks.flatMap(sung))),
+  );
 el.oneChord.onclick = () => setChords(null);
 
 // ---- Shifts ---------------------------------------------------------------
