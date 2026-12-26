@@ -1,6 +1,7 @@
 // Writes new songs. The rules pick a mood first, and everything else follows from it.
 import { chancePatterns, scaleNotes, scales } from './core.js';
 import { balance } from './balance.js';
+import { Decks, slow } from './decks.js';
 import { newSeed } from './form.js';
 import { Namer } from './names.js';
 import { writeChords } from './harmony.js';
@@ -133,28 +134,12 @@ const loudness = {
   Shaker: [0.3, 0.4, 0.5],
   Ride: [0.2, 0.3, 0.4],
 };
-// The sounds that carry melodies, by family. A melody is shared by two sounds from different
-// families, so that no two songs in a row lean on the same kind of sound for long.
-const families = [
-    ['Vibraphone', 'Handpan', 'Glass bells'],
-    ['Marimba', 'Kalimba', 'Xylophone'],
-    ['Felt piano', 'Rhodes-style', 'Acoustic piano'],
-    ['Harp', 'Meridian', 'Flute'],
-    ['Synth pluck', 'Soft lead', 'FM bell'],
-    ['Moon chime', 'Comet pluck', 'Arcade lead'],
-  ],
-  // The soft ones among them, which can also color the harmony.
-  soft = [
-    'Harp',
-    'Felt piano',
-    'Rhodes-style',
-    'Vibraphone',
-    'Handpan',
-    'Meridian',
-    'Flute',
-    'Synth brass',
-    'FM bell',
-  ];
+// The soft sounds that can color the harmony. Bells do so only now and then, since the melody has
+// plenty of them.
+const soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Flute', 'Synth brass'],
+  softBells = ['Vibraphone', 'Handpan', 'Meridian', 'FM bell'];
+// Who joins the sound that leads a melody. It is always from another group, and seldom a bell.
+const partners = ['pianos', 'pianos', 'synths', 'synths', 'air', 'air', 'bells'];
 // The pitches of a melody and how much each is heard, for choosing chords to go under it.
 export const tuneOf = planets =>
   planets.filter(p => p.on && isPitched(p)).map(p => [p.n, (p.chance * p.level) / p.period]);
@@ -219,27 +204,12 @@ export function deal(song, chooser) {
   return song;
 }
 
-// The long sounds behind a song's harmony.
-// The saw pad is a favorite, so it comes up twice as often.
-const padSounds = [
-  'Saw pad',
-  'Warm organ',
-  'Flute',
-  'Bowed strings',
-  'Dusk pad',
-  'Saw pad',
-  'Square pad',
-  'Triangle pad',
-  'Sweep pad',
-  'Choir pad',
-  'Solar wind',
-  'Android choir',
-  'Star static',
-  'Pulsar',
-];
-
 // `taken` are names that other songs already have, and `namer` remembers the ones it gave lately.
-export function composeSong(random = Math.random, { taken = [], namer = new Namer() } = {}) {
+// `decks` remember which sounds the last songs had.
+export function composeSong(
+  random = Math.random,
+  { taken = [], namer = new Namer(), decks = new Decks() } = {},
+) {
   const chooser = chooserFrom(random),
     { int, pick, often, some } = chooser,
     choose = (...list) => pick(list),
@@ -255,10 +225,20 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
   // Each kind of movement comes up on its own, and lands on any galaxy that can use it.
   const luck = often(50) ? choose([0], [1], [0, 1]) : [];
 
-  const duet = some(families, 2).map(family => id(pick(family))),
-    pad = id(pick(padSounds)),
-    color = pick(soft.map(id).filter(v => !duet.includes(v) && v !== pad)),
-    low = pick(lowVoices),
+  const lead = decks.draw('lead', chooser),
+    // One melody in twenty is nothing but bells, on purpose.
+    partner = lead === 'bells' && often(15) ? lead : pick(partners.filter(g => g !== lead)),
+    voiceOf = (group, ...not) =>
+      decks.draw(group, chooser, v => !not.includes(v) && !(mood === 'bright' && slow.includes(v))),
+    leader = voiceOf(lead),
+    second = voiceOf(partner, leader),
+    // The leader has four of the six planets.
+    duet = some([leader, leader, leader, leader, second, second], 6).map(id),
+    padName = decks.draw('pad', chooser, v => v !== leader && v !== second),
+    pad = id(padName),
+    colors = (often(15) ? softBells : soft).filter(v => ![leader, second, padName].includes(v)),
+    color = id(pick(colors)),
+    low = id(decks.draw('bass', chooser)),
     // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
     // sing over slow ones, and sometimes in any order.
     ladder = scaleNotes(home, 67, random),
@@ -272,7 +252,7 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
     orbits(melody).map((period, j) =>
       note(
         tune[j],
-        pick(duet),
+        duet[j],
         period,
         int(period * 2) / 2,
         // One planet in a calm song can always be counted on.

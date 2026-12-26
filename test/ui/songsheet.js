@@ -1,7 +1,9 @@
 // The Songs page: new songs, saved songs, and backups.
 import { composeSong } from '../compose.js';
 import { Namer } from '../names.js';
+import { Decks } from '../decks.js';
 import { preset } from '../songs.js';
+import { memory, KEYS } from './storage.js';
 import { el, make } from './dom.js';
 import { capture, engine, library, mix } from './session.js';
 import { say } from './status.js';
@@ -47,11 +49,16 @@ function play(song, origin, unsaved) {
   if (engine.status !== 'playing') engine.start();
 }
 const namer = new Namer();
+let decks = new Decks();
+try {
+  decks = new Decks(JSON.parse(memory.get(KEYS.decks)));
+} catch {}
 // On the Songs page, and on the main page for anyone who just wants to look around.
 el.createSong.onclick = el.explore.onclick = () => {
   let taken = [];
   attempt(() => (taken = library.list().map(s => s.title)));
-  const song = composeSong(Math.random, { taken, namer });
+  const song = composeSong(Math.random, { taken, namer, decks });
+  memory.set(KEYS.decks, JSON.stringify(decks));
   play(song, originOf(song), true);
 };
 el.undoSong.onclick = () => {

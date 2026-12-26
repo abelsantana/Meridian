@@ -14,6 +14,8 @@ const LEAST = 3;
 const MOST_RESTING = 5;
 // Stars tried before a song goes without one.
 const TRIES = 6;
+// How many songs in a hundred have a bass line, among those with a bass that suits one.
+const BASS_LINES = 65;
 // How many songs in a hundred leave their whole melody to chance, and the chances it gets.
 const LOOSE = 30,
   MAYBE = [45, 55, 65, 75];
@@ -193,11 +195,11 @@ const PLUCK = instruments.indexOf('Pluck bass'),
   );
 const lowestOf = ({ notes }) => notes.reduce((low, p) => (p.n <= low.n ? p : low));
 // Turns the lowest bass into a line that moves: root, fifth and octave, in quick short notes that
-// start on the beat and leave a gap to breathe.
+// start on the beat and leave a gap to breathe. It keeps its sound, which has to be a quick one.
+const canRun = ([, harmony]) => [PLUCK, PULSE, ACID, FUZZ].includes(lowestOf(harmony).voice);
 function addBassLine([, harmony], mood, { often, pick }) {
   const bass = lowestOf(harmony);
   Object.assign(bass, {
-    voice: pick([PLUCK, PLUCK, PULSE, ACID, FUZZ]),
     arp: pick([INSTRUMENT_ARP, INSTRUMENT_ARP, arpId('Root anchor')]),
     period: pick(mood === 'bright' ? [2, 4] : [4]),
     // A hair before the meridian, so that it lands on the first beat.
@@ -268,7 +270,7 @@ export function balance(song, { mood, fast, chooser }) {
   song.phrase = riffBars(parts);
   for (let left = TRIES; ; left--) {
     const draft = structuredClone(song),
-      funky = left > 0 && !fast.includes(1) && chooser.often(45),
+      funky = left > 0 && !fast.includes(1) && canRun(draft.parts) && chooser.often(BASS_LINES),
       carriers = left ? addStar(draft, fast, funky, chooser) : [];
     if (funky) addBassLine(draft.parts, mood, chooser);
     restPlanets(draft, room, carriers, chooser);
