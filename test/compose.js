@@ -140,6 +140,10 @@ const soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Flute', 'Synth brass'],
   softBells = ['Vibraphone', 'Handpan', 'Meridian', 'FM bell'];
 // Who joins the sound that leads a melody. It is always from another group, and seldom a bell.
 const partners = ['pianos', 'pianos', 'synths', 'synths', 'air', 'air', 'bells'];
+// Where a melody sits. Most sit lower than its highest notes would like, and none so low that it
+// gets in the way of the chords.
+const registers = [60, 61, 62, 64, 65, 67],
+  FLOOR = 53;
 // The pitches of a melody and how much each is heard, for choosing chords to go under it.
 export const tuneOf = planets =>
   planets.filter(p => p.on && isPitched(p)).map(p => [p.n, (p.chance * p.level) / p.period]);
@@ -225,7 +229,9 @@ export function composeSong(
   // Each kind of movement comes up on its own, and lands on any galaxy that can use it.
   const luck = often(50) ? choose([0], [1], [0, 1]) : [];
 
-  const lead = decks.draw('lead', chooser),
+  // A few songs keep a bright, steady top. In the others it is a sparkle.
+  const shining = often(12),
+    lead = decks.draw('lead', chooser),
     // One melody in twenty is nothing but bells, on purpose.
     partner = lead === 'bells' && often(15) ? lead : pick(partners.filter(g => g !== lead)),
     voiceOf = (group, ...not) =>
@@ -241,7 +247,10 @@ export function composeSong(
     low = id(decks.draw('bass', chooser)),
     // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
     // sing over slow ones, and sometimes in any order.
-    ladder = scaleNotes(home, 67, random),
+    // It starts no lower than the chords do.
+    register = Math.max(root + 18, shining ? 67 : pick(registers)),
+    climb = () => scaleNotes(home, register, random),
+    ladder = Array.from({ length: 20 }, climb).find(notes => notes.at(-1) >= FLOOR) ?? climb(),
     tune = choose(ladder, ladder, some(ladder, 6)),
     // At speed a melody soon repeats itself, so quicker songs leave most of its notes to chance:
     // usually Sparse, sometimes Loose. The fastest planet repeats most, and plays least.
@@ -323,7 +332,7 @@ export function composeSong(
     answers: often(40),
     shifts: true,
   });
-  const done = balance(song, { mood, fast, chooser });
+  const done = balance(song, { mood, fast, chooser, shining });
   // Many songs stay on one chord, which has a pull of its own.
   done.chords = often(30)
     ? null

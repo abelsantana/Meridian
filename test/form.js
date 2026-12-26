@@ -1,6 +1,7 @@
 // A song's form: which planets play in each part, from the intro to the drop. It is worked out
 // from the beat, so it keeps its place through pauses and edits. No DOM, audio or storage access.
 import { seeded, wrap } from './core.js';
+import { CEILING } from './movement.js';
 import { isDrum, jobOf, lowVoices } from './songs.js';
 
 const BAR = 4;
@@ -409,9 +410,10 @@ export class Form {
     if (random() < 0.25) return null;
     // Out of the key, for songs that dare.
     if (random() < this.daring * 0.4) return { move: { jump: random() < 0.5 ? 1 : -1 } };
-    const steps = [1, 2, -1, -2];
+    const steps = [1, 2, -1, -2],
+      low = this.shifts && p.n + 12 > CEILING;
     return [
-      { octave: 12 },
+      { octave: low ? -12 : 12 },
       { silent: true },
       { move: { step: steps[Math.floor(random() * 4)] } },
       { move: { step: steps[Math.floor(random() * 4)] } },
@@ -453,7 +455,7 @@ export class Form {
     if (layer === 'lead' && kinds.includes('melody')) {
       const random = this.chance(round),
         leads = this.planetsOf('lead');
-      if (random() < 0.3) return { octave: 12 };
+      if (random() < 0.3 && leads.every(q => q.n + 12 <= CEILING)) return { octave: 12 };
       const who = Math.floor(random() * leads.length),
         step = [1, 2, -1, -2][Math.floor(random() * 4)];
       return leads[who] === p ? { move: { step } } : null;
