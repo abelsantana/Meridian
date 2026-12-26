@@ -2810,6 +2810,8 @@ test('an arranged song breaks down, drops on the beat, and can be set free', asy
       drop;
     for (; !drop; seed++) {
       e.form = new form.Form({ seed, bpm: e.clock.bpm, beat: e.clock.total });
+      // As the app does, before anything asks where the planets are headed.
+      e.form.follow(tracks, e.clock);
       drop = e.form.round(0).parts.find(part => part.lands);
     }
     e.edit(() => {
