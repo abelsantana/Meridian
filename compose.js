@@ -1,10 +1,12 @@
 // Writes new songs. The rules pick a mood first, and everything else follows from it.
 import { chancePatterns, scaleNotes, scales } from './core.js';
-import { balance } from './balance.js';
+import { balance, makeRoom } from './balance.js';
+import { Decks, slow } from './decks.js';
 import { newSeed } from './form.js';
 import { Namer } from './names.js';
 import { writeChords } from './harmony.js';
-import { arrange, instruments, isPitched, lowVoices, note, titles } from './songs.js';
+import { placePads, steadySounds } from './pads.js';
+import { arrange, instruments, isDrum, isPitched, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
 // Each row lists the choices for one planet. Orbits are in beats, chances in percent.
@@ -133,28 +135,19 @@ const loudness = {
   Shaker: [0.3, 0.4, 0.5],
   Ride: [0.2, 0.3, 0.4],
 };
-// The sounds that carry melodies, by family. A melody is shared by two sounds from different
-// families, so that no two songs in a row lean on the same kind of sound for long.
-const families = [
-    ['Vibraphone', 'Handpan', 'Glass bells'],
-    ['Marimba', 'Kalimba', 'Xylophone'],
-    ['Felt piano', 'Rhodes-style', 'Acoustic piano'],
-    ['Harp', 'Meridian', 'Flute'],
-    ['Synth pluck', 'Soft lead', 'FM bell'],
-    ['Moon chime', 'Comet pluck', 'Arcade lead'],
-  ],
-  // The soft ones among them, which can also color the harmony.
-  soft = [
-    'Harp',
-    'Felt piano',
-    'Rhodes-style',
-    'Vibraphone',
-    'Handpan',
-    'Meridian',
-    'Flute',
-    'Synth brass',
-    'FM bell',
-  ];
+// The short sounds of the harmony, which leave space between its chords. Bells come up only now
+// and then, since the melody has plenty of them.
+const soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Acoustic piano', 'Flute', 'Synth pluck'],
+  softBells = ['Vibraphone', 'Handpan', 'Meridian', 'FM bell'];
+// Nearly half of all songs have no pads behind them. Some have a light one or two, and a quarter
+// are pad songs, where several play together. See pads.js.
+const padPlans = [...Array(9).fill('none'), ...Array(6).fill('light'), ...Array(5).fill('many')];
+// Who joins the sound that leads a melody. It is always from another group, and seldom a bell.
+const partners = ['pianos', 'pianos', 'synths', 'synths', 'air', 'air', 'bells'];
+// Where a melody sits. Most sit lower than its highest notes would like, and none so low that it
+// gets in the way of the chords.
+const registers = [60, 61, 62, 64, 65, 67],
+  FLOOR = 53;
 // The pitches of a melody and how much each is heard, for choosing chords to go under it.
 export const tuneOf = planets =>
   planets.filter(p => p.on && isPitched(p)).map(p => [p.n, (p.chance * p.level) / p.period]);
@@ -174,27 +167,57 @@ export function chooserFrom(random = Math.random) {
   };
 }
 
-// The long sounds behind a song's harmony.
-// The saw pad is a favorite, so it comes up twice as often.
-const padSounds = [
-  'Saw pad',
-  'Warm organ',
-  'Flute',
-  'Bowed strings',
-  'Dusk pad',
-  'Saw pad',
-  'Square pad',
-  'Triangle pad',
-  'Sweep pad',
-  'Choir pad',
-  'Solar wind',
-  'Android choir',
-  'Star static',
-  'Pulsar',
-];
+// ---- Who does what ------------------------------------------------------------
+// A song is written as a melody, a harmony and drums. This hands those jobs out, so that no
+// galaxy and no planet always does the same one. Each planet keeps its job wherever it goes.
+const KICK = id('Kick'),
+  LOUDEST = 1.5;
+// A planet that moves in with another galaxy sounds as it did in its own.
+function moveIn(p, from, to) {
+  const level = Math.round((100 * p.level * from.level) / to.level) / 100;
+  if (level > LOUDEST) return null;
+  const guest = { ...p, level };
+  if (isDrum(p.voice)) return guest;
+  if (p.arp === null && from.arp !== to.arp) guest.arp = from.arp;
+  if (p.octave === null && (from.octave || to.octave))
+    Object.assign(guest, { octave: from.octave, eachNote: from.eachNote });
+  return guest;
+}
+function trade(parts, { pick, some }) {
+  const [a, b] = some(parts, 2),
+    // The kick and the basses hold a song together, and stay with their own.
+    free = ({ notes }) =>
+      notes.filter(p => p.on && p.voice !== KICK && !lowVoices.includes(p.voice)),
+    [p, q] = [pick(free(a)), pick(free(b))];
+  // At another speed it would play something else.
+  if (!p || !q || a.num * b.den !== b.num * a.den) return false;
+  const [there, here] = [moveIn(p, a, b), moveIn(q, b, a)];
+  if (!there || !here) return false;
+  a.notes[a.notes.indexOf(p)] = here;
+  b.notes[b.notes.indexOf(q)] = there;
+  return true;
+}
+export function deal(song, chooser) {
+  const { often, some } = chooser,
+    { parts } = song;
+  parts.forEach(({ notes }, i) => {
+    for (const p of notes) p.part = i ? 'harmony' : 'melody';
+  });
+  // The drums in any order.
+  parts[2].notes = some(parts[2].notes, 6);
+  // Often a planet or two change places with ones from another galaxy. Not every pair can.
+  for (let left = chooser.pick([0, 1, 1, 2]), tries = 8; left && tries; tries--)
+    if (trade(parts, chooser)) left--;
+  song.parts = some(parts, 3);
+  return song;
+}
 
 // `taken` are names that other songs already have, and `namer` remembers the ones it gave lately.
-export function composeSong(random = Math.random, { taken = [], namer = new Namer() } = {}) {
+// `decks` remember which sounds the last songs had.
+export function composeSong(
+  random = Math.random,
+  { taken = [], namer = new Namer(), decks = new Decks() } = {},
+) {
   const chooser = chooserFrom(random),
     { int, pick, often, some } = chooser,
     choose = (...list) => pick(list),
@@ -210,13 +233,38 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
   // Each kind of movement comes up on its own, and lands on any galaxy that can use it.
   const luck = often(50) ? choose([0], [1], [0, 1]) : [];
 
-  const duet = some(families, 2).map(family => id(pick(family))),
-    pad = id(pick(padSounds)),
-    color = pick(soft.map(id).filter(v => !duet.includes(v) && v !== pad)),
-    low = pick(lowVoices),
+  // A few songs keep a bright, steady top. In the others it is a sparkle.
+  const shining = often(12),
+    lead = decks.draw('lead', chooser),
+    // One melody in twenty is nothing but bells, on purpose.
+    partner = lead === 'bells' && often(15) ? lead : pick(partners.filter(g => g !== lead)),
+    voiceOf = (group, ...not) =>
+      decks.draw(group, chooser, v => !not.includes(v) && !(mood === 'bright' && slow.includes(v))),
+    leader = voiceOf(lead),
+    second = voiceOf(partner, leader),
+    // The leader has four of the six planets.
+    duet = some([leader, leader, leader, leader, second, second], 6).map(id),
+    // Many songs stay on one chord, which has a pull of its own.
+    still = often(30),
+    // A melody of long sounds needs no pads behind it.
+    long = [leader, second].some(v => slow.includes(v)),
+    padPlan = pick(padPlans),
+    padSong = padPlan === 'many',
+    padless = padPlan === 'none' || (!padSong && long),
+    padCount = padPlan === 'light' ? choose(1, 1, 1, 2) : 0,
+    pad = padless ? null : id(decks.draw('pad', chooser, v => v !== leader && v !== second)),
+    colors = (often(15) ? softBells : soft).filter(v => ![leader, second].includes(v)),
+    [color, color2] = some(colors, 2).map(id),
+    padSlots = some([...chords.keys()], Math.min(padCount, chords.length)),
+    // With no chord changes to wait for, they come in by themselves a little more often.
+    padChances = still ? [25, 30, 35] : [15, 20, 25, 30],
+    low = id(decks.draw('bass', chooser)),
     // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
     // sing over slow ones, and sometimes in any order.
-    ladder = scaleNotes(home, 67, random),
+    // It starts no lower than the chords do.
+    register = Math.max(root + 18, shining ? 67 : pick(registers)),
+    climb = () => scaleNotes(home, register, random),
+    ladder = Array.from({ length: 20 }, climb).find(notes => notes.at(-1) >= FLOOR) ?? climb(),
     tune = choose(ladder, ladder, some(ladder, 6)),
     // At speed a melody soon repeats itself, so quicker songs leave most of its notes to chance:
     // usually Sparse, sometimes Loose. The fastest planet repeats most, and plays least.
@@ -227,7 +275,7 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
     orbits(melody).map((period, j) =>
       note(
         tune[j],
-        pick(duet),
+        duet[j],
         period,
         int(period * 2) / 2,
         // One planet in a calm song can always be counted on.
@@ -242,16 +290,18 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
       ),
     ),
     [
-      ...orbits(chords).map(period =>
-        note(
+      ...orbits(chords).map((period, j) => {
+        const swells = pad !== null && padSlots.includes(j);
+        return note(
           root + 12 + choose(0, third, fifth),
-          choose(pad, pad, color),
+          swells ? pad : choose(color, color, color2),
           period,
-          int(period),
-          dice(1, 60, 70, 80, 90, 100),
+          // Pads that swell come in with the chords. Now and then one crosses between them.
+          swells ? choose(1, 1.5, 2.5, 3) : int(period),
+          swells ? pick(padChances) : dice(1, 60, 70, 80, 90, 100),
           choose(0.7, 0.85, 1),
-        ),
-      ),
+        );
+      }),
       // The lowest note lands on the first beat.
       ...orbits(bass).map((period, j) =>
         note(root + (j ? 0 : choose(0, fifth, 12)), low, period, j ? 0 : int(period)),
@@ -291,11 +341,29 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
     }
   // How far it strays from the rules. Most songs stray a little, and a few a lot.
   const daring = Math.round(random() ** 1.4 * 100) / 100;
-  Object.assign(song, { arranged: true, seed: newSeed(random), daring, answers: often(40) });
-  const done = balance(song, { mood, fast, chooser });
-  // Many songs stay on one chord, which has a pull of its own.
-  done.chords = often(30)
+  Object.assign(song, {
+    arranged: true,
+    seed: newSeed(random),
+    daring,
+    answers: often(40),
+    shifts: true,
+    swells: !padSong,
+  });
+  const done = balance(song, { mood, fast, chooser, shining });
+  if (padSong) {
+    const steady = pick(steadySounds.map(id).filter(v => v !== pad && !duet.includes(v))),
+      [low3, low5] = [third, fifth].map(step => root + 12 + step),
+      players = done.parts[1].notes.slice(0, chords.length);
+    placePads(
+      done,
+      players,
+      { root: root + 12, third: low3, fifth: low5, voices: [steady, pad], few: long },
+      chooser,
+    );
+    makeRoom(done, mood, players.slice(0, 3), chooser);
+  }
+  done.chords = still
     ? null
     : writeChords(home, song.bpm, daring, chooser, tuneOf(done.parts[0].notes));
-  return done;
+  return deal(done, chooser);
 }

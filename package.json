@@ -1,6 +1,6 @@
 {
   "name": "meridian",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
   "description": "Development tooling only. The app has no runtime dependencies and no build step.",

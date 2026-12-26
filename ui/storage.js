@@ -4,6 +4,7 @@ export const KEYS = {
   main: 'meridian.v3.builtin',
   route: 'meridian.v3.route',
   names: 'meridian.v3.names',
+  decks: 'meridian.v3.decks',
   found: 'meridian.v3.found',
   sky: 'meridian.v3.sky',
   saver: 'meridian.v3.saver',

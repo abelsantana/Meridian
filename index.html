@@ -1,20 +1,23 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meridian V4.0 · Ensemble</title>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meridian V4.1 · Ensemble</title>
 <meta name=description content="A generative music sequencer you play by moving planets."><meta name=theme-color content="#050816">
 <meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Meridian><meta name=apple-mobile-web-app-status-bar-style content=default>
 <link rel=manifest href=manifest.webmanifest><link rel=icon href=icons/192.png><link rel=apple-touch-icon href=icons/180.png>
-<meta name=build content=a123b300>
+<meta name=build content=171e9920>
 <link rel=stylesheet href=style.css>
 <!-- Fetch every module at once, instead of one import at a time. -->
 <link rel=modulepreload href=core.js>
 <link rel=modulepreload href=form.js>
 <link rel=modulepreload href=harmony.js>
 <link rel=modulepreload href=movement.js>
+<link rel=modulepreload href=pads.js>
 <link rel=modulepreload href=presets.js>
 <link rel=modulepreload href=songs.js>
 <link rel=modulepreload href=balance.js>
 <link rel=modulepreload href=build.js>
 <link rel=modulepreload href=compose.js>
 <link rel=modulepreload href=names.js>
+<link rel=modulepreload href=decks.js>
+<link rel=modulepreload href=steer.js>
 <link rel=modulepreload href=waves.js>
 <link rel=modulepreload href=words.js>
 <link rel=modulepreload href=audio.js>
@@ -78,6 +81,9 @@
 <h3>Chords</h3>
 <p id=chordLine role=status></p>
 <div class=two><button id=newChords>New chords</button><button id=oneChord>Stay on one</button></div>
+<h3>Each time through</h3>
+<p id=shiftLine role=status></p>
+<div class=two><button id=shifts></button></div>
 <form method=dialog><button>Done</button></form></dialog>
 
 <dialog id=songSheet aria-label=Songs><svg class="signature" aria-hidden="true" viewBox="0 15 960 150"><use href="#wordmark"/><use href="#subtitle"/></svg><h2 tabindex=-1 autofocus>Songs</h2><p>Generate a new melody, bass line and drum pattern with their own orbits.</p>

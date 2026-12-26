@@ -27,6 +27,7 @@ test('songs saved by the real V3 app load unchanged', () => {
         arp: null,
         octave: null,
         eachNote: false,
+        part: null,
       }));
       assert.deepEqual(got, part);
     });

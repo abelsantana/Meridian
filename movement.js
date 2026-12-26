@@ -141,6 +141,15 @@ const liftOf = (n, lift = 0) => shiftInRange(n, lift / 12);
 // Everything that crossing `i` of a pitched planet plays. `at` and `length` are in sixteenths at
 // the galaxy's tempo, and a missing length lets the note ring. `shift` is the octave pattern's
 // share of the pitches, in semitones. `n` is the note it starts from, when a chord has moved it.
+// Where high notes stop being a sparkle, near the top of a piano's comfortable range.
+export const CEILING = 84;
+// The highest note that a planet can reach, with its arpeggio and its octaves.
+export const reachOf = p =>
+  Math.max(
+    ...Array.from({ length: 12 }, (_, i) => i).flatMap(i =>
+      [0.1, 0.5, 0.9].flatMap(dice => phrase(p, i, dice).flatMap(step => step.pitches)),
+    ),
+  );
 export function phrase(p, i = 0, dice = 0, n = p.n, over = null) {
   const { order, step, gate, lift, advance } = arpOf(p),
     tones = chord(p, n, over),

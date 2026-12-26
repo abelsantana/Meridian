@@ -11,7 +11,7 @@ export const viewNow = () => (page.wide ? 0 : page.world + 1);
 function partOf(track) {
   const pitched = track.planets.filter(isPitched);
   if (!pitched.length) return 'Rhythm & percussion';
-  if (track.index < 2) return track.role;
+  if (track.index < 2 || pitched.some(p => p.part)) return track.role;
   const middle = pitched.reduce((sum, p) => sum + p.n, 0) / pitched.length;
   return middle < 56 ? 'Bass & harmony' : 'Melody';
 }

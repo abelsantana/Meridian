@@ -113,6 +113,19 @@ The developer supplied research on music theory, set the rule that theory guides
 | More from the synth | The developer liked the pads and wanted other sounds made the same way | Fourteen more synths, using FM, ring modulation, tuned noise, distortion, pulse waves, pitch dives, stepped filters and moving vowels |
 | Names | The developer noticed that names repeat, and asked for science, earth, sky, plants, animals, religion, twelve colors and spelled-out numbers, in up to four words | A name maker with hundreds of words that rest after they are used, thirty of them Claude’s choice, and eighty more scenes |
 
+## V4.1 · Players who trade places
+
+The developer listened to every change in a test version, edited songs by hand and asked for the numbers behind what they heard. Claude measured, wrote the code and compared the results with the songs the developer had saved.
+
+| Addition | Idea and direction | What Claude built |
+| --- | --- | --- |
+| Jobs that move | The developer found new songs samey, and traced it to each galaxy always playing the same part | Melody, harmony, bass and drums land on any galaxy, and planets can trade places |
+| Shifts | The developer wanted the melody, groove or drums to change when a song comes around again | One or two changes each time through, with every fourth as written, and drops where the harmony takes the tune |
+| Sounds dealt like cards | The developer heard the acid bass four songs in a row, and bells in most | Decks that hold a sound back until the others have had a turn |
+| Lower melodies | The developer kept turning down a high note that never stopped | Melodies that sit lower, with a top note that comes and goes |
+| Planets that arrive on time | The developer saw planets sound away from the meridian, and asked whether they could change speed to reach it | Steering that hurries or slows a planet so it crosses the line on every note |
+| Pads with a reason | The developer kept turning pads down, then saved one song where they interact | Fewer pads, and pad songs modeled on that one, where long sounds answer the melody and meet on the beat |
+
 ## Why the randomizer works this way
 
 The developer wanted the fast planet to stay in time while playing less often. Slowing its orbit would change where the beat falls. Instead, Meridian decides whether to sound each crossing. This keeps the timing intact and lets a musician vary one part while holding the others steady.

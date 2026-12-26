@@ -2,7 +2,7 @@
 import { scales, LOW, HIGH } from './core.js';
 import { isArp, octaves } from './movement.js';
 import { presets } from './presets.js';
-export const VERSION = 3,
+export const VERSION = 4,
   LEVELS = [0.36, 0.72, 0.95];
 // Append only: saved arrangements refer to instruments by numeric ID.
 export const instruments = [
@@ -67,6 +67,27 @@ export const drumLabels = {
 export const isDrum = id => Object.hasOwn(drumLabels, id);
 export const isPitched = p => !isDrum(p.voice);
 export const lowVoices = [5, 18, 19, 35, 36, 44];
+// What a planet does in its song, wherever it is. Drums and basses are known by their sound, so
+// changing one changes its job. The others carry a `part`, or go by their galaxy in older songs.
+export const jobOf = p =>
+  isDrum(p.voice)
+    ? 'drums'
+    : lowVoices.includes(p.voice)
+      ? 'bass'
+      : (p.part ?? (p.track.index ? 'harmony' : 'melody'));
+const jobNames = { melody: 'Melody', bass: 'Bass', harmony: 'Harmony', drums: 'Percussion' };
+// The one or two things that a galaxy mostly does. A single planet doing something else is a guest.
+export function roleOf(planets) {
+  const count = job => planets.filter(p => jobOf(p) === job).length,
+    main = Object.keys(jobNames)
+      .filter(job => count(job) > 1)
+      .sort((a, b) => count(b) - count(a))
+      .slice(0, 2);
+  return Object.keys(jobNames)
+    .filter(job => main.includes(job))
+    .map((job, i) => (i ? jobNames[job].toLowerCase() : jobNames[job]))
+    .join(' & ');
+}
 export const PRESETS = presets.length,
   titles = presets.map(s => s.title);
 export const note = (n, voice, period, start, chance = 100, level = 1) => ({
@@ -85,8 +106,28 @@ export const note = (n, voice, period, start, chance = 100, level = 1) => ({
   arp: null,
   octave: null,
   eachNote: false,
+  // 'melody' or 'harmony', or null to go by the galaxy. See `jobOf`.
+  part: null,
 });
 // A song's character, apart from its notes.
+// The sounds that go on for seconds, and fill a song quickly.
+const pads = [
+  'Warm organ',
+  'Bowed strings',
+  'Synth brass',
+  'Dusk pad',
+  'Saw pad',
+  'Square pad',
+  'Triangle pad',
+  'Sweep pad',
+  'Choir pad',
+  'Solar wind',
+  'Android choir',
+  'Star static',
+  'Pulsar',
+].map(name => instruments.indexOf(name));
+export const isPad = p => pads.includes(p.voice);
+
 export const PLAIN = {
   // Whether it moves through intros, drops and so on, and the seed that picks which.
   arranged: false,
@@ -96,6 +137,10 @@ export const PLAIN = {
   // The bars its riff takes, and whether the rest of the melody answers it.
   phrase: 2,
   answers: false,
+  // Whether the harmony can take over after a drop, and each time through changes something.
+  shifts: false,
+  // Whether the harmony's pads keep to the moments that need them, and sit out some parts.
+  swells: false,
   // The chords it moves through, or null for one chord throughout. See harmony.js.
   chords: null,
 };
@@ -119,6 +164,8 @@ const readCharacter = s => ({
   daring: between(s.daring, 0, 1) ? s.daring : 0,
   phrase: [1, 2, 4].includes(s.phrase) ? s.phrase : 2,
   answers: s.answers === true,
+  shifts: s.shifts === true,
+  swells: s.swells === true,
   chords: readChords(s.chords),
 });
 export const arrange = (title, home, bpm, parts) => ({
@@ -229,6 +276,7 @@ export function readSong(s) {
           arp: p.arp ?? null,
           octave: whole(p.octave, 0, octaves.length - 1) ? p.octave : null,
           eachNote: p.eachNote === true,
+          part: ['melody', 'harmony'].includes(p.part) ? p.part : null,
         };
       }),
     };

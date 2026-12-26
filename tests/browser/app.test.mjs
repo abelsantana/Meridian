@@ -105,7 +105,7 @@ const more = page =>
 const KEY = 'meridian.v3.saved.1',
   fixture = () => readFileSync('tests/fixtures/v3-saved.json', 'utf8');
 
-test('V1, V2 and V4.0 load without errors', async t => {
+test('V1, V2 and V4.1 load without errors', async t => {
   for (const path of ['', 'versions/v1/', 'versions/v2/'])
     assert.deepEqual((await open(t, { path })).problems, []);
 });
@@ -2763,6 +2763,19 @@ test('Celestials starts with volume and hit chance, and names what is changed un
   await p.click('#chanceDialog form button');
   await p.click('#chanceBtn');
   assert.ok(await row.locator('.oct').first().isHidden(), 'closed again next time');
+  assert.deepEqual(p.problems, []);
+});
+test('every instrument is in the sound menus once, and shows its name', async t => {
+  const p = await open(t);
+  await p.evaluate(() => meridian.focusTrack(0));
+  await p.click('#chanceBtn');
+  const offered = await p
+    .getByLabel('Planet 1 sound')
+    .evaluate(menu => [...menu.options].map(o => [+o.value, o.text]));
+  assert.deepEqual(
+    offered.sort(([a], [b]) => a - b),
+    instruments.map((name, id) => [id, name]),
+  );
   assert.deepEqual(p.problems, []);
 });
 test('an arranged song breaks down, drops on the beat, and can be set free', async t => {

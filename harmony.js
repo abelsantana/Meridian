@@ -1,7 +1,7 @@
 // Chords that move under a song. The melody stays where it is, and the bass and the harmony
 // planets go from chord to chord. No DOM, audio or storage access.
 import { pitchName, scales, triad, wrap } from './core.js';
-import { isDrum, lowVoices } from './songs.js';
+import { jobOf, lowVoices } from './songs.js';
 
 const BAR = 4;
 export const HOME = { step: 0 };
@@ -55,9 +55,10 @@ export function above(p, chord) {
     up = by => tones[(role + by) % 3] - tones[role] + (role + by > 2 ? 12 : 0);
   return role === 2 && lowVoices.includes(p.voice) ? [up(1), up(1)] : [up(1), up(2)];
 }
-// The planets that follow the chords: Andromeda's, and basses anywhere.
+// The planets that follow the chords: the harmony and the basses, in any galaxy. In older songs
+// a pitched planet among the drums keeps its note.
 export const follows = p =>
-  !isDrum(p.voice) && (p.track.index === 1 || lowVoices.includes(p.voice));
+  jobOf(p) === 'bass' || (jobOf(p) === 'harmony' && (!!p.part || p.track.index === 1));
 
 // ---- Writing a loop ---------------------------------------------------------
 // How much each note of the scale is wanted as a chord, counting from the home note. The fourth

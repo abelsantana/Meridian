@@ -1,7 +1,15 @@
 // Finishes a new song: picks the one thing that makes it special, then rests planets until it
 // has room to breathe. Everything that decides how busy a new song may be is in this file.
-import { INSTRUMENT_ARP, arps, canMoveEachNote, octaves, phrase } from './movement.js';
-import { instruments, isDrum, isPitched, lowVoices } from './songs.js';
+import {
+  CEILING,
+  INSTRUMENT_ARP,
+  arps,
+  canMoveEachNote,
+  octaves,
+  phrase,
+  reachOf,
+} from './movement.js';
+import { instruments, isDrum, isPad, isPitched, lowVoices } from './songs.js';
 
 // The most notes a second that a song's fullest bar should have, by mood.
 export const ROOM = { calm: 5, steady: 7, bright: 8.5 };
@@ -14,6 +22,11 @@ const LEAST = 3;
 const MOST_RESTING = 5;
 // Stars tried before a song goes without one.
 const TRIES = 6;
+// How many songs in a hundred have a bass line, among those with a bass that suits one.
+const BASS_LINES = 65;
+// How many songs in a hundred leave their whole melody to chance, and the chances it gets.
+const LOOSE = 30,
+  MAYBE = [45, 55, 65, 75];
 
 // How much a planet adds to each bar on average, given its hit chance.
 function shares(p, track) {
@@ -68,13 +81,32 @@ function riffOf([melody]) {
   return threes.reduce((best, three) => (length(three) < length(best) ? three : best));
 }
 
+// A high note that never misses wears a listener out, so in most songs the top of the melody is a
+// sparkle: seldom, and a little softer.
+const SPARKLE = [15, 20, 25, 30, 35, 40];
+const topOf = ({ notes }) => notes.reduce((top, p) => (p.n > top.n ? p : top));
+function softenTop([melody], { pick }) {
+  const top = topOf(melody);
+  top.chance = Math.min(top.chance, pick(SPARKLE));
+  top.level = Math.round(top.level * 85) / 100;
+  return top;
+}
+// Octave jumps go first, and then the arpeggio, from any planet that they take too high.
+function lowerCeiling([track]) {
+  const tooHigh = p => reachOf({ ...p, track }) > CEILING;
+  for (const p of track.notes) {
+    if (tooHigh(p)) Object.assign(p, { octave: 0, eachNote: false });
+    if (tooHigh(p)) p.arp = '0';
+  }
+}
+
 // Shapes that a tune can follow, from 0 to 1 over its length. Rising and falling back is the most
 // familiar, so it comes up most.
 const arch = x => Math.sin(Math.PI * x),
   shapes = [arch, arch, arch, x => x, x => 1 - x, x => 1 - arch(x)];
 // Gives the riff the pitches that follow a shape best, and swaps the others around. Daring songs
 // can leave them where chance put them, or keep one wrong note, which repeats until it is right.
-function shapeRiff(parts, daring, { often, pick }) {
+function shapeRiff(parts, daring, { often, pick }, shining) {
   const [melody] = parts,
     riff = riffOf(parts),
     loop = together(riff.map(p => p.period)),
@@ -96,15 +128,23 @@ function shapeRiff(parts, daring, { often, pick }) {
           (sum, { who, at }) => sum + ((three[who] - low) / span - shape(at / loop)) ** 2,
           0,
         ),
-      threes = pitches.flatMap((a, i) =>
-        pitches.flatMap((b, j) =>
-          pitches.flatMap((c, k) => (i !== j && j !== k && i !== k ? [[a, b, c]] : [])),
+      // The highest two are left for the planets that come and go.
+      steady = shining ? pitches : [...pitches].sort((a, b) => a - b).slice(0, 4),
+      threes = steady.flatMap((a, i) =>
+        steady.flatMap((b, j) =>
+          steady.flatMap((c, k) => (i !== j && j !== k && i !== k ? [[a, b, c]] : [])),
         ),
       ),
       best = threes.reduce((a, b) => (miss(b) < miss(a) ? b : a)),
       left = [...pitches];
     for (const n of best) left.splice(left.indexOf(n), 1);
     for (const p of melody.notes) p.n = riff.includes(p) ? best[riff.indexOf(p)] : left.shift();
+  }
+  // However the notes fell, the top one stays out of the riff.
+  const top = topOf(melody);
+  if (!shining && riff.includes(top)) {
+    const other = pick(melody.notes.filter(p => !riff.includes(p)));
+    [top.n, other.n] = [other.n, top.n];
   }
   if (often(daring * 40)) pick(riff).n += pick([-1, 1]);
 }
@@ -126,7 +166,7 @@ function addStar(song, fast, funky, { often, pick, some }) {
     // Slower planets have longer orbits, which leave room for an arpeggio.
     soloists = calm
       .flatMap(i => song.parts[i].notes)
-      .filter(p => p.period >= 4 && !lowVoices.includes(p.voice)),
+      .filter(p => p.period >= 4 && !lowVoices.includes(p.voice) && !isPad(p)),
     pickArp = () => (often(40) ? INSTRUMENT_ARP : pick(everyArp)),
     arpeggiate = (target, id) => {
       target.arp = id;
@@ -190,11 +230,11 @@ const PLUCK = instruments.indexOf('Pluck bass'),
   );
 const lowestOf = ({ notes }) => notes.reduce((low, p) => (p.n <= low.n ? p : low));
 // Turns the lowest bass into a line that moves: root, fifth and octave, in quick short notes that
-// start on the beat and leave a gap to breathe.
+// start on the beat and leave a gap to breathe. It keeps its sound, which has to be a quick one.
+const canRun = ([, harmony]) => [PLUCK, PULSE, ACID, FUZZ].includes(lowestOf(harmony).voice);
 function addBassLine([, harmony], mood, { often, pick }) {
   const bass = lowestOf(harmony);
   Object.assign(bass, {
-    voice: pick([PLUCK, PLUCK, PULSE, ACID, FUZZ]),
     arp: pick([INSTRUMENT_ARP, INSTRUMENT_ARP, arpId('Root anchor')]),
     period: pick(mood === 'bright' ? [2, 4] : [4]),
     // A hair before the meridian, so that it lands on the first beat.
@@ -216,7 +256,8 @@ const pillars = ([melody, harmony, drums]) => [
   lowestOf(harmony),
 ];
 // Planets switched off at the start are still there for anyone who wants to bring them in.
-function restPlanets(song, room, carriers, { pick, some }) {
+// At least `held` of them rest, and more if it takes that to make room.
+function restPlanets(song, room, carriers, { some }, held) {
   const keep = new Set([...pillars(song.parts), ...carriers]),
     free = () =>
       song.parts.flatMap(track => {
@@ -231,13 +272,12 @@ function restPlanets(song, room, carriers, { pick, some }) {
           isPitched(p) &&
           notes.some(q => q !== p && q.on && isPitched(q) && (q.n - p.n) % 12 === 0),
       );
-  let resting = 0;
+  let resting = song.parts.flatMap(({ notes }) => notes.filter(p => !p.on)).length;
   const rest = p => {
     Object.assign(p, { on: false, rests: true });
     resting++;
   };
-  // Most songs hold a planet or two back, however quiet they are.
-  for (let n = pick([0, 1, 1, 2, 2, 3]); n > 0; n--) {
+  for (let n = held; n > 0; n--) {
     const open = free(),
       spare = open.filter(doubled);
     if (open.length) rest(some(spare.length ? spare : open, 1)[0]);
@@ -251,22 +291,41 @@ function restPlanets(song, room, carriers, { pick, some }) {
   }
 }
 
+// Makes room again after `kept` planets were given more to do. The top of the melody stays too.
+export function makeRoom(song, mood, kept, chooser) {
+  restPlanets(song, ROOM[mood], [...kept, topOf(song.parts[0])], chooser, 0);
+}
 // Tries stars until one fits. A song too full for any of them goes without.
-export function balance(song, { mood, fast, chooser }) {
+export function balance(song, { mood, fast, chooser, shining = false }) {
   const room = ROOM[mood],
     { daring, parts } = song,
     { often, pick } = chooser;
   steadyKick(parts);
-  shapeRiff(parts, daring, chooser);
+  shapeRiff(parts, daring, chooser, shining);
   // The riff can be counted on. Daring songs sometimes let a note of it go missing.
   for (const p of riffOf(parts)) p.chance = often(daring * 60) ? pick([85, 90, 95]) : 100;
+  // Some songs have a loose melody instead, which never comes around quite the same.
+  if (often(LOOSE)) for (const p of parts[0].notes) p.chance = Math.min(p.chance, pick(MAYBE));
+  if (!shining) softenTop(parts, chooser);
   song.phrase = riffBars(parts);
   for (let left = TRIES; ; left--) {
     const draft = structuredClone(song),
-      funky = left > 0 && !fast.includes(1) && chooser.often(45),
+      funky = left > 0 && !fast.includes(1) && canRun(draft.parts) && chooser.often(BASS_LINES),
       carriers = left ? addStar(draft, fast, funky, chooser) : [];
     if (funky) addBassLine(draft.parts, mood, chooser);
-    restPlanets(draft, room, carriers, chooser);
+    // It sounds so seldom that it never needs to rest.
+    if (!shining) {
+      lowerCeiling(draft.parts);
+      carriers.push(topOf(draft.parts[0]));
+    }
+    if (draft.swells)
+      for (const p of draft.parts[1].notes.filter(isPad)) {
+        // One long note says it better than a run of them.
+        if (draft.parts[1].arp !== '0') p.arp = '0';
+        carriers.push(p);
+      }
+    // Most songs hold a planet or two back, however quiet they are.
+    restPlanets(draft, room, carriers, chooser, pick([0, 1, 1, 2, 2, 3]));
     if (!left || busiest(draft) <= room) return draft;
   }
 }

@@ -1,4 +1,4 @@
-# Playing Meridian V4.0
+# Playing Meridian V4.1
 
 Press **Play** and watch the golden meridian above each sun. When a planet crosses the line, it gets a chance to play. Each planet has its own orbit length. Inner planets are usually quicker, but not always. In *Slow Bloom*, Andromeda's fifth planet is its fastest. All three galaxies play together, even when you zoom in on one.
 
@@ -160,17 +160,19 @@ To move the whole song higher or lower, tap the key. **Lower** and **Higher** mo
 
 The parts listen to each other. The riff plays three times the same, and the fourth time it can jump, change, pause or land on a wrong note. In some songs it leaves a gap, and the rest of the melody answers.
 
+**Each time through is different.** Tap the song's title and find **Each time through**. With **Shifts on**, every repeat changes the melody, the groove or the drums, and every fourth one goes back to the song as written. Sometimes the harmony takes over the tune after a drop. New skies start with it on. Songs you saved before it existed keep it off until you turn it on.
+
 The countdown shows what comes next. Planets that are waiting are dimmed, and they keep moving, so they stay in time. If you switch a planet off, it stays off in every part.
 
 ## Move through chords
 
-Tap the song's title to see its **Chords**. In about seven new songs in ten, the bass and Andromeda move through two to five chords, under a melody they were picked to suit. In an arranged song the first Main hints at them, later ones use them all, and a drop starts them again. **New chords** rolls a different set for any song, and **Stay on one** takes them away.
+Tap the song's title to see its **Chords**. In about seven new songs in ten, the bass and the harmony move through two to five chords, under a melody they were picked to suit. In an arranged song the first Main hints at them, later ones use them all, and a drop starts them again. **New chords** rolls a different set for any song, and **Stay on one** takes them away.
 
 Theory sets the odds here. Long notes keep to the chord, because a wrong one lingers, and the wrong notes are left to the melody. Each new song rolls how daring it is. Gentle ones mostly stay in key. Daring ones borrow chords from outside it, let the melody slip onto wrong notes, or build the riff around one wrong note until it sounds right.
 
 ## Make a new song and come back to it
 
-Tap **✦ New sky** at the top of the main page, or in **Songs**. The arrows beside the title move through the songs you have starred, so you can go between favorites and something new. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed or leave notes to chance. Most songs also have one thing that makes them special: an arpeggio or an octave pattern, on a whole galaxy or on one or two planets, and about a third have a bass line that moves. To leave room for it, up to five planets start switched off. Open a galaxy and tap a dim planet below it to bring it in. **Harmonies** and **Celestials → More** show what the song is doing. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Tap **✦ New sky** at the top of the main page, or in **Songs**. The arrows beside the title move through the songs you have starred, so you can go between favorites and something new. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy can play the melody, the harmony or the drums, and a planet or two may do another galaxy's job. About a quarter of new songs are pad songs, where several long sounds answer the melody, and about half have no pads behind them. Any galaxy may run at its own speed or leave notes to chance. Most songs also have one thing that makes them special: an arpeggio or an octave pattern, on a whole galaxy or on one or two planets, and about a third have a bass line that moves. To leave room for it, up to five planets start switched off. Open a galaxy and tap a dim planet below it to bring it in. **Harmonies** and **Celestials → More** show what the song is doing. The highest note of most melodies comes and goes, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces or duplicates songs you already have. If the backup also holds an unsaved mix, Meridian asks whether to add it.
 

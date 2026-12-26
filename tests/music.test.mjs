@@ -2,11 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../core.js';
 import * as move from '../movement.js';
-import { preset, titles, readSong, isDrum, instruments, lowVoices } from '../songs.js';
+import {
+  preset,
+  titles,
+  readSong,
+  isDrum,
+  isPad,
+  instruments,
+  jobOf,
+  lowVoices,
+  roleOf,
+} from '../songs.js';
 import { ROOM, busiest } from '../balance.js';
 import { Form } from '../form.js';
 import * as h from '../harmony.js';
 import { composeSong } from '../compose.js';
+import { Decks, groups, slow } from '../decks.js';
+import { gapIn } from '../pads.js';
+import { along, stretch } from '../steer.js';
 import { scene, scenes, piece, wide } from '../words.js';
 import { Namer, jars, plural } from '../names.js';
 import { seeded, toTracks } from './helpers.mjs';
@@ -419,7 +432,8 @@ test('new songs range from calm to quick and use every kind of movement', () => 
   const saw = what => (seen[what] = (seen[what] ?? 0) + 1);
   for (let i = 0; i < count; i++) {
     const s = composeSong(random),
-      [melody, , drums] = s.parts,
+      planets = toTracks(s).flatMap(t => t.planets),
+      melody = planets.filter(p => jobOf(p) === 'melody'),
       own = s.parts.some(t => t.num !== t.den);
     saw(s.bpm < 80 ? 'calm' : s.bpm < 110 ? 'steady' : 'bright');
     saw(s.home.scale);
@@ -433,27 +447,22 @@ test('new songs range from calm to quick and use every kind of movement', () => 
     });
     if (s.bpm > 110) assert.doesNotMatch(s.title, /Low|Soft|Slow|Still/);
     if (s.bpm > 80) {
-      const [first, ...others] = melody.notes.map(p => p.chance),
-        riff = others.filter(chance => chance >= 85),
-        [loose, sparse] = m.chancePatterns[0].map(set => set.slice(1)),
-        fits = set => others.every((chance, k) => chance === set[k] || chance >= 85);
-      assert.ok(fits(loose) || fits(sparse));
-      // The riff can hide which of the two it was.
-      if (fits(sparse) !== fits(loose)) saw(fits(sparse) ? 'sparse' : 'loose');
-      // Enough of the melody can be counted on to be a riff, and it always plays.
-      assert.ok(riff.length >= 3, others.join());
-      assert.ok(melody.notes.filter(p => p.on && p.chance >= 85).length >= 3);
-      // The fastest planet, which repeats the most, plays the least.
-      assert.ok(first <= 35 && melody.notes[0].level <= 0.7);
-      assert.equal(melody.notes[0].period, Math.min(...melody.notes.map(p => p.period)));
+      // Either enough of the melody can be counted on to be a riff, or all of it is left to chance.
+      const sure = melody.filter(p => p.on && p.chance >= 85).length,
+        loose = melody.every(p => p.chance <= 75);
+      assert.ok(loose || sure >= 3, melody.map(p => p.chance).join());
+      saw(loose ? 'loose' : 'riff');
     }
     // Cymbals and shakers stay under the kick, and the song always has a first beat.
-    const kick = drums.notes[1];
-    assert.ok(kick.voice === 7 && kick.level >= 0.95 && kick.chance === 100);
-    assert.ok((4 * drums.num) / drums.den / kick.period >= 2, 'two kicks a bar');
-    for (const p of drums.notes) if (quiet.includes(p.voice)) assert.ok(p.level <= 0.5);
+    const kick = planets.find(p => p.voice === 7 && p.chance === 100),
+      loudness = p => p.level * p.track.level;
+    assert.ok(kick.on && kick.level >= 0.95);
+    assert.ok((4 * kick.track.num) / kick.track.den / kick.period >= 2, 'two kicks a bar');
+    for (const p of planets)
+      if (quiet.includes(p.voice)) assert.ok(loudness(p) <= 0.55 * loudness(kick));
+    assert.equal(melody.length, 6);
     // The riff's wrong note can land on one of the others.
-    assert.ok(new Set(melody.notes.map(p => p.n)).size >= 5, 'different melody notes');
+    assert.ok(new Set(melody.map(p => p.n)).size >= 5, 'different melody notes');
   }
   for (const mood of ['calm', 'steady', 'bright']) assert.ok(seen[mood] > count * 0.28, mood);
   for (const scale of Object.keys(m.scales).filter(s => s !== 'Chromatic'))
@@ -464,15 +473,11 @@ test('new songs range from calm to quick and use every kind of movement', () => 
     ['octaves', 0.6, 0.8],
   ])
     assert.ok(seen[move] > count * least && seen[move] < count * most, move + ' ' + seen[move]);
-  assert.ok(seen.sparse > seen.loose * 2);
-  // No galaxy is left out. Andromeda has more arpeggios and jumps, for the bass.
-  for (const [move, galaxies, least] of [
-    ['speed', 3, 0.75],
-    ['arp', 2, 0.3],
-    ['octave', 2, 0.4],
-  ]) {
-    const each = Array.from({ length: galaxies }, (_, i) => seen[move + i]);
-    assert.ok(Math.min(...each) > Math.max(...each) * least, move + ' ' + each);
+  assert.ok(seen.loose > seen.riff * 0.25 && seen.loose < seen.riff * 0.6, 'loose ' + seen.loose);
+  // No galaxy is left out.
+  for (const move of ['speed', 'arp', 'octave']) {
+    const each = [0, 1, 2].map(i => seen[move + i]);
+    assert.ok(Math.min(...each) > Math.max(...each) * 0.8, move + ' ' + each);
   }
 });
 test('new songs use everything Meridian can do, without crowding', () => {
@@ -493,13 +498,12 @@ test('new songs use everything Meridian can do, without crowding', () => {
     rests[resting] = (rests[resting] ?? 0) + 1;
     if (busiest(song) > ROOM[mood]) full++;
     for (const track of parts) assert.ok(track.notes.filter(p => p.on).length >= 3);
-    const [, harmony, drums] = parts,
-      lowest = Math.min(...harmony.notes.map(p => p.n));
-    assert.ok(drums.notes[1].on && drums.notes[2].on, 'the kick and backbeat play');
-    assert.ok(
-      harmony.notes.some(p => p.on && p.n === lowest),
-      'the lowest bass plays',
-    );
+    const planets = toTracks(song).flatMap(track => track.planets),
+      backbeat = p => ['Snare', 'Clap'].includes(instruments[p.voice]) && p.chance >= 90,
+      basses = planets.filter(p => jobOf(p) === 'bass'),
+      lowest = Math.min(...basses.map(p => p.n));
+    assert.ok(planets.some(p => p.on && backbeat(p)), 'the backbeat plays');
+    assert.ok(basses.some(p => p.on && p.n === lowest), 'the lowest bass plays');
     for (const track of parts)
       for (const note of track.notes) {
         const p = { ...note, track },
@@ -653,7 +657,7 @@ test('the arrangement never overrules the listener', () => {
 test('some songs have a bass line, and the bass gets time to itself', () => {
   const random = seeded(44),
     count = 2000,
-    called = [0, 0, 0];
+    called = { melody: 0, bass: 0, harmony: 0, drums: 0 };
   let lines = 0,
     alone = 0,
     held = 0;
@@ -661,9 +665,11 @@ test('some songs have a bass line, and the bass gets time to itself', () => {
     const song = composeSong(random),
       tracks = toTracks(song),
       form = new Form(song),
-      bass = tracks[1].planets.find(p => [18, 19, 35, 44].includes(p.voice) && p.arp !== null);
+      bass = tracks
+        .flatMap(track => track.planets)
+        .find(p => jobOf(p) === 'bass' && p.arp !== null);
     form.follow(tracks, clockOf(tracks));
-    for (const [p, layer] of form.cast) if (layer === 'guest') called[p.track.index]++;
+    for (const [p, layer] of form.cast) if (layer === 'guest') called[jobOf(p)]++;
     if (bass) {
       lines++;
       assert.ok(bass.on && bass.chance === 100 && (1 - bass.phase) * bass.period < 1e-6);
@@ -679,10 +685,11 @@ test('some songs have a bass line, and the bass gets time to itself', () => {
       }
     }
   }
-  assert.ok(lines > count * 0.25 && lines < count * 0.45, String(lines));
+  assert.ok(lines > count * 0.3 && lines < count * 0.45, String(lines));
   assert.ok(alone > count * 0.15 && held > count * 0.2, alone + ' ' + held);
   // Resting planets are called in from both melody and harmony, not always the first ones.
-  assert.ok(called[0] > count * 0.2 && called[1] > count * 0.2, called.join());
+  assert.ok(called.melody > count * 0.2, String(called.melody));
+  assert.ok(called.harmony > count * 0.2, String(called.harmony));
 });
 test('chords move by the scale, or out of it', () => {
   const key = { root: 0, scale: 'Major' },
@@ -811,8 +818,9 @@ test('long notes keep to the chord, whatever their arpeggio', () => {
     astray = 0;
   for (let k = 0; k < 400; k++) {
     const song = composeSong(random),
-      harmony = h.harmonyOf(song);
-    for (const p of toTracks(song)[1].planets)
+      harmony = h.harmonyOf(song),
+      planets = toTracks(song).flatMap(track => track.planets);
+    for (const p of planets.filter(p => ['harmony', 'bass'].includes(jobOf(p))))
       for (let beat = 0; beat < 64; beat += 4) {
         const tones = h.tonesOf(harmony.at(beat, null), song.home),
           n = harmony.noteOf(p, beat, null);
@@ -825,16 +833,150 @@ test('long notes keep to the chord, whatever their arpeggio', () => {
   }
   assert.ok(astray < notes * 0.02, astray + ' of ' + notes);
 });
+// Every planet of a new song, in all three galaxies.
+const planetsOf = song => toTracks(song).flatMap(track => track.planets);
+const formOf = song => {
+  const tracks = toTracks(song),
+    form = new Form(song);
+  form.follow(tracks, clockOf(tracks));
+  return { form, planets: tracks.flatMap(track => track.planets) };
+};
 test('melodies share out their sounds evenly', () => {
   const random = seeded(8),
-    count = 4000,
-    songs = new Map();
-  for (let k = 0; k < count; k++)
-    for (const v of new Set(composeSong(random).parts[0].notes.map(p => p.voice)))
-      songs.set(v, (songs.get(v) ?? 0) + 1);
-  assert.equal(songs.size, 18);
-  for (const [v, times] of songs)
-    assert.ok(times > count * 0.08 && times < count * 0.15, instruments[v] + ': ' + times);
+    decks = new Decks(),
+    count = 3000,
+    songs = {};
+  for (let k = 0; k < count; k++) {
+    const melody = planetsOf(composeSong(random, { decks })).filter(p => jobOf(p) === 'melody');
+    for (const v of new Set(melody.map(p => instruments[p.voice]))) songs[v] = (songs[v] ?? 0) + 1;
+  }
+  assert.deepEqual(Object.keys(songs).sort(), Object.values(groups).flat().sort());
+  // Each sound comes up as often as the others in its group.
+  for (const [name, group] of Object.entries(groups)) {
+    const usual = group.filter(v => !slow.includes(v)).map(v => songs[v]);
+    assert.ok(Math.min(...usual) > Math.max(...usual) * 0.7, name + ' ' + usual);
+  }
+});
+test('sounds are dealt like cards, and the decks survive a visit', () => {
+  const random = seeded(5),
+    electronic = ['Pulse bass', 'Acid bass', 'Wobble bass', 'Fuzz bass'],
+    basses = [];
+  let decks = new Decks();
+  for (let k = 0; k < 600; k++) {
+    decks = new Decks(JSON.parse(JSON.stringify(decks)));
+    const used = new Set(
+      planetsOf(composeSong(random, { decks }))
+        .filter(p => jobOf(p) === 'bass')
+        .map(p => instruments[p.voice]),
+    );
+    assert.equal(used.size, 1, 'one bass sound in each song');
+    basses.push(...used);
+  }
+  basses.forEach((bass, i) => {
+    const last = basses.slice(Math.max(0, i - 2), i + 1);
+    if (i) assert.notEqual(bass, basses[i - 1]);
+    if (i > 1) assert.ok(!last.every(b => electronic.includes(b)), last.join());
+  });
+  for (const bass of new Set(basses)) assert.equal(basses.filter(b => b === bass).length, 100);
+  // Anything odd in storage is left out.
+  for (const kept of [null, 5, { left: { bass: ['x', 3] } }, { left: [], past: 'a' }])
+    composeSong(random, { decks: new Decks(kept) });
+});
+test('jobs move between galaxies, and each planet keeps its own', () => {
+  const random = seeded(4),
+    count = 2000,
+    where = { melody: [0, 0, 0], bass: [0, 0, 0], harmony: [0, 0, 0], drums: [0, 0, 0] };
+  let mixed = 0;
+  for (let k = 0; k < count; k++) {
+    const song = composeSong(random),
+      tracks = toTracks(song);
+    for (const { index, planets } of tracks) {
+      assert.equal(planets.length, 6);
+      assert.ok(roleOf(planets));
+      for (const p of planets) where[jobOf(p)][index]++;
+    }
+    const jobs = tracks.map(t => t.planets.map(jobOf));
+    if (jobs.some(js => js.includes('drums') && js.some(job => job !== 'drums'))) mixed++;
+  }
+  for (const [job, each] of Object.entries(where))
+    assert.ok(Math.min(...each) > Math.max(...each) * 0.8, job + ' ' + each);
+  assert.ok(mixed > count * 0.2 && mixed < count * 0.8, String(mixed));
+  // Songs from before go by their galaxy.
+  const roles = toTracks(preset(0)).map(track => roleOf(track.planets));
+  assert.deepEqual(roles, ['Melody', 'Bass & harmony', 'Percussion']);
+});
+test('each time through changes something, and every fourth is as written', () => {
+  const random = seeded(9);
+  let handoffs = 0;
+  for (let k = 0; k < 300; k++) {
+    const song = composeSong(random),
+      { form } = formOf(song);
+    for (let i = 0; i < 5; i++) {
+      const shifts = form.shiftsIn(i);
+      if (i % 4) assert.ok(shifts.length === 1 || shifts.length === 2);
+      else assert.equal(shifts.length, 0);
+      handoffs += form.round(i).parts.filter(part => part.name === 'Handoff').length;
+    }
+    const { form: still } = formOf({ ...song, shifts: false });
+    for (let i = 0; i < 3; i++)
+      assert.ok(still.round(i).parts.every(part => part.name !== 'Handoff'));
+    assert.equal(still.extrasIn(0, 400).length, 0, 'older songs play as they did');
+  }
+  assert.ok(handoffs > 100, String(handoffs));
+});
+test('some songs have no pads, and in pad songs the pads answer the melody', () => {
+  const random = seeded(15),
+    decks = new Decks(),
+    count = 1500,
+    kinds = { none: 0, light: 0, many: 0 };
+  let answered = 0;
+  for (let k = 0; k < count; k++) {
+    const song = composeSong(random, { decks }),
+      harmony = planetsOf(song).filter(p => jobOf(p) === 'harmony'),
+      pads = harmony.filter(isPad);
+    if (song.swells) {
+      kinds[pads.length ? 'light' : 'none']++;
+      assert.ok(pads.length <= 2 && pads.every(p => p.chance <= 35), 'they come in seldom');
+      continue;
+    }
+    kinds.many++;
+    // Two that can be counted on, or a pair, over which another comes and goes.
+    assert.ok(pads.length && harmony.some(p => p.on && p.chance === 100));
+    assert.ok(pads.some(p => p.on && p.chance <= 60));
+    const beat = p => ((1 - p.phase) * p.period * p.track.den) / p.track.num,
+      apart = (a, b) => Math.abs(((beat(a) - beat(b) + 10) % 4) - 2),
+      steady = harmony.filter(p => p.on && p.chance === 100);
+    if (steady.some(a => pads.some(b => a !== b && apart(a, b) < 0.01))) answered++;
+  }
+  assert.ok(kinds.none > count * 0.35 && kinds.none < count * 0.65, JSON.stringify(kinds));
+  assert.ok(kinds.many > count * 0.18 && kinds.many < count * 0.35, JSON.stringify(kinds));
+  assert.ok(answered > kinds.many * 0.7, answered + ' of ' + kinds.many);
+  // A melody on the first four beats of eight leaves the rest open.
+  const notes = [1, 2, 3, 4].map(at => ({ voice: 0, on: true, chance: 100, period: 8, at }));
+  for (const p of notes) p.phase = 1 - p.at / p.period;
+  assert.equal(gapIn({ num: 1, den: 1, notes }), 6);
+});
+test('planets are steered to the meridian for every note, and never turn back', () => {
+  const random = seeded(3);
+  for (let k = 0; k < 2000; k++) {
+    const cycle = 1 + Math.floor(random() * 16),
+      last = 100 - random() * cycle,
+      calls = [100 + random() * 12, 100 + random() * 30].sort((a, b) => a - b),
+      about = { last, cycle, bpm: 60 + random() * 80, calls, silent: () => k % 2 === 0 };
+    for (const call of calls.filter(at => at < last + cycle)) {
+      const { from, to, ...path } = stretch(call + 1e-6, about),
+        ends = [from, to].map(beat => along({ from, to, ...path }, beat));
+      assert.ok(Math.abs(from - call) < 0.021, 'a stretch begins on the call');
+      if (path.natural) continue;
+      assert.ok(ends.every(turn => Math.abs(turn - Math.round(turn)) < 1e-6), ends.join());
+      let before = 0;
+      for (let i = 0; i <= 40; i++) {
+        const turn = along({ from, to, ...path }, from + ((to - from) * i) / 40);
+        assert.ok(turn >= before - 1e-9, 'it went backwards');
+        before = turn;
+      }
+    }
+  }
 });
 test('drops land on the steady kick, even when planets have been moved', () => {
   const random = seeded(19);

@@ -73,7 +73,10 @@ No build step and no runtime dependencies.
 | `songs.js` | The song format, checks and the saved library |
 | `compose.js` | The rules that **New sky** writes songs with |
 | `balance.js` | How busy a new song may be, its main feature and who rests |
+| `decks.js` | The sounds of new songs, dealt like cards so that they don't repeat |
+| `pads.js` | Pad songs, where long sounds answer the melody |
 | `words.js` | Descriptions of songs and galaxies |
+| `steer.js` | How planets hurry or slow down to be on the meridian for every note |
 | `audio.js` | Instruments, look-ahead scheduling, interruptions and output protection |
 | `notestore.js` | Notes rendered ahead for busy arrangements, within a memory limit |
 | `art.js`, `sky.js` | The painted galaxies and planets, and the moving galaxy, stars and comets |
@@ -112,7 +115,7 @@ npm run stamp         # after changing any app file, before committing
 
 It started with an open invitation to ChatGPT: build anything you want. The first experiment put six planets around a single sun. Could a few simple rules of motion make music worth listening to?
 
-Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1 through V4.0. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
+Meridian’s developer shaped it through listening and playtesting. ChatGPT helped develop V1 through V3, and Claude helped develop V3.1 through V4.1. Read the [project history](HISTORY.md) or explore the original [V1 music box](versions/v1/) and [V2 galaxy picker](versions/v2/).
 
 *Born from curiosity. Built through collaboration. Brought to life by you.*
 

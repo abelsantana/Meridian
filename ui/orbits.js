@@ -27,7 +27,8 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
   const own = look(p),
     { color, heard, size, sprite } = own,
     r = orbitRadius(R, p.index),
-    angle = clock.seen(p, now) * TAU - TAU / 4,
+    turns = engine.whereabouts(p, now),
+    angle = turns * TAU - TAU / 4,
     x = (own.x = cx + r * Math.cos(angle)),
     y = (own.y = cy + r * Math.sin(angle));
   g.globalAlpha = own.light = lit(p, own, now);
@@ -48,7 +49,7 @@ export function drawPlanet(g, p, { x: cx, y: cy, R }, now, wall) {
   g.drawImage(shade, -size, -size, 2 * size, 2 * size);
   g.restore();
   // Arrows above or below a planet show the octave its pattern just played.
-  const fade = arrowFade(clock.seen(p, now));
+  const fade = arrowFade(turns);
   if (heard && fade && isPitched(p)) {
     const up = heard > 0 ? -1 : 1,
       wing = Math.max(3.4, size * 0.62);
