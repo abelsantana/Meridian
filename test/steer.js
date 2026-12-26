@@ -19,9 +19,8 @@ export function stretch(beat, { last, cycle, bpm, calls, silent }) {
     near = (at, far) => calls.some(call => Math.abs(call - at) < far),
     // An unheard crossing beside a call can be left out, for a gentler path.
     kept = own.filter(at => !near(at, SAME) && !(near(at, cycle / 2 + SAME) && silent(at))),
-    visits = [...kept, ...calls]
-      .sort((a, b) => a - b)
-      .filter((at, i, all) => !i || at - all[i - 1] >= SAME),
+    sorted = [...kept, ...calls].sort((a, b) => a - b),
+    visits = sorted.filter((at, i) => !i || at - sorted[i - 1] >= SAME),
     j = visits.findLastIndex(at => at <= beat),
     speed = i => {
       const gap = visits[i + 1] - visits[i];
@@ -29,9 +28,8 @@ export function stretch(beat, { last, cycle, bpm, calls, silent }) {
       // Gaps are often a plain fraction of an orbit, so a hair less is still enough.
       const enough = gap + SAME,
         time = (enough * 60) / bpm,
-        goes =
-          enough > 0.9 * cycle || time > EASY || (time > SHORTEST && enough * FASTEST > cycle);
-      return goes ? 1 / gap : 0;
+        hurries = time > SHORTEST && enough * FASTEST > cycle;
+      return hurries || time > EASY || enough > 0.9 * cycle ? 1 / gap : 0;
     },
     // Speeds blend at the meridian, so that nothing jerks. This mean never turns a planet back.
     blend = (a, b) => (a && b ? (2 * a * b) / (a + b) : 0);
