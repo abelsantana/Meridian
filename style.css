@@ -1094,6 +1094,13 @@ h3 {
   background: #b9b0ff14 !important;
   color: var(--dim) !important;
 }
+/* New sky is on the main page, in the place that Galaxies takes inside a galaxy. */
+header #explore {
+  color: var(--gold);
+}
+main:not(.over) #explore {
+  display: none;
+}
 #songSheet > button:not(.close),
 #songSheet > label {
   width: 100%;

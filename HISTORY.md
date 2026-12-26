@@ -91,6 +91,10 @@ The developer supplied the octave patterns, the arpeggio orders, the settings fo
 | New sky uses everything | The developer wanted casual listeners to hear every feature without setting it up | New songs that draw on every instrument, arpeggio and octave pattern |
 | Songs with room to breathe | The developer heard that too much at once sounds busy, and suggested starting with some planets muted | One main feature for each song, a limit on its fullest bar and planets that start switched off |
 | Arrangements | The developer proposed automatic muting with intros, breakdowns, builds and drops, and asked for a switch | Song forms worked out from the beat, drops that land together, and an Arrange switch saved with each song |
+| Room for the riff | The developer listened, found the changes too quick and the drums too sparse, and set out a structure with Main at its heart | Longer Mains between every change, a riff that can be counted on and a kick that rarely leaves |
+| Songs that start at once | The developer noticed that listeners decide within about ten seconds | New songs that open on the bass, kick and riff and reach Main within five seconds |
+| Bass to the front | The developer asked for the bass to carry on while the chords step out, and for funky arpeggios on it | Bass lines in new songs, breakdowns and drops that belong to the bass, and a breakdown with only the riff and the kick |
+| New sky on the main page | The developer wanted to explore new songs and play favorites from one place | A button beside Songs |
 | Music that plays through a rename | The developer’s playtesting on iPhone, where renaming a song made its last sound stutter | Questions in a box of Meridian’s own, because the phone’s boxes freeze the page |
 | Updates that arrive whole | The developer’s iPhone paired a new page with older code after an update | A page that checks its code and refreshes itself, and an offline copy that is only kept once every file is verified |
 | Timing marker | The developer wanted to see where a moved planet started | The distance from its start, and a way back |

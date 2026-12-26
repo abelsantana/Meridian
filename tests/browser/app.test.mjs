@@ -2768,7 +2768,7 @@ test('an arranged song breaks down, drops on the beat, and can be set free', asy
   await p.click('#songs');
   await p.click('#createSong');
   assert.equal(await text('#arrange'), 'Arrange on');
-  await p.waitForFunction(() => document.querySelector('#loopLabel').textContent === 'Groove in');
+  await p.waitForFunction(() => document.querySelector('#loopLabel').textContent === 'Main in');
   await spy(p);
   // Go to just before the first drop of a form that has one.
   const beat = await p.evaluate(() => {
@@ -2877,4 +2877,21 @@ test('a page that is given older code fetches everything again, once', async t =
     assert.equal(pages, stale ? 2 : 1, why);
     assert.ok(await p.evaluate(() => !!globalThis.meridian));
   }
+});
+test('new songs are one tap away on the main page', async t => {
+  const p = await open(t, { w: 402, h: 874, ...phone }),
+    title = () => p.textContent('#title');
+  await p.click('#explore');
+  const first = await title();
+  assert.equal(await p.evaluate(() => meridian.engine.status !== 'paused'), true);
+  assert.equal(await p.textContent('#arrange'), 'Arrange on');
+  await p.click('#explore');
+  await wait(p, 200);
+  assert.ok((await title()) !== 'Slow Bloom' && first !== 'Slow Bloom');
+  // The arrows still lead back to the songs that are kept there.
+  await p.click('#next');
+  assert.equal(await title(), 'Slow Bloom');
+  await p.evaluate(() => meridian.focusTrack(0));
+  assert.ok(await p.isHidden('#explore'));
+  assert.deepEqual(p.problems, []);
 });

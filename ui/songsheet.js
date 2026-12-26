@@ -45,7 +45,8 @@ function play(song, origin, unsaved) {
   el.songSheet.close();
   if (engine.status !== 'playing') engine.start();
 }
-el.createSong.onclick = () => {
+// On the Songs page, and on the main page for anyone who just wants to look around.
+el.createSong.onclick = el.explore.onclick = () => {
   const song = composeSong();
   play(song, originOf(song), true);
 };

@@ -147,19 +147,18 @@ To move the whole song higher or lower, tap the key. **Lower** and **Higher** mo
 
 | Part | What happens |
 | --- | --- |
-| Intro and Groove | The melody and harmony open, then the bass and drums join |
-| Main | Every planet that is on |
-| Breakdown | Layers step out, together or one at a time |
-| Build and Drop | The drums return without the kick and bass, sometimes with a held breath, and then everything lands on one beat |
-| Bloom | A gentler return, one layer at a time |
+| Groove | The bass, kick and riff. A new song opens here, so you soon know what it sounds like |
+| Main | The heart of the song: the riff over steady bass and drums, for most of a minute. There is always a Main between changes |
+| Breakdown | The song thins out: to the riff and the kick, to the drums, to the melody, or to the bass line on its own |
 | Variation | Resting planets take over part of the melody |
-| Outro | The layers thin out, and the song begins again with a different plan |
+| Build and Drop | The bass or the chords go, then the kick, sometimes with a held breath. Then every planet lands on one beat, with the extra drums and the resting planets. In some drops the chords wait, and leave the first half to the bass |
+| Outro and Intro | Two bars to thin out, and two quiet bars to begin again with a different plan |
 
 The countdown shows what comes next. Planets that are waiting are dimmed, and they keep moving, so they stay in time. If you switch a planet off, it stays off in every part.
 
 ## Make a new song and come back to it
 
-Open **Songs → New sky**. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed or leave notes to chance. Most songs also have one thing that makes them special: an arpeggio or an octave pattern, on a whole galaxy or on one or two planets. To leave room for it, up to five planets start switched off. Open a galaxy and tap a dim planet below it to bring it in. **Harmonies** and **Celestials → More** show what the song is doing. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
+Tap **✦ New sky** at the top of the main page, or in **Songs**. The arrows beside the title move through the songs you have starred, so you can go between favorites and something new. About a third of new songs are calm, a third steady and a third quick, from 62 to 136 BPM. Any galaxy may run at its own speed or leave notes to chance. Most songs also have one thing that makes them special: an arpeggio or an octave pattern, on a whole galaxy or on one or two planets, and about a third have a bass line that moves. To leave room for it, up to five planets start switched off. Open a galaxy and tap a dim planet below it to bring it in. **Harmonies** and **Celestials → More** show what the song is doing. Quicker songs start with a Sparse or Loose melody, so it doesn't wear out its welcome. Cymbals and shakers start quieter than the drums. To go back one arrangement, use **Bring back** when available. Save favorites by name and tap a saved title under **Songs** to reload it. Saving captures the arrangement and hit chances. It does not record the audio or the exact sequence of random hits.
 
 Saves belong to this browser and web address on this device. A hosted copy and a local copy have separate lists. Clearing site data can erase saved songs, and Safari may remove them if you don't visit for a week of use. Use **Back up songs** to keep a file, and **Restore backup** to add its songs on any device. Restoring never replaces or duplicates songs you already have. If the backup also holds an unsaved mix, Meridian asks whether to add it.
 

@@ -20,7 +20,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Then open [your local copy](http://127.0.0.1:8000/). No build step, accounts or API keys required.
 
-**Want to just listen?** Open **Songs → New sky** to generate a fresh song that builds, breaks down and drops by itself. Tap **Visualizer** to let the controls fade away. Tap the sky to bring them back.
+**Want to just listen?** Tap **✦ New sky** to generate a fresh song that builds, breaks down and drops by itself. Tap **Visualizer** to let the controls fade away. Tap the sky to bring them back.
 
 ## Make it yours
 

@@ -11,6 +11,13 @@ const THIN = 0.2;
 // The most resting planets that are called in at once.
 const GUESTS = 2;
 
+// Random numbers for a seed. The first few of nearby seeds are alike, so they are skipped.
+function warm(seed) {
+  const random = seeded(1 + (seed % 2147483646));
+  for (let i = 0; i < 5; i++) random();
+  return random;
+}
+
 // ---- Layers -----------------------------------------------------------------
 // Every planet belongs to one layer. `guest` planets rest until the form calls them in.
 const KICK = 7,
@@ -21,9 +28,12 @@ const CARRIERS = ['kick', 'back', 'bass', 'chords', 'lead'];
 const without = (...layers) => EVERYTHING.filter(layer => !layers.includes(layer));
 // How often a planet plays, in hits a beat.
 const activity = p => ((p.chance / 100) * p.track.num) / p.track.den / p.period;
+// Likely enough to play that a listener will know the tune when it comes around.
+const isSteady = p => p.chance >= 80;
 const busiestFirst = planets => [...planets].sort((a, b) => activity(b) - activity(a));
-// `tracks` are galaxies with their planets. Returns a map from planet to layer.
-export function castOf(tracks) {
+// `tracks` are galaxies with their planets. Returns a map from planet to layer. `seed` picks which
+// of the resting planets are called in, so that every galaxy gets a turn.
+export function castOf(tracks, seed = 1) {
   const cast = new Map(),
     playing = tracks.flatMap(track => track.planets).filter(p => p.on),
     give = (planets, layer) => planets.forEach(p => cast.set(p, layer)),
@@ -33,7 +43,10 @@ export function castOf(tracks) {
     [tick, ...fills] = busiestFirst(drums.filter(p => !kicks.includes(p) && !backs.includes(p))),
     bass = playing.filter(p => lowVoices.includes(p.voice)),
     pitched = playing.filter(p => !isDrum(p.voice) && !bass.includes(p)),
-    melody = busiestFirst(pitched.filter(p => p.track.index === 0));
+    // The riff: planets that can be counted on, then whoever plays most.
+    melody = busiestFirst(pitched.filter(p => p.track.index === 0)).sort(
+      (a, b) => isSteady(b) - isSteady(a),
+    );
   give(kicks, 'kick');
   give(backs, 'back');
   give(tick ? [tick] : [], 'tick');
@@ -45,23 +58,39 @@ export function castOf(tracks) {
     pitched.filter(p => p.track.index !== 0),
     'chords',
   );
-  const resting = tracks.flatMap(track => track.planets).filter(p => !p.on && p.rests);
-  give(resting.slice(0, GUESTS), 'guest');
+  const resting = tracks.flatMap(track => track.planets).filter(p => !p.on && p.rests),
+    random = warm(seed);
+  for (let i = 0; i < GUESTS && resting.length; i++)
+    give(resting.splice(Math.floor(random() * resting.length), 1), 'guest');
   return cast;
 }
 
 // ---- Parts ------------------------------------------------------------------
+// Main is the heart of a song: the riff, over steady bass and drums. It leaves out the fills and
+// the resting planets, so that a drop still has something to add.
+const MAIN = without('fill'),
+  FULL = [...EVERYTHING, 'guest'],
+  GROOVE = ['lead', 'chords', 'bass', 'kick'];
+// Main stays this many seconds, and up to this many when it opens a song or follows a drop.
+const STAY = [35, 50],
+  STAY_LONG = [45, 60];
+// A new song reaches Main within this many seconds, so that a listener soon knows what it is.
+const OPENING = 5;
+
 // One time through a song, as a list of { at, name, layers }, with `at` in beats. `lands` marks
 // a drop, `strikes` names the layers that play together on the first beat, and an empty part is a
-// held breath. Every time through is different.
-function writeForm(seed, calm) {
-  const random = seeded(1 + (seed % 2147483646));
-  // The first numbers of nearby seeds are alike.
-  for (let i = 0; i < 5; i++) random();
-  const often = percent => random() * 100 < percent,
+// held breath. Every time through is different. Changes always have a Main between them.
+function writeForm(seed, bpm, opening) {
+  const random = warm(seed),
+    often = percent => random() * 100 < percent,
     pick = list => list[Math.floor(random() * list.length)],
-    long = calm ? 12 : 16,
-    short = calm ? 4 : 8,
+    calm = bpm < 80,
+    second = bpm / 60 / BAR,
+    // A number of bars that lasts about so many seconds, in fours, so that phrases stay whole.
+    lasting = ([least, most], fewest, longest) => {
+      const bars = Math.round(((least + random() * (most - least)) * second) / 4) * 4;
+      return Math.min(longest, Math.max(fewest, bars));
+    },
     parts = [];
   let at = 0;
   const add = (name, bars, layers, more) => {
@@ -70,67 +99,96 @@ function writeForm(seed, calm) {
   };
   // Changes layers over equal steps, under one name.
   const steps = (name, bars, list) => list.forEach(layers => add(name, bars / list.length, layers));
+  const main = seconds => add('Main', lasting(seconds, 12, 32), MAIN);
+
+  // The kick stays through most of these, and the chords step out of most.
   const breakdowns = [
-    // Drums and bass step out, and leave the harmony.
-    () => add('Breakdown', 8, ['lead', 'tune', 'chords']),
-    // One layer at a time: the backbeat, the ticking, then the kick and bass.
-    () =>
-      steps('Breakdown', 8, [
-        without('back', 'fill'),
-        ['lead', 'tune', 'bass', 'kick'],
-        ['lead', 'tune', 'chords', 'bass'],
-        ['lead', 'tune'],
-      ]),
-    // The rhythm alone, then the melody alone.
-    () =>
-      steps('Breakdown', 8, [
+    // Down to the riff and the pulse.
+    bars => add('Breakdown', bars, ['lead', 'kick']),
+    // The bass line on its own over the drums, then with the riff.
+    bars =>
+      steps('Breakdown', bars, [
         ['bass', 'kick', 'tick'],
-        ['lead', 'chords'],
+        ['bass', 'kick', 'tick', 'lead'],
+      ]),
+    // The rhythm alone, then the riff over the kick.
+    bars =>
+      steps('Breakdown', bars, [
+        ['bass', 'kick', 'back', 'tick'],
+        ['lead', 'chords', 'kick'],
+      ]),
+    // The melody lets go of the drums, and the kick finds it again.
+    bars =>
+      steps('Breakdown', bars, [
+        ['lead', 'tune', 'chords'],
+        ['lead', 'tune', 'chords', 'kick'],
       ]),
   ];
-  const drop = () => {
-    steps('Build', short, [
-      ['lead', 'tune', 'chords'],
-      ['lead', 'tune', 'chords', 'tick'],
-      ['lead', 'tune', 'chords', 'tick', 'fill'],
-      ['lead', 'tune', 'chords', 'tick', 'fill', 'back'],
-    ]);
-    // A held breath: the last beats before the drop are silent.
-    if (often(60)) {
-      at -= pick([1, 2, 2]);
-      add('Build', 0, []);
-      at = Math.ceil(at / BAR) * BAR;
-    }
-    // Now and then the first drop is a false one.
-    if (often(15)) add('Drop', 4, ['lead']);
-    add('Drop', long, EVERYTHING, { lands: true, strikes: CARRIERS });
+  const changes = {
+    breakdown() {
+      pick(breakdowns)(lasting([9, 16], 4, 8));
+      // Usually a couple of bars to settle back in.
+      if (often(75)) add('Groove', 2, GROOVE);
+      main(STAY);
+    },
+    // Resting planets take over from the end of the melody.
+    variation() {
+      add('Variation', lasting([12, 18], 4, 8), [...without('tune', 'fill'), 'guest']);
+      main(STAY);
+    },
+    drop() {
+      // Either the bass or the chords go first, and the kick last, just before the drop. That gap
+      // is what makes it hit.
+      const bars = lasting([10, 15], 4, 8),
+        gap = calm ? 1 : 2,
+        under = often(50) ? ['lead', 'tune', 'bass'] : ['lead', 'tune', 'chords'];
+      add('Build', bars / 2, [...under, 'kick', 'tick']);
+      if (bars / 2 > gap) add('Build', bars / 2 - gap, [...under, 'kick', 'tick', 'back']);
+      add('Build', gap, [...under, 'tick', 'back', 'fill']);
+      // A held breath: the last beats before the drop are silent.
+      if (often(60)) {
+        at -= pick([1, 2, 2]);
+        add('Build', 0, []);
+        at = Math.ceil(at / BAR) * BAR;
+      }
+      // Now and then the first drop is a false one.
+      if (often(15)) add('Drop', 2, ['lead']);
+      // Some drops belong to the bass, and the chords wait for the second half.
+      if (often(40)) {
+        const bassy = list => list.filter(layer => layer !== 'chords');
+        add('Drop', 4, bassy(FULL), { lands: true, strikes: bassy(CARRIERS) });
+        add('Drop', 4, FULL);
+      } else add('Drop', 8, FULL, { lands: true, strikes: CARRIERS });
+      main(STAY_LONG);
+    },
   };
-  // The gentle way back, one layer at a time.
-  const bloom = () => {
-    steps('Bloom', short, [
-      ['lead', 'tune', 'chords', 'bass'],
-      ['lead', 'tune', 'chords', 'bass', 'tick'],
-      without('back', 'fill'),
-      without('fill'),
-    ]);
-    add('Main', long, EVERYTHING);
-  };
-  const returns = often(calm ? 50 : 80) ? drop : bloom;
-
-  // The opening chord, so that a new song is heard at once.
-  add('Intro', short / 2, ['lead', 'chords'], { strikes: ['chords', 'lead'] });
-  add('Intro', short / 2, ['lead', 'tune', 'chords']);
-  steps('Groove', short, [['lead', 'tune', 'chords', 'bass'], without('back', 'fill')]);
-  add('Main', long, EVERYTHING);
-  pick(breakdowns)();
-  returns();
-  // Resting planets take over from the end of the melody.
-  add('Variation', 8, [...without('tune'), 'guest']);
-  if (often(50)) {
-    pick(breakdowns)();
-    drop();
+  // Which changes, in order. The same one never comes twice in a row.
+  const count = pick(calm ? [2, 3, 3] : [3, 3, 4]),
+    dropAt = often(calm ? 75 : 90) ? pick(count > 2 ? [1, 1, 2] : [1]) : -1,
+    plan = [];
+  for (let i = 0; i < count; i++) {
+    const last = plan.at(-1),
+      others = Object.keys(changes).filter(
+        // One before a planned drop leaves room for it, and drops are rare on their own.
+        name => name !== last && (name !== 'drop' || (i > dropAt + 1 && dropAt >= 0 && often(40))),
+      );
+    plan.push(i === dropAt ? 'drop' : pick(others));
   }
-  steps('Outro', short, [without('back', 'fill'), ['lead', 'tune', 'chords', 'bass']]);
+
+  if (opening)
+    // No slow start: the bass, kick and riff come in together, then everything else.
+    add('Groove', Math.max(1, Math.min(2, Math.floor(OPENING * second))), GROOVE, {
+      strikes: CARRIERS.filter(layer => GROOVE.includes(layer)),
+    });
+  else {
+    add('Intro', 2, ['lead', 'chords'], { strikes: ['chords', 'lead'] });
+    add('Groove', 2, GROOVE);
+  }
+  main(STAY_LONG);
+  for (const name of plan) changes[name]();
+  // Without a drop, the last Main is where everything comes in.
+  if (dropAt < 0) parts.at(-1).layers = EVERYTHING;
+  add('Outro', 2, GROOVE);
   return { parts, length: at };
 }
 
@@ -141,14 +199,14 @@ export class Form {
   // `beat` is the ensemble beat it starts from. Parts begin on its bars. `midway` starts with
   // everything playing, for a song that is already under way.
   constructor({ seed, bpm, beat, midway = false }) {
-    Object.assign(this, { seed, calm: bpm < 80, from: 0, rounds: [] });
+    Object.assign(this, { seed, bpm, from: 0, rounds: [] });
     const skip = midway ? this.round(0).parts.find(part => part.name === 'Main').at : 0;
     this.from = Math.floor(beat / BAR) * BAR - skip;
     this.rounds = [];
   }
   // Call when the planets, or what they play, have changed.
   follow(tracks) {
-    this.cast = castOf(tracks);
+    this.cast = castOf(tracks, this.seed);
     this.hits = {};
     for (const [p, layer] of this.cast) {
       const heard = !p.track.mute && p.track.level > 0 && p.level > 0;
@@ -158,7 +216,7 @@ export class Form {
   round(i) {
     const before = i ? this.round(i - 1) : null;
     return (this.rounds[i] ??= {
-      ...writeForm(this.seed + i * 7919, this.calm),
+      ...writeForm(this.seed + i * 7919, this.bpm, !i),
       start: before ? before.start + before.length : this.from,
     });
   }

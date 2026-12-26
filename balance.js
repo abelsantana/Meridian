@@ -4,7 +4,7 @@ import { INSTRUMENT_ARP, arps, canMoveEachNote, octaves, phrase } from './moveme
 import { instruments, isDrum, isPitched, lowVoices } from './songs.js';
 
 // The most notes a second that a song's fullest bar should have, by mood.
-export const ROOM = { calm: 4.5, steady: 6, bright: 7.5 };
+export const ROOM = { calm: 5, steady: 7, bright: 8.5 };
 // Drums keep the pulse, so they crowd a song less than melodies do.
 const DRUM_WEIGHT = 0.5;
 // Bars looked at. Slow orbits need a while to meet.
@@ -47,13 +47,34 @@ function fullest({ bpm, parts }) {
 }
 export const busiest = song => fullest(song).perSecond;
 
+// ---- The heartbeat and the riff ---------------------------------------------
+const KICK = instruments.indexOf('Kick');
+const firstKick = drums => drums.notes.find(p => p.voice === KICK);
+// At least two kicks a bar, even when the drums run slower than the song.
+function steadyKick([, , drums]) {
+  const kick = firstKick(drums);
+  while (kick.period > 1 && (4 * drums.num) / drums.den / kick.period < 2) kick.period /= 2;
+}
+const gcd = (a, b) => (b ? gcd(b, a % b) : a),
+  together = periods => periods.reduce((a, b) => (a * b) / gcd(a, b));
+// The three melody planets that come back around together soonest, so that they make a tune a
+// listener can follow. The innermost one repeats too often to be part of it.
+function riffOf([melody]) {
+  const [, ...rest] = melody.notes,
+    threes = rest.flatMap((a, i) =>
+      rest.slice(i + 1).flatMap((b, j) => rest.slice(i + j + 2).map(c => [a, b, c])),
+    ),
+    length = three => together(three.map(p => p.period));
+  return threes.reduce((best, three) => (length(three) < length(best) ? three : best));
+}
+
 // ---- What makes it special ------------------------------------------------
 const everyArp = Object.keys(arps).slice(1),
   everyPattern = octaves.map((pattern, i) => i).slice(1),
   dips = i => !octaves[i][1] || octaves[i][1].some(step => step < 0);
 // Returns the planets that carry it, which never rest. `fast` lists the galaxies at more than the
 // song's own speed, where an arpeggio would be a blur.
-function addStar(song, fast, { often, pick, some }) {
+function addStar(song, fast, funky, { often, pick, some }) {
   const calm = [0, 1].filter(i => !fast.includes(i)),
     // Slower planets have longer orbits, which leave room for an arpeggio.
     soloists = calm
@@ -91,10 +112,10 @@ function addStar(song, fast, { often, pick, some }) {
   if (soloists.length) choices.push('soloArp', 'soloArp');
   const star = pick(choices),
     carriers = stars[star]();
-  // One small extra, unless a galaxy already runs at its own speed.
+  // One small extra, unless a galaxy already runs at its own speed or the bass is busy.
   const spare = soloists.filter(p => p.arp === null && p.octave === null),
     even = song.parts.every(track => track.num === track.den);
-  if (even && star !== 'none' && spare.length && often(35)) {
+  if (even && !funky && star !== 'none' && spare.length && often(35)) {
     const extra = pick(spare);
     extra.octave = pick(everyPattern);
     carriers.push(extra);
@@ -110,13 +131,40 @@ function addStar(song, fast, { often, pick, some }) {
   return carriers;
 }
 
+// ---- The bass line ----------------------------------------------------------
+const PLUCK = instruments.indexOf('Pluck bass'),
+  PULSE = instruments.indexOf('Pulse bass'),
+  arpId = name => String(arps.findIndex(arp => arp[0] === name)),
+  // Jumps that only go up, since a bass much lower would hardly be heard.
+  jumps = ['Up and back', 'Double bounce', 'Odd spark', 'Staircase pair'].map(name =>
+    octaves.findIndex(pattern => pattern[0] === name),
+  );
+const lowestOf = ({ notes }) => notes.reduce((low, p) => (p.n <= low.n ? p : low));
+// Turns the lowest bass into a line that moves: root, fifth and octave, in quick short notes that
+// start on the beat and leave a gap to breathe.
+function addBassLine([, harmony], mood, { often, pick }) {
+  const bass = lowestOf(harmony);
+  Object.assign(bass, {
+    voice: pick([PLUCK, PLUCK, PULSE]),
+    arp: pick([INSTRUMENT_ARP, INSTRUMENT_ARP, arpId('Root anchor')]),
+    period: pick(mood === 'bright' ? [2, 4] : [4]),
+    // A hair before the meridian, so that it lands on the first beat.
+    phase: 1 - 1e-9,
+    chance: 100,
+    level: 1,
+  });
+  if (often(60)) Object.assign(bass, { octave: pick(jumps), eachNote: true });
+}
+
 // ---- Who rests ------------------------------------------------------------
-const KICK = instruments.indexOf('Kick');
-// The planets a song would fall apart without: the first kick, the backbeat and the lowest bass.
-const pillars = ([, harmony, drums]) => [
-  drums.notes.find(p => p.voice === KICK),
+// The planets a song would fall apart without: the riff, the lowest bass, and the kick, backbeat
+// and ticking that keep the pulse.
+const pillars = ([melody, harmony, drums]) => [
+  ...riffOf([melody]),
+  firstKick(drums),
+  drums.notes[0],
   drums.notes[2],
-  harmony.notes.reduce((low, p) => (p.n <= low.n ? p : low)),
+  lowestOf(harmony),
 ];
 // Planets switched off at the start are still there for anyone who wants to bring them in.
 function restPlanets(song, room, carriers, { pick, some }) {
@@ -157,9 +205,14 @@ function restPlanets(song, room, carriers, { pick, some }) {
 // Tries stars until one fits. A song too full for any of them goes without.
 export function balance(song, { mood, fast, chooser }) {
   const room = ROOM[mood];
+  steadyKick(song.parts);
+  for (const p of riffOf(song.parts))
+    p.chance = Math.max(p.chance, chooser.pick([85, 90, 95, 100]));
   for (let left = TRIES; ; left--) {
     const draft = structuredClone(song),
-      carriers = left ? addStar(draft, fast, chooser) : [];
+      funky = left > 0 && !fast.includes(1) && chooser.often(45),
+      carriers = left ? addStar(draft, fast, funky, chooser) : [];
+    if (funky) addBassLine(draft.parts, mood, chooser);
     restPlanets(draft, room, carriers, chooser);
     if (!left || busiest(draft) <= room) return draft;
   }
