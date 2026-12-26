@@ -1031,8 +1031,8 @@ test('edits leave the song in the part that is playing', () => {
       { form, planets } = formOf(song),
       tracks = [...new Set(planets.map(p => p.track))],
       where = beat => {
-        const { name, round, start } = form.at(beat);
-        return [name, round, start].join();
+        const { name, round, since } = form.at(beat);
+        return [name, round, since].join();
       };
     for (const total of [0, 37, 100, 280, 500, 900]) {
       const clock = { total };
@@ -1056,6 +1056,30 @@ test('edits leave the song in the part that is playing', () => {
       }
     }
   }
+});
+test('a drop follows the kick until it is there', () => {
+  let moved = 0,
+    falseOnes = 0;
+  for (let k = 0; k < 120; k++) {
+    const { form, planets } = formOf(composeSong(seeded(900 + k * 13))),
+      tracks = [...new Set(planets.map(p => p.track))],
+      drop = () => form.round(0).parts.find(part => part.lands)?.at,
+      before = drop();
+    if (!before) continue;
+    const cycle = p => (p.period * p.track.den) / p.track.num,
+      [kick] = form.planetsOf('kick').sort((a, b) => cycle(a) - cycle(b)),
+      total = before - 6,
+      { name } = form.at(total);
+    if (name === 'Drop') falseOnes++;
+    for (const p of planets) p.pos = 0.3;
+    form.follow(tracks, { total });
+    const turns = 0.3 + (drop() - total) / cycle(kick);
+    assert.ok(Math.abs(turns - Math.round(turns)) * cycle(kick) < 0.02, 'on the kick');
+    assert.equal(form.at(total).name, name);
+    assert.ok(drop() > total);
+    if (Math.abs(drop() - before) > 0.02) moved++;
+  }
+  assert.ok(moved > 20 && falseOnes > 5, moved + ' ' + falseOnes);
 });
 test('drops land on the steady kick, even when planets have been moved', () => {
   const random = seeded(19);

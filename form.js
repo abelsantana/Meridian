@@ -102,8 +102,8 @@ const OPENING = 5;
 // a drop, `strikes` names the layers that play together on the first beat, and an empty part is a
 // held breath. Every time through is different. Changes always have a Main between them. `land`
 // moves a drop from the beat it was planned for to one where the song would come in by itself, and
-// `whole` moves a beat on to where the riff begins. `decide` settles what depends on the planets,
-// such as whether they can take the tune, for whatever begins at a beat.
+// `whole` moves a beat on to where the riff begins. `decide` makes a choice that depends on the
+// planets, and is told when the outcome begins, since from then on it stands.
 function writeForm(seed, bpm, opening, { land, whole, shifts, canHandOff, decide }) {
   const random = warm(seed),
     often = percent => random() * 100 < percent,
@@ -178,7 +178,12 @@ function writeForm(seed, bpm, opening, { land, whole, shifts, canHandOff, decide
         bassy = often(40),
         list = bassy ? FULL.filter(layer => layer !== 'chords') : FULL,
         planned = at + (bars + fake) * BAR,
-        landing = decide(at, () => land(planned));
+        early = fake * BAR,
+        // Where the drop is headed, until it or the false one before it is there.
+        landing = decide(
+          () => land(planned, early),
+          beat => beat - early,
+        );
       add('Build', bars / 2, [...under, 'kick', 'tick']);
       // The build waits for the landing, or hurries to it. What follows the drop stays in place.
       const last = landing - (gap + fake) * BAR;
@@ -190,14 +195,21 @@ function writeForm(seed, bpm, opening, { land, whole, shifts, canHandOff, decide
         add('Build', 0, []);
         at += held;
       }
-      if (fake) add('Drop', fake, ['lead']);
+      if (fake) {
+        add('Drop', fake, ['lead']);
+        // The real one can still move with the kick.
+        at = decide(
+          () => land(planned, 0),
+          beat => beat,
+        );
+      }
       const strikes = CARRIERS.filter(layer => list.includes(layer));
       add('Drop', bassy ? 4 : 8, list, { lands: true, strikes });
       if (bassy) add('Drop', 4, FULL);
       at = planned + 8 * BAR;
       if (shifts && often(HANDOFFS)) {
         const bars = lasting([12, 18], 4, 8);
-        if (decide(at, canHandOff)) add('Handoff', bars, HANDOFF);
+        if (decide(canHandOff, () => at)) add('Handoff', bars, HANDOFF);
       }
       main(STAY_LONG);
     },
@@ -295,36 +307,41 @@ export class Form {
       begun = this.rounds.filter(round => round.start <= now),
       current = begun.pop();
     this.rounds = begun;
-    if (current) {
-      const settled = current.decisions.filter(({ at }) => current.start + at <= now);
-      this.rounds.push(this.write(begun.length, current.start, settled));
-    }
+    if (current)
+      this.rounds.push(
+        this.write(begun.length, current.start, current.decisions, now - current.start),
+      );
   }
   round(i) {
     if (this.rounds[i]) return this.rounds[i];
     const before = i ? this.round(i - 1) : null;
     return (this.rounds[i] = this.write(i, before ? before.start + before.length : this.from));
   }
-  // Writes a time through that starts at a beat. `settled` are the decisions that stand.
-  write(i, start, settled = []) {
+  // Writes a time through that starts at a beat, or writes it again when it has come as far as
+  // `now`. Of its `earlier` decisions, those that have begun stand, and none can begin in the past.
+  write(i, start, earlier = [], now = 0) {
     const riff = this.phrase * BAR,
       decisions = [],
       written = writeForm(this.seed + i * 7919, this.bpm, !i, {
-        land: at => this.landing(start + at) - start,
+        land: (at, early) => this.landing(start + at, start + now + early) - start,
         whole: at => Math.ceil((start + at) / riff) * riff - start,
         shifts: this.shifts,
         canHandOff: () => this.hits?.chords > 0,
-        decide: (at, choose) => {
-          const result = (settled[decisions.length] ?? { result: choose() }).result;
-          decisions.push({ at, result });
-          return result;
+        decide: (choose, beginsAt) => {
+          const before = earlier[decisions.length],
+            fresh = before?.at <= now ? before : { result: choose() };
+          fresh.at = beginsAt(fresh.result);
+          const decision = before && fresh.at <= now ? before : fresh;
+          decisions.push(decision);
+          return decision.result;
         },
       });
     return { ...written, start, decisions };
   }
   // The beat near a planned drop that suits it best: where the kick is due together with the
   // lowest bass, on a bar if the kick has one, and if possible where the riff begins. Without a kick, the basses decide.
-  landing(planned) {
+  // It comes after the beat `past`.
+  landing(planned, past) {
     if (!this.due) return planned;
     const heard = name =>
         this.planetsOf(name).filter(p => !p.track.mute && p.track.level > 0 && p.level > 0),
@@ -342,6 +359,7 @@ export class Form {
       const { cycle, first } = this.due.get(p);
       let beat = first + Math.ceil((planned - SOONER - EARLY - first) / cycle) * cycle;
       for (; beat <= planned + LATER + EARLY; beat += cycle) {
+        if (beat <= past) continue;
         // Whole beats are kept whole.
         const near = Math.abs(beat - Math.round(beat)) < EARLY ? Math.round(beat) : beat;
         if (best === null || worth(near) > worth(best)) best = near;
