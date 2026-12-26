@@ -1,17 +1,22 @@
 // The song that is open, the engine that plays it and which part of it is on screen.
 // Nothing here knows how a galaxy looks. Colors, buttons and drawings are in looks.js.
 import { wrap, frac } from '../core.js';
-import { VERSION, LEVELS, Library, PLAIN, characterOf } from '../songs.js';
+import { VERSION, LEVELS, Library, PLAIN, characterOf, roleOf } from '../songs.js';
 import { Engine } from '../audio.js';
 import { memory, KEYS } from './storage.js';
 
-const galaxies = [
-  ['Milky Way', 'Melody'],
-  ['Andromeda', 'Bass & harmony'],
-  ['Whirlpool', 'Percussion'],
-];
-export const tracks = galaxies.map(([name, role], index) => {
-  const track = { index, name, role, mute: false, level: LEVELS[index] };
+const galaxies = ['Milky Way', 'Andromeda', 'Whirlpool'];
+export const tracks = galaxies.map((name, index) => {
+  const track = {
+    index,
+    name,
+    mute: false,
+    level: LEVELS[index],
+    // It goes by what the planets are doing now.
+    get role() {
+      return roleOf(track.planets);
+    },
+  };
   track.planets = Array.from({ length: 6 }, (_, index) => ({ track, index }));
   return track;
 });
@@ -91,6 +96,7 @@ export function capture(title = mix.title) {
         arp: p.arp,
         octave: p.octave,
         eachNote: p.eachNote,
+        part: p.part,
       })),
     })),
   };

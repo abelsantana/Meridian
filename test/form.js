@@ -1,7 +1,7 @@
 // A song's form: which planets play in each part, from the intro to the drop. It is worked out
 // from the beat, so it keeps its place through pauses and edits. No DOM, audio or storage access.
 import { seeded, wrap } from './core.js';
-import { isDrum, lowVoices } from './songs.js';
+import { isDrum, jobOf, lowVoices } from './songs.js';
 
 const BAR = 4;
 // Crossings can fall a hair before the beat they belong to.
@@ -46,7 +46,7 @@ export function castOf(tracks, seed = 1) {
     bass = playing.filter(p => lowVoices.includes(p.voice)),
     pitched = playing.filter(p => !isDrum(p.voice) && !bass.includes(p)),
     // The riff: planets that can be counted on, then whoever plays most.
-    melody = busiestFirst(pitched.filter(p => p.track.index === 0)).sort(
+    melody = busiestFirst(pitched.filter(p => jobOf(p) === 'melody')).sort(
       (a, b) => isSteady(b) - isSteady(a),
     );
   give(kicks, 'kick');
@@ -57,7 +57,7 @@ export function castOf(tracks, seed = 1) {
   give(melody.slice(0, 3), 'lead');
   give(melody.slice(3), 'tune');
   give(
-    pitched.filter(p => p.track.index !== 0),
+    pitched.filter(p => jobOf(p) !== 'melody'),
     'chords',
   );
   const resting = tracks.flatMap(track => track.planets).filter(p => !p.on && p.rests),
@@ -84,7 +84,11 @@ const crossesAt = ({ cycle, first }, beat) =>
 // the resting planets, so that a drop still has something to add.
 const MAIN = without('fill'),
   FULL = [...EVERYTHING, 'guest'],
-  GROOVE = ['lead', 'chords', 'bass', 'kick'];
+  GROOVE = ['lead', 'chords', 'bass', 'kick'],
+  // The riff rests, and the harmony takes the tune.
+  HANDOFF = ['chords', 'bass', 'kick', 'back', 'tick', 'guest'];
+// How many drops in a hundred lead to one.
+const HANDOFFS = 40;
 // Main stays this many seconds, and up to this many when it opens a song or follows a drop.
 const STAY = [35, 50],
   STAY_LONG = [45, 60];
@@ -96,7 +100,7 @@ const OPENING = 5;
 // held breath. Every time through is different. Changes always have a Main between them. `land`
 // moves a drop from the beat it was planned for to one where the song would come in by itself, and
 // `whole` moves a beat on to where the riff begins.
-function writeForm(seed, bpm, opening, { land, whole }) {
+function writeForm(seed, bpm, opening, { land, whole, handoff }) {
   const random = warm(seed),
     often = percent => random() * 100 < percent,
     pick = list => list[Math.floor(random() * list.length)],
@@ -187,6 +191,7 @@ function writeForm(seed, bpm, opening, { land, whole }) {
       add('Drop', bassy ? 4 : 8, list, { lands: true, strikes });
       if (bassy) add('Drop', 4, FULL);
       at = planned + 8 * BAR;
+      if (handoff && often(HANDOFFS)) add('Handoff', lasting([12, 18], 4, 8), HANDOFF);
       main(STAY_LONG);
     },
   };
@@ -229,14 +234,28 @@ function writeForm(seed, bpm, opening, { land, whole }) {
   return { parts, length: at };
 }
 
+// ---- Shifts -------------------------------------------------------------------
+const SWAPPED = without('tick'),
+  // Beats of a bar: for the harmony's tune, and for a bass that pushes.
+  TUNES = [
+    [0, 1.5, 2.5],
+    [0, 1, 2.5],
+    [0.5, 1.5, 3],
+    [0, 0.5, 2],
+    [0, 2],
+  ],
+  PUSHES = [[2.5], [1.5], [1.5, 3.5], [3.5]];
+// Whether a planet's crossings unfold into a line of their own.
+const runs = p => (p.arp ?? p.track.arp ?? '0') !== '0';
+
 export const newSeed = (random = Math.random) => 1 + Math.floor(random() * 2e9);
 
 // ---- Following it -------------------------------------------------------------
 export class Form {
   // `beat` is the ensemble beat it starts from. Parts begin on its bars. `midway` starts with
   // everything playing, for a song that is already under way.
-  constructor({ seed, bpm, beat, daring = 0, phrase = 2, answers = false, midway = false }) {
-    Object.assign(this, { seed, bpm, daring, phrase, answers, from: 0, rounds: [] });
+  constructor({ seed, bpm, beat, daring = 0, phrase = 2, answers = false, shifts = false, midway = false }) {
+    Object.assign(this, { seed, bpm, daring, phrase, answers, shifts, from: 0, rounds: [] });
     const skip = midway ? this.round(0).parts.find(part => part.name === 'Main').at : 0;
     this.from = Math.floor(beat / BAR) * BAR - skip;
     this.rounds = [];
@@ -261,9 +280,10 @@ export class Form {
       start = before ? before.start + before.length : this.from,
       riff = this.phrase * BAR,
       land = at => this.landing(start + at) - start,
-      whole = at => Math.ceil((start + at) / riff) * riff - start;
+      whole = at => Math.ceil((start + at) / riff) * riff - start,
+      handoff = this.shifts && this.hits?.chords > 0;
     return (this.rounds[i] = {
-      ...writeForm(this.seed + i * 7919, this.bpm, !i, { land, whole }),
+      ...writeForm(this.seed + i * 7919, this.bpm, !i, { land, whole, handoff }),
       start,
     });
   }
@@ -307,6 +327,7 @@ export class Form {
       again = this.round(i + 1);
     return {
       ...parts[k],
+      round: i,
       start: start + parts[k].at,
       since: start + parts[k].first,
       next: following
@@ -317,7 +338,8 @@ export class Form {
   // Whether a planet plays at a beat. A part that a song has too little for plays in full.
   includes(p, beat) {
     const layer = this.cast.get(p),
-      { layers } = this.at(beat);
+      { name, round, layers: planned } = this.at(beat),
+      layers = this.swapsTick(name, round) ? SWAPPED : planned;
     if (!layer) return false;
     if (this.answering && (layer === 'lead' || layer === 'tune')) {
       const turn = this.turnAt(beat);
@@ -385,6 +407,83 @@ export class Form {
       { move: { step: steps[Math.floor(random() * 4)] } },
       { move: { step: steps[Math.floor(random() * 4)] } },
     ][Math.floor(random() * 4)];
+  }
+  // ---- Each time through ---
+  // What is different this time: 'melody', 'groove' or 'drums', in turn. Every fourth time the
+  // song comes home. Daring songs change two things at once.
+  shiftsIn(round) {
+    if (!this.shifts || round % 4 === 0) return [];
+    const kinds = ['melody', 'groove', 'drums'],
+      first = this.seed + Math.floor(round / 4) + (round % 4);
+    return kinds.filter(
+      (kind, i) => first % 3 === i || (this.daring > 0.7 && (first + 1) % 3 === i),
+    );
+  }
+  chance(round) {
+    return warm(this.seed + round * 6151);
+  }
+  // Either the ticking gives way to the fills, or the backbeat rolls into every fourth bar.
+  swapsTick(name, round) {
+    return (
+      name === 'Main' &&
+      this.shiftsIn(round).includes('drums') &&
+      this.hits.fill > 0 &&
+      (!this.hits.back || this.chance(round)() < 0.5)
+    );
+  }
+  lowest() {
+    return this.planetsOf('bass').sort((a, b) => a.n - b.n)[0];
+  }
+  // Where a planet's note goes for a whole part, or null. Applied before any twist.
+  bendOf(p, beat) {
+    const layer = this.cast.get(p);
+    if (!this.shifts || !['lead', 'chords', 'bass'].includes(layer)) return null;
+    const { name, round } = this.at(beat);
+    if (layer === 'chords') return name === 'Handoff' ? { octave: 12 } : null;
+    const kinds = this.shiftsIn(round);
+    if (layer === 'lead' && kinds.includes('melody')) {
+      const random = this.chance(round),
+        leads = this.planetsOf('lead');
+      if (random() < 0.3) return { octave: 12 };
+      const who = Math.floor(random() * leads.length),
+        step = [1, 2, -1, -2][Math.floor(random() * 4)];
+      return leads[who] === p ? { move: { step } } : null;
+    }
+    // A bass line answers itself an octave up, every other bar.
+    if (layer === 'bass' && kinds.includes('groove') && runs(p) && p === this.lowest())
+      return Math.floor((beat + EARLY) / BAR) % 2 ? { octave: 12 } : null;
+    return null;
+  }
+  // The notes that planets play besides their own crossings, in a span of beats: the harmony's
+  // tune in a handoff, a bass that pushes, and rolls on the backbeat.
+  extrasIn(from, to) {
+    if (!this.shifts) return [];
+    const found = [],
+      play = (p, beat) => {
+        if (p && beat > from && beat <= to && !crossesAt(this.due.get(p), beat))
+          found.push({ beat, p });
+      };
+    for (let bar = Math.ceil(from / BAR) * BAR - BAR; bar <= to; bar += BAR) {
+      const { name, round, since } = this.at(bar),
+        kinds = this.shiftsIn(round),
+        into = Math.round((bar - since) / BAR);
+      if (into < 0) continue;
+      if (name === 'Handoff') {
+        // Two bars that come around, so that it is a tune and not a ramble.
+        const random = warm(this.seed + since * 7 + (into % 2) * 31),
+          planets = this.planetsOf('chords');
+        for (const at of TUNES[Math.floor(random() * TUNES.length)])
+          play(planets[Math.floor(random() * planets.length)], bar + at);
+      }
+      if (name !== 'Main') continue;
+      const bass = this.lowest();
+      if (kinds.includes('groove') && bass && !runs(bass))
+        for (const at of PUSHES[Math.floor(this.chance(round)() * PUSHES.length)])
+          play(bass, bar + at);
+      if (kinds.includes('drums') && into % 4 === 3 && !this.swapsTick(name, round))
+        for (const at of [3.5, 3.75]) play(this.planetsOf('back')[0], bar + at);
+    }
+    return found;
   }
   isLead(p) {
     return this.cast.get(p) === 'lead';

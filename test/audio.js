@@ -678,6 +678,10 @@ export class Engine {
     for (const { beat, p } of form?.answersIn(...span) ?? [])
       if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)
         this.strike(p, clock.timeOf(beat), true);
+    for (const { beat, p } of form?.extrasIn(...span) ?? []) {
+      const t = clock.timeOf(beat);
+      if (p.chance > 0 && this.isHeard(p, t)) this.strike(p, t, true);
+    }
   }
   // Plays a planet at a time, wherever it is. One that is about to cross needs no help, unless
   // its own crossings are silent.
@@ -697,9 +701,13 @@ export class Engine {
   noteAt(p, t) {
     const beat = this.clock.beatAt(t),
       n = this.harmony ? this.harmony.noteOf(p, beat, this.form) : p.n,
-      twist = this.form?.twistOf(p, beat);
-    if (twist?.octave && n + twist.octave <= HIGH) return n + twist.octave;
-    return twist?.move ? moved(n, twist.move, p.track) : n;
+      go = (n, by) =>
+        by?.octave && n + by.octave <= HIGH
+          ? n + by.octave
+          : by?.move
+            ? moved(n, by.move, p.track)
+            : n;
+    return this.form ? go(go(n, this.form.bendOf(p, beat)), this.form.twistOf(p, beat)) : n;
   }
   phraseAt(p, i, dice, t) {
     const over = this.harmony?.over(p, this.clock.beatAt(t), this.form);

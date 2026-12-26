@@ -14,6 +14,9 @@ const LEAST = 3;
 const MOST_RESTING = 5;
 // Stars tried before a song goes without one.
 const TRIES = 6;
+// How many songs in a hundred leave their whole melody to chance, and the chances it gets.
+const LOOSE = 30,
+  MAYBE = [45, 55, 65, 75];
 
 // How much a planet adds to each bar on average, given its hit chance.
 function shares(p, track) {
@@ -260,6 +263,8 @@ export function balance(song, { mood, fast, chooser }) {
   shapeRiff(parts, daring, chooser);
   // The riff can be counted on. Daring songs sometimes let a note of it go missing.
   for (const p of riffOf(parts)) p.chance = often(daring * 60) ? pick([85, 90, 95]) : 100;
+  // Some songs have a loose melody instead, which never comes around quite the same.
+  if (often(LOOSE)) for (const p of parts[0].notes) p.chance = Math.min(p.chance, pick(MAYBE));
   song.phrase = riffBars(parts);
   for (let left = TRIES; ; left--) {
     const draft = structuredClone(song),

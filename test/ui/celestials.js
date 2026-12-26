@@ -24,6 +24,9 @@ el.chanceBtn.onclick = () => {
 const soundGroups = [
   ['Piano & melody', [11, 25, 12, 6, 26, 1, 13, 0, 14, 4]],
   ['Strings, winds & pads', [15, 16, 17, 2, 3]],
+  ['Synth pads', [27, 28, 29, 30, 31]],
+  ['Synths', [32, 33, 34, 37]],
+  ['Space synths', [38, 41, 43, 45, 39, 40, 42]],
   ['Bass · sounds an octave lower', lowVoices],
   ['Drums & percussion', [7, 8, 9, 10, 20, 21, 22, 23, 24]],
 ];

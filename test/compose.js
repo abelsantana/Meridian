@@ -4,7 +4,7 @@ import { balance } from './balance.js';
 import { newSeed } from './form.js';
 import { Namer } from './names.js';
 import { writeChords } from './harmony.js';
-import { arrange, instruments, isPitched, lowVoices, note, titles } from './songs.js';
+import { arrange, instruments, isDrum, isPitched, lowVoices, note, titles } from './songs.js';
 
 const id = name => instruments.indexOf(name);
 // Each row lists the choices for one planet. Orbits are in beats, chances in percent.
@@ -174,6 +174,51 @@ export function chooserFrom(random = Math.random) {
   };
 }
 
+// ---- Who does what ------------------------------------------------------------
+// A song is written as a melody, a harmony and drums. This hands those jobs out, so that no
+// galaxy and no planet always does the same one. Each planet keeps its job wherever it goes.
+const KICK = id('Kick'),
+  LOUDEST = 1.5;
+// A planet that moves in with another galaxy sounds as it did in its own.
+function moveIn(p, from, to) {
+  const level = Math.round((100 * p.level * from.level) / to.level) / 100;
+  if (level > LOUDEST) return null;
+  const guest = { ...p, level };
+  if (isDrum(p.voice)) return guest;
+  if (p.arp === null && from.arp !== to.arp) guest.arp = from.arp;
+  if (p.octave === null && (from.octave || to.octave))
+    Object.assign(guest, { octave: from.octave, eachNote: from.eachNote });
+  return guest;
+}
+function trade(parts, { pick, some }) {
+  const [a, b] = some(parts, 2),
+    // The kick and the basses hold a song together, and stay with their own.
+    free = ({ notes }) =>
+      notes.filter(p => p.on && p.voice !== KICK && !lowVoices.includes(p.voice)),
+    [p, q] = [pick(free(a)), pick(free(b))];
+  // At another speed it would play something else.
+  if (!p || !q || a.num * b.den !== b.num * a.den) return false;
+  const [there, here] = [moveIn(p, a, b), moveIn(q, b, a)];
+  if (!there || !here) return false;
+  a.notes[a.notes.indexOf(p)] = here;
+  b.notes[b.notes.indexOf(q)] = there;
+  return true;
+}
+export function deal(song, chooser) {
+  const { often, some } = chooser,
+    { parts } = song;
+  parts.forEach(({ notes }, i) => {
+    for (const p of notes) p.part = i ? 'harmony' : 'melody';
+  });
+  // The drums in any order.
+  parts[2].notes = some(parts[2].notes, 6);
+  // Often a planet or two change places with ones from another galaxy. Not every pair can.
+  for (let left = chooser.pick([0, 1, 1, 2]), tries = 8; left && tries; tries--)
+    if (trade(parts, chooser)) left--;
+  song.parts = some(parts, 3);
+  return song;
+}
+
 // The long sounds behind a song's harmony.
 // The saw pad is a favorite, so it comes up twice as often.
 const padSounds = [
@@ -291,11 +336,11 @@ export function composeSong(random = Math.random, { taken = [], namer = new Name
     }
   // How far it strays from the rules. Most songs stray a little, and a few a lot.
   const daring = Math.round(random() ** 1.4 * 100) / 100;
-  Object.assign(song, { arranged: true, seed: newSeed(random), daring, answers: often(40) });
+  Object.assign(song, { arranged: true, seed: newSeed(random), daring, answers: often(40), shifts: true });
   const done = balance(song, { mood, fast, chooser });
   // Many songs stay on one chord, which has a pull of its own.
   done.chords = often(30)
     ? null
     : writeChords(home, song.bpm, daring, chooser, tuneOf(done.parts[0].notes));
-  return done;
+  return deal(done, chooser);
 }
