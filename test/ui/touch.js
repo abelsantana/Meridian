@@ -81,7 +81,7 @@ function dragPlanet(e) {
   if (!page.drag) {
     // Hold the planet where it is now, and keep the finger's distance from it.
     page.drag = p;
-    press.offset = clock.seen(p, engine.shown()) - turnAt(x, y);
+    press.offset = engine.whereabouts(p, engine.shown()) - turnAt(x, y);
     canvas.style.cursor = 'grabbing';
     engine.edit(() => (p.held = true));
     // It would have gone on from here by itself.

@@ -3,6 +3,7 @@ import { HIGH, SNAP, Transport, frac, frequency, heardPlanets, isLucky } from '.
 import { HOME, above, follows, moved } from './harmony.js';
 import { advances, phrase, pitchesOf } from './movement.js';
 import { isDrum, isPitched, lowVoices } from './songs.js';
+import { along, stretch } from './steer.js';
 import { NoteStore } from './notestore.js';
 import { isSynth, synthLength, synthLoad, playSynth } from './waves.js';
 // Attack in seconds and partials [frequency ratio, peak gain, decay end]. The synths in
@@ -331,6 +332,8 @@ const MEASURE = 5000;
 const ECHO = { delay: 0.39, feedback: 0.29, cutoff: 1450 };
 // Seconds the orbits take to come to rest after a pause.
 export const COAST = 3;
+// Beats that a planet takes to glide to its new path after a change.
+const GLIDE = 1.5;
 export class Engine {
   // `ctx` may be an offline context for rendering. `random` makes performances repeatable.
   constructor(tracks, { onstate = () => {}, random = Math.random, ctx = null, volume = 0.6 } = {}) {
@@ -349,6 +352,11 @@ export class Engine {
       daring: 0,
       // Drops and held breaths are planned up to here.
       planned: 0,
+      // Where the picture's planets are headed, and the cues they were steered by in each bar.
+      paths: new Map(),
+      calls: new Map(),
+      // How far a planet still has to glide after a change.
+      slips: new Map(),
       wanted: false,
       live: false,
       broken: false,
@@ -649,49 +657,113 @@ export class Engine {
     if (this.form || this.harmony) this.shape(Math.max(now, this.planned), until);
     this.hits.sort((a, b) => a.t - b.t);
   }
-  // Plays what belongs to the whole song: held breaths, parts that open together, new chords and
-  // answers.
+  // What belongs to the whole song in a span of beats, from just after `from` up to `to`: held
+  // breaths, parts that open together, new chords and answers. Each says whose notes make way, and
+  // who plays.
+  cuesIn(from, to) {
+    const { clock, form, harmony } = this,
+      { planets } = clock,
+      movers = harmony && !harmony.blur ? planets.filter(follows) : [],
+      heard = (list, beat) => list.filter(p => this.isHeard(p, clock.timeOf(beat))),
+      cues = [];
+    for (const { beat, strikes } of form?.moments(from, to) ?? [])
+      // The build's chord makes way, wherever in the bar the drop lands.
+      if (strikes)
+        cues.push({ beat, yields: movers, plays: heard(form.strikers(strikes, beat), beat) });
+      else cues.push({ beat, yields: planets, plays: [] });
+    for (const beat of harmony?.changes(from, to, form) ?? []) {
+      // The lowest and the highest say where the harmony went.
+      const chord = heard(planets.filter(follows), beat).sort((a, b) => a.n - b.n);
+      cues.push({ beat, yields: movers, plays: [...new Set([chord[0], chord.at(-1)])] });
+    }
+    for (const { beat, p } of form?.answersIn(from, to) ?? [])
+      if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)
+        cues.push({ beat, yields: [], plays: [p], always: true });
+    for (const { beat, p } of form?.extrasIn(from, to) ?? [])
+      if (p.chance > 0 && heard([p], beat).length)
+        cues.push({ beat, yields: [], plays: [p], always: true });
+    for (const cue of cues) cue.plays = cue.plays.filter(p => p && this.needsCue(p, cue));
+    return cues;
+  }
+  // One that is about to cross needs no help, unless its own crossings are silent.
+  needsCue(p, { beat, always }) {
+    const t = this.clock.timeOf(beat),
+      turns = this.clock.seen(p, t),
+      wait = (Math.ceil(turns - 1e-6) - turns) / this.clock.speed(p);
+    return !p.held && (always || wait >= 30 / this.clock.bpm);
+  }
   shape(from, until) {
-    const { clock, form, harmony } = this;
+    const { clock } = this;
     if (until <= from) return;
     this.planned = until;
-    const span = [clock.beatAt(from), clock.beatAt(until)],
-      together = (planets, t) =>
-        planets.filter(p => this.isHeard(p, t)).forEach(p => this.strike(p, t));
-    for (const { beat, strikes } of form?.moments(...span) ?? []) {
+    for (const { beat, yields, plays } of this.cuesIn(clock.beatAt(from), clock.beatAt(until))) {
       const t = clock.timeOf(beat);
-      if (strikes) {
-        // The build's chord makes way, wherever in the bar the drop lands.
-        if (harmony && !harmony.blur)
-          for (const p of clock.planets.filter(follows)) this.letGo(p, t);
-        together(form.strikers(strikes, beat), t);
-      } else for (const p of clock.planets) this.letGo(p, t);
-    }
-    for (const beat of harmony?.changes(...span, form) ?? []) {
-      const t = clock.timeOf(beat),
-        movers = clock.planets.filter(follows);
-      if (!harmony.blur) for (const p of movers) this.letGo(p, t);
-      // The lowest and the highest say where the harmony went.
-      const heard = movers.filter(p => this.isHeard(p, t)).sort((a, b) => a.n - b.n);
-      together([...new Set([heard[0], heard.at(-1)])].filter(Boolean), t);
-    }
-    for (const { beat, p } of form?.answersIn(...span) ?? [])
-      if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)
-        this.strike(p, clock.timeOf(beat), true);
-    for (const { beat, p } of form?.extrasIn(...span) ?? []) {
-      const t = clock.timeOf(beat);
-      if (p.chance > 0 && this.isHeard(p, t)) this.strike(p, t, true);
+      for (const p of yields) this.letGo(p, t);
+      for (const p of plays) this.strike(p, t);
     }
   }
-  // Plays a planet at a time, wherever it is. One that is about to cross needs no help, unless
-  // its own crossings are silent.
-  strike(p, t, always = false) {
+  // ---- What the picture shows ---
+  // Where a planet is seen, in turns. It is on the meridian for every note it is cued to play.
+  whereabouts(p, t) {
+    const beat = this.clock.beatAt(t),
+      slip = this.slips.get(p),
+      left = slip ? Math.max(0, 1 - Math.max(0, beat - slip.beat) / GLIDE) : 0;
+    return this.steered(p, t, beat) + (left ? slip.by * left * left : 0);
+  }
+  steered(p, t, beat) {
+    const { clock } = this,
+      natural = clock.seen(p, t);
+    if (p.held || !(this.form || this.harmony)) return natural;
+    let path = this.paths.get(p);
+    if (!path || beat < path.from || beat >= path.to) {
+      const cycle = (p.period * p.track.den) / p.track.num,
+        last = beat - frac(natural) * cycle;
+      path = stretch(beat, {
+        last,
+        cycle,
+        bpm: clock.bpm,
+        calls: this.callsFor(p, last - 2 * cycle, last + 3 * cycle),
+        silent: at => !this.isHeard(p, clock.timeOf(at)),
+      });
+      this.paths.set(p, path);
+    }
+    return path.natural ? natural : along(path, beat);
+  }
+  // The beats in a span when a planet is cued. Each bar is worked out once.
+  callsFor(p, from, to) {
+    const beats = [];
+    for (let bar = Math.max(-1, Math.floor(from / 4)); bar * 4 < to; bar++) {
+      if (!this.calls.has(bar)) this.calls.set(bar, this.cuesIn(bar * 4, bar * 4 + 4));
+      for (const { beat, plays } of this.calls.get(bar))
+        if (plays.includes(p) && beat >= from && beat <= to) beats.push(beat);
+    }
+    return beats;
+  }
+  // Forgets where planets were headed, once the music has changed.
+  resteer() {
+    this.paths = new Map();
+    this.calls = new Map();
+  }
+  // Runs a change, after which planets glide from where they were seen to their new paths.
+  gliding(change) {
+    const t = this.shown(),
+      before = new Map(this.clock.planets.map(p => [p, this.whereabouts(p, t)])),
+      result = change();
+    this.resteer();
+    this.slips = new Map();
+    const beat = this.clock.beatAt(t);
+    for (const p of this.clock.planets) {
+      if (!before.has(p) || p.held) continue;
+      const by = frac(before.get(p) - this.steered(p, t, beat) + 0.5) - 0.5;
+      if (Math.abs(by) > 1e-6) this.slips.set(p, { by, beat });
+    }
+    return result;
+  }
+  // Plays a planet at a time. `whereabouts` brings it to the meridian for that.
+  strike(p, t) {
     if (p.held || p.struck === t) return;
-    const turns = this.clock.at(p, t),
-      wait = (Math.ceil(turns - 1e-6) - turns) / this.clock.speed(p);
-    if (!always && wait < 30 / this.clock.bpm) return;
     p.struck = t;
-    const steps = this.phraseAt(p, Math.floor(turns), 0.5, t),
+    const steps = this.phraseAt(p, Math.floor(this.clock.at(p, t)), 0.5, t),
       [{ shift, pitches }] = steps;
     this.letGo(p, t);
     this.ring(p, t, t, steps[0], softness(steps));
@@ -766,8 +838,11 @@ export class Engine {
       this.rewind(t);
       this.clock.resync(t);
     } else this.settle();
-    const result = change();
-    this.prepare();
+    const result = this.gliding(() => {
+      const result = change();
+      this.prepare();
+      return result;
+    });
     if (this.live) this.tick();
     return result;
   }
@@ -784,6 +859,8 @@ export class Engine {
     this.live = false;
     change();
     this.clock.reset();
+    this.resteer();
+    this.slips = new Map();
     this.clock.t0 = this.began = live ? this.ctx.currentTime + LEAD : 0;
     this.live = live;
     this.prepare();
