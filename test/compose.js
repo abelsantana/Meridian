@@ -134,10 +134,13 @@ const loudness = {
   Shaker: [0.3, 0.4, 0.5],
   Ride: [0.2, 0.3, 0.4],
 };
-// The soft sounds that can color the harmony. Bells do so only now and then, since the melody has
-// plenty of them.
-const soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Flute', 'Synth brass'],
+// The short sounds of the harmony, which leave space between its chords. Bells come up only now
+// and then, since the melody has plenty of them.
+const soft = ['Harp', 'Felt piano', 'Rhodes-style', 'Acoustic piano', 'Flute', 'Synth pluck'],
   softBells = ['Vibraphone', 'Handpan', 'Meridian', 'FM bell'];
+// How many of the harmony's planets are pads. In a lush song most of them are, and never rest.
+const LUSH = 9,
+  padCounts = [...Array(5).fill(0), ...Array(9).fill(1), ...Array(4).fill(2), LUSH, LUSH];
 // Who joins the sound that leads a melody. It is always from another group, and seldom a bell.
 const partners = ['pianos', 'pianos', 'synths', 'synths', 'air', 'air', 'bells'];
 // Where a melody sits. Most sit lower than its highest notes would like, and none so low that it
@@ -240,10 +243,18 @@ export function composeSong(
     second = voiceOf(partner, leader),
     // The leader has four of the six planets.
     duet = some([leader, leader, leader, leader, second, second], 6).map(id),
-    padName = decks.draw('pad', chooser, v => v !== leader && v !== second),
-    pad = id(padName),
-    colors = (often(15) ? softBells : soft).filter(v => ![leader, second, padName].includes(v)),
-    color = id(pick(colors)),
+    // Many songs stay on one chord, which has a pull of its own.
+    still = often(30),
+    // A melody of long sounds needs no pads behind it.
+    padCount = pick(padCounts),
+    lush = padCount === LUSH,
+    padless = !padCount || (!lush && [leader, second].some(v => slow.includes(v))),
+    pad = padless ? null : id(decks.draw('pad', chooser, v => v !== leader && v !== second)),
+    colors = (often(15) ? softBells : soft).filter(v => ![leader, second].includes(v)),
+    [color, color2] = some(colors, 2).map(id),
+    padSlots = some([...chords.keys()], Math.min(padCount, chords.length)),
+    // With no chord changes to wait for, they come in by themselves more often.
+    padChances = still ? [40, 50, 60] : [15, 20, 25, 30],
     low = id(decks.draw('bass', chooser)),
     // Six random notes from two octaves of the scale. Mostly high to low, so that quick orbits
     // sing over slow ones, and sometimes in any order.
@@ -276,16 +287,19 @@ export function composeSong(
       ),
     ),
     [
-      ...orbits(chords).map(period =>
-        note(
+      ...orbits(chords).map((period, j) => {
+        const isPad = pad !== null && (lush ? often(67) : padSlots.includes(j)),
+          swells = isPad && !lush;
+        return note(
           root + 12 + choose(0, third, fifth),
-          choose(pad, pad, color),
+          isPad ? pad : choose(color, color, color2),
           period,
-          int(period),
-          dice(1, 60, 70, 80, 90, 100),
+          // Pads that swell come in with the chords. Now and then one crosses between them.
+          swells ? choose(1, 1.5, 2.5, 3) : int(period),
+          swells ? pick(padChances) : dice(1, 60, 70, 80, 90, 100),
           choose(0.7, 0.85, 1),
-        ),
-      ),
+        );
+      }),
       // The lowest note lands on the first beat.
       ...orbits(bass).map((period, j) =>
         note(root + (j ? 0 : choose(0, fifth, 12)), low, period, j ? 0 : int(period)),
@@ -331,10 +345,10 @@ export function composeSong(
     daring,
     answers: often(40),
     shifts: true,
+    swells: !lush,
   });
   const done = balance(song, { mood, fast, chooser, shining });
-  // Many songs stay on one chord, which has a pull of its own.
-  done.chords = often(30)
+  done.chords = still
     ? null
     : writeChords(home, song.bpm, daring, chooser, tuneOf(done.parts[0].notes));
   return deal(done, chooser);

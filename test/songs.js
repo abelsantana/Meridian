@@ -110,6 +110,24 @@ export const note = (n, voice, period, start, chance = 100, level = 1) => ({
   part: null,
 });
 // A song's character, apart from its notes.
+// The sounds that go on for seconds, and fill a song quickly.
+const pads = [
+  'Warm organ',
+  'Bowed strings',
+  'Synth brass',
+  'Dusk pad',
+  'Saw pad',
+  'Square pad',
+  'Triangle pad',
+  'Sweep pad',
+  'Choir pad',
+  'Solar wind',
+  'Android choir',
+  'Star static',
+  'Pulsar',
+].map(name => instruments.indexOf(name));
+export const isPad = p => pads.includes(p.voice);
+
 export const PLAIN = {
   // Whether it moves through intros, drops and so on, and the seed that picks which.
   arranged: false,
@@ -121,6 +139,8 @@ export const PLAIN = {
   answers: false,
   // Whether the harmony can take over after a drop, and each time through changes something.
   shifts: false,
+  // Whether the harmony's pads keep to the moments that need them, and sit out some parts.
+  swells: false,
   // The chords it moves through, or null for one chord throughout. See harmony.js.
   chords: null,
 };
@@ -145,6 +165,7 @@ const readCharacter = s => ({
   phrase: [1, 2, 4].includes(s.phrase) ? s.phrase : 2,
   answers: s.answers === true,
   shifts: s.shifts === true,
+  swells: s.swells === true,
   chords: readChords(s.chords),
 });
 export const arrange = (title, home, bpm, parts) => ({

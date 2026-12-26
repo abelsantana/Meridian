@@ -672,9 +672,10 @@ export class Engine {
         cues.push({ beat, yields: movers, plays: heard(form.strikers(strikes, beat), beat) });
       else cues.push({ beat, yields: planets, plays: [] });
     for (const beat of harmony?.changes(from, to, form) ?? []) {
-      // The lowest and the highest say where the harmony went.
+      // The lowest and the highest say where the harmony went, and pads are there for this.
       const chord = heard(planets.filter(follows), beat).sort((a, b) => a.n - b.n);
-      cues.push({ beat, yields: movers, plays: [...new Set([chord[0], chord.at(-1)])] });
+      const says = [chord[0], chord.at(-1), ...chord.filter(p => form?.isSwell(p))];
+      cues.push({ beat, yields: movers, plays: [...new Set(says)] });
     }
     for (const { beat, p } of form?.answersIn(from, to) ?? [])
       if (p.level > 0 && p.chance > 0 && !p.track.mute && p.track.level > 0)

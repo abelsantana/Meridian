@@ -2,7 +2,7 @@
 // from the beat, so it keeps its place through pauses and edits. No DOM, audio or storage access.
 import { seeded, wrap } from './core.js';
 import { CEILING } from './movement.js';
-import { isDrum, jobOf, lowVoices } from './songs.js';
+import { isDrum, isPad, jobOf, lowVoices } from './songs.js';
 
 const BAR = 4;
 // Crossings can fall a hair before the beat they belong to.
@@ -90,6 +90,8 @@ const MAIN = without('fill'),
   HANDOFF = ['chords', 'bass', 'kick', 'back', 'tick', 'guest'];
 // How many drops in a hundred lead to one.
 const HANDOFFS = 40;
+// How many Mains in a hundred do without their pads.
+const SITS_OUT = 35;
 // Main stays this many seconds, and up to this many when it opens a song or follows a drop.
 const STAY = [35, 50],
   STAY_LONG = [45, 60];
@@ -263,9 +265,11 @@ export class Form {
     phrase = 2,
     answers = false,
     shifts = false,
+    swells = false,
     midway = false,
   }) {
-    Object.assign(this, { seed, bpm, daring, phrase, answers, shifts, from: 0, rounds: [] });
+    Object.assign(this, { seed, bpm, daring, phrase, answers, shifts, swells });
+    Object.assign(this, { from: 0, rounds: [] });
     const skip = midway ? this.round(0).parts.find(part => part.name === 'Main').at : 0;
     this.from = Math.floor(beat / BAR) * BAR - skip;
     this.rounds = [];
@@ -348,9 +352,9 @@ export class Form {
   // Whether a planet plays at a beat. A part that a song has too little for plays in full.
   includes(p, beat) {
     const layer = this.cast.get(p),
-      { name, round, layers: planned } = this.at(beat),
+      { name, round, since, layers: planned } = this.at(beat),
       layers = this.swapsTick(name, round) ? SWAPPED : planned;
-    if (!layer) return false;
+    if (!layer || this.sitsOut(p, name, since)) return false;
     if (this.answering && (layer === 'lead' || layer === 'tune')) {
       const turn = this.turnAt(beat);
       // The riff leaves a gap, and the rest of the melody speaks only then. See `answer`.
@@ -359,6 +363,16 @@ export class Form {
     if (layers.includes(layer)) return this.twistOf(p, beat)?.silent !== true;
     if (!layers.length || layer === 'guest') return false;
     return layers.reduce((sum, name) => sum + (this.hits[name] ?? 0), 0) < THIN;
+  }
+  // Whether a planet is one of the pads that keep to the moments that need them.
+  isSwell(p) {
+    return this.swells && isPad(p) && jobOf(p) === 'harmony';
+  }
+  // Pads that swell stay out of the small parts and of some Mains, so that they are missed.
+  sitsOut(p, name, since) {
+    if (!this.isSwell(p)) return false;
+    if (name === 'Main') return warm(this.seed + since * 17)() * 100 < SITS_OUT;
+    return ['Intro', 'Groove', 'Outro'].includes(name);
   }
   // ---- Listening to each other ---
   // Where the riff first begins in a part, which can be a bar or two in.
@@ -518,7 +532,8 @@ export class Form {
   // at that beat by itself needs no help.
   strikers(layers, beat) {
     return layers.flatMap(name => {
-      const planets = this.planetsOf(name);
+      const { name: part, since } = this.at(beat),
+        planets = this.planetsOf(name).filter(p => !this.sitsOut(p, part, since));
       if (planets.some(p => p.chance === 100 && crossesAt(this.due.get(p), beat))) return [];
       if (name === 'bass') planets.sort((a, b) => a.n - b.n);
       return planets.slice(0, 1);

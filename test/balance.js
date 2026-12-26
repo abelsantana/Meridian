@@ -9,7 +9,7 @@ import {
   phrase,
   reachOf,
 } from './movement.js';
-import { instruments, isDrum, isPitched, lowVoices } from './songs.js';
+import { instruments, isDrum, isPad, isPitched, lowVoices } from './songs.js';
 
 // The most notes a second that a song's fullest bar should have, by mood.
 export const ROOM = { calm: 5, steady: 7, bright: 8.5 };
@@ -166,7 +166,7 @@ function addStar(song, fast, funky, { often, pick, some }) {
     // Slower planets have longer orbits, which leave room for an arpeggio.
     soloists = calm
       .flatMap(i => song.parts[i].notes)
-      .filter(p => p.period >= 4 && !lowVoices.includes(p.voice)),
+      .filter(p => p.period >= 4 && !lowVoices.includes(p.voice) && !isPad(p)),
     pickArp = () => (often(40) ? INSTRUMENT_ARP : pick(everyArp)),
     arpeggiate = (target, id) => {
       target.arp = id;
@@ -314,6 +314,12 @@ export function balance(song, { mood, fast, chooser, shining = false }) {
       lowerCeiling(draft.parts);
       carriers.push(topOf(draft.parts[0]));
     }
+    if (draft.swells)
+      for (const p of draft.parts[1].notes.filter(isPad)) {
+        // One long note says it better than a run of them.
+        if (draft.parts[1].arp !== '0') p.arp = '0';
+        carriers.push(p);
+      }
     restPlanets(draft, room, carriers, chooser);
     if (!left || busiest(draft) <= room) return draft;
   }

@@ -33,7 +33,6 @@ const cards = {
   pad: [
     ...times(2, 'Saw pad'),
     'Warm organ',
-    'Flute',
     'Bowed strings',
     'Dusk pad',
     'Square pad',
