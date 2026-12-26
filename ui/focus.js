@@ -10,7 +10,7 @@ import { relayout } from './stage.js';
 export const neighborGalaxy = step => tracks[(page.world + step + 3) % 3];
 
 // Long names get smaller letters rather than being cut off, down to a size that is still a title.
-const SMALLEST = 0.5;
+const SMALLEST = 0.4;
 function fitTitle() {
   const { style } = el.title,
     text = document.createRange();

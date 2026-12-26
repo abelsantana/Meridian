@@ -3039,11 +3039,31 @@ test('long names fit on small phones, and nothing below them moves', async t => 
           const text = document.createRange();
           text.selectNodeContents(e);
           const spare = e.parentElement.clientWidth - text.getBoundingClientRect().width;
-          return [spare >= 1, e.getBoundingClientRect().height];
+          const size = parseFloat(getComputedStyle(e).fontSize);
+          return [
+            spare >= 1 || spare + ' at ' + size,
+            e.getBoundingClientRect().height,
+            size >= 14,
+          ];
         }, title),
       [, usual] = await measure('Soft Rain');
     for (const title of ['Eight Weightless Red Quasars', 'Lighthouse on the Moon'])
-      assert.deepEqual(await measure(title), [true, usual], title);
+      assert.deepEqual(await measure(title), [true, usual, true], title);
     assert.deepEqual(p.problems, []);
   }
+});
+
+test('long names, printed', async t => {
+  const p = await open(t, { w: 402, h: 874, ...phone });
+  const r = await p.evaluate(() => {
+    const song = meridian.book.composeSong(),
+      e = document.querySelector('#title'),
+      text = document.createRange();
+    return ['Eight Weightless Red Quasars', 'One Thousand Migrating Moons', 'Twenty-One Moonlit Mushrooms', 'Ninety-Nine Magnetic Molecules'.slice(0, 28)].map(title => {
+      meridian.change({ ...song, title }, 0, true);
+      text.selectNodeContents(e);
+      return [title, getComputedStyle(e).fontSize, text.getBoundingClientRect().width, e.parentElement.clientWidth];
+    });
+  });
+  console.log('SIZES ' + JSON.stringify(r));
 });
