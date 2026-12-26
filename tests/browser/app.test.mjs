@@ -3036,7 +3036,10 @@ test('long names fit on small phones, and nothing below them moves', async t => 
           const song = meridian.book.composeSong();
           meridian.change({ ...song, title }, 0, true);
           const e = document.querySelector('#title');
-          return [e.scrollWidth <= e.clientWidth, e.getBoundingClientRect().height];
+          const text = document.createRange();
+          text.selectNodeContents(e);
+          const spare = e.parentElement.clientWidth - text.getBoundingClientRect().width;
+          return [spare >= 1, e.getBoundingClientRect().height];
         }, title),
       [, usual] = await measure('Soft Rain');
     for (const title of ['Eight Weightless Red Quasars', 'Lighthouse on the Moon'])

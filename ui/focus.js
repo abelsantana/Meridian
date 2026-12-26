@@ -12,15 +12,22 @@ export const neighborGalaxy = step => tracks[(page.world + step + 3) % 3];
 // Long names get smaller letters rather than being cut off, down to a size that is still a title.
 const SMALLEST = 0.5;
 function fitTitle() {
-  const { style } = el.title;
+  const { style } = el.title,
+    text = document.createRange();
+  text.selectNodeContents(el.title);
   style.fontSize = style.lineHeight = '';
-  const share = el.title.clientWidth / el.title.scrollWidth;
-  if (share >= 1) return;
   const { fontSize, lineHeight } = getComputedStyle(el.title),
-    size = parseFloat(fontSize);
-  // The row keeps its height, so that nothing below it moves.
-  style.lineHeight = lineHeight;
-  style.fontSize = Math.floor(size * Math.max(SMALLEST, share * 0.98) * 10) / 10 + 'px';
+    usual = parseFloat(fontSize);
+  let size = usual;
+  // Letters don't shrink evenly in every browser, so it looks again after each try.
+  for (let tries = 0; tries < 5 && size > usual * SMALLEST; tries++) {
+    const share = (el.title.parentElement.clientWidth - 2) / text.getBoundingClientRect().width;
+    if (!(share < 1)) return;
+    size = Math.max(usual * SMALLEST, Math.floor(size * share * 10) / 10 - 0.1);
+    style.fontSize = size + 'px';
+    // The row keeps its height, so that nothing below it moves.
+    style.lineHeight = lineHeight;
+  }
 }
 addEventListener('resize', fitTitle);
 
